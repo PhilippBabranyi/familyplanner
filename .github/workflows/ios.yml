@@ -26,8 +26,21 @@ jobs:
       - name: Show toolchain
         run: xcodebuild -version
 
+      # Homebrew would otherwise update itself and clean up old versions before every install.
       - name: Install tools
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
         run: brew install xcodegen swiftlint
+
+      # The Swift packages are downloaded and built once per version list (project.yml), not on every run.
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
 
       - name: Lint
         run: swiftlint lint --strict
@@ -50,6 +63,7 @@ jobs:
             -scheme FamilyPlanner \
             -destination "id=${{ steps.simulator.outputs.udid }}" \
             -resultBundlePath build/Test.xcresult \
+            -clonedSourcePackagesDirPath build/SourcePackages \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Export screenshots
