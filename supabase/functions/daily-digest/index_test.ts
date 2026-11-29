@@ -234,5 +234,7 @@ Deno.test("a stuck database call becomes an error and the run goes on", async ()
   const stuck = { ...deps.store, loadFamilyData: () => new Promise<FamilyData>(() => {}) };
   const limited = { ...deps, store: withTimeouts(stuck, 20) };
   assertEquals((await call(limited)).status, 200);
-  assertEquals(runs.length, 0);
+  assertEquals(runs.length, 1);
+  assertEquals(runs[0].sent, 0);
+  assertEquals(runs[0].error, "digest failed: loadFamilyData timed out after 20 ms");
 });
