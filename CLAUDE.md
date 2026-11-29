@@ -24,7 +24,11 @@ Everything committed here is visible to the world, forever (including history).
 
 ## Working rules
 
-- No bug fix without a failing test first.
+- Every feature and every bug fix comes with tests. A PR without tests is not finished.
+- No bug fix without a failing test first: write a test that reproduces the bug and is red, then fix until it is green, so the bug cannot return unnoticed. Every found bug leaves a test behind.
+- Tests come from the behaviour the owner describes in plain words (e.g. "if nobody is entered as driver, the morning push says so"), not from reading the code. A test that only confirms what the code already does proves nothing.
+- Review explicitly checks that new code has tests and that the tests really assert something (no tests that cannot fail).
+- CI runs all tests on every PR.
 - Keep changes small and scoped to the task; do not touch unrelated files.
 - Lint and tests must pass before a PR is marked ready.
 - Prefer boring, well-documented solutions over clever ones; a single person will maintain this.
