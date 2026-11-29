@@ -135,6 +135,8 @@ final class WeekViewModel: ObservableObject {
     @Published private(set) var accounts: [Member] = []
     /// The technical reason of the last failed write, shown next to `errorMessage` in the dialogs.
     @Published private(set) var errorDetail: String?
+    /// When the calendar was last loaded successfully (shown on the diagnosis page).
+    private(set) var lastLoadedAt: Date?
     /// A short confirmation after a successful save ("Gespeichert").
     @Published private(set) var savedNotice: String?
     /// A day the week view should select, set by a tap on a notification and taken over by the view.
@@ -230,6 +232,7 @@ final class WeekViewModel: ObservableObject {
         do {
             let loaded = try await source.loadCalendar()
             calendars = loaded.isEmpty ? [CalendarData()] : loaded
+            lastLoadedAt = Date()
             errorMessage = nil
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
@@ -346,6 +349,11 @@ final class InboxViewModel: ObservableObject {
 
     /// Hands the push address of this phone to the backend. Failing is not shown: the app works without push.
     func registerDevice(token: String) async {
-        try? await source.registerDevice(token: token)
+        do {
+            try await source.registerDevice(token: token)
+            PushState.registeredAt = Date()
+        } catch {
+            PushState.registeredAt = nil
+        }
     }
 }
