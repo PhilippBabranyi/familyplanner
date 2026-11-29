@@ -5,6 +5,7 @@ import {
   type AnalyzeInput,
   buildUserMessage,
   checkSuggestion,
+  checkSuggestions,
   createAnthropicAnalyzer,
   parseModelAnswer,
   type Suggestion,
@@ -108,7 +109,7 @@ function fakeApi(answer: string, status = 200) {
 Deno.test("the analyzer calls the API with the key and returns the validated suggestion", async () => {
   const { impl, calls } = fakeApi(JSON.stringify(good));
   const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
-  assertEquals(result, good);
+  assertEquals(result, [good]);
   assertEquals(calls[0].url, "https://api.anthropic.com/v1/messages");
   const headers = calls[0].init.headers as Record<string, string>;
   assertEquals(headers["x-api-key"], "test-key");
@@ -120,8 +121,9 @@ Deno.test("the analyzer calls the API with the key and returns the validated sug
 Deno.test("an answer that cannot be read becomes a suggestion of kind none", async () => {
   const { impl } = fakeApi("I could not decide.");
   const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
-  assertEquals(result.kind, "none");
-  assertEquals(result.title, "Costume day");
+  assertEquals(result.length, 1);
+  assertEquals(result[0].kind, "none");
+  assertEquals(result[0].title, "Costume day");
 });
 
 Deno.test("API errors and a missing key throw so that the mail is retried", async () => {
@@ -139,7 +141,7 @@ Deno.test("an answer without JSON is asked for a second time", async () => {
   }) as typeof fetch;
   const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
   assertEquals(calls, 2);
-  assertEquals(result, good);
+  assertEquals(result, [good]);
 });
 
 Deno.test("two answers without JSON give a suggestion of kind none", async () => {
@@ -150,5 +152,54 @@ Deno.test("two answers without JSON give a suggestion of kind none", async () =>
   }) as typeof fetch;
   const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
   assertEquals(calls, 2);
-  assertEquals(result.kind, "none");
+  assertEquals(result[0].kind, "none");
+});
+
+const second: Suggestion = {
+  ...good,
+  kind: "event",
+  title: "Reindeer Run",
+  date: "2026-12-08",
+  time: "11:00",
+  amount: null,
+  currency: null,
+};
+
+Deno.test("a mail with several things gives one suggestion for each", () => {
+  const { suggestions, rejected } = checkSuggestions({ suggestions: [good, second] });
+  assertEquals(suggestions, [good, second]);
+  assertEquals(rejected, []);
+});
+
+Deno.test("a single suggestion object is still accepted", () => {
+  assertEquals(checkSuggestions(good).suggestions, [good]);
+});
+
+Deno.test("an unusable entry is dropped without losing the others", () => {
+  const { suggestions, rejected } = checkSuggestions({ suggestions: [good, { ...second, date: "soon" }, second] });
+  assertEquals(suggestions, [good, second]);
+  assertEquals(rejected, ["date"]);
+});
+
+Deno.test("at most five suggestions, and none-entries disappear next to real ones", () => {
+  const many = Array.from({ length: 8 }, () => good);
+  assertEquals(checkSuggestions({ suggestions: many }).suggestions.length, 5);
+  const mixed = checkSuggestions({ suggestions: [{ ...good, kind: "none" }, second] });
+  assertEquals(mixed.suggestions, [second]);
+  assertEquals(checkSuggestions({ suggestions: [{ ...good, kind: "none" }] }).suggestions.length, 1);
+  assertEquals(checkSuggestions({ suggestions: [] }).suggestions, []);
+});
+
+Deno.test("an answer with only unusable entries becomes a suggestion of kind none", async () => {
+  const { impl } = fakeApi(JSON.stringify({ suggestions: [{ ...good, kind: "delete" }] }));
+  const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
+  assertEquals(result.length, 1);
+  assertEquals(result[0].kind, "none");
+});
+
+Deno.test("the analyzer asks the model for room for several suggestions", async () => {
+  const { impl, calls } = fakeApi(JSON.stringify({ suggestions: [good, second] }));
+  const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
+  assertEquals(result, [good, second]);
+  assertEquals(JSON.parse(String(calls[0].init.body)).max_tokens >= 1500, true);
 });

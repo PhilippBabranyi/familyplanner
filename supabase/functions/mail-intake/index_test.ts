@@ -67,7 +67,7 @@ function fakePush() {
 
 function deps(
   store: Store,
-  analyze: Analyzer = () => Promise.resolve(suggestion),
+  analyze: Analyzer = () => Promise.resolve([suggestion]),
   push: PushSender = fakePush().push,
 ): Dependencies {
   return { store, analyze, push, today: () => "2026-12-01" };
@@ -137,6 +137,19 @@ Deno.test("valid items are saved", async () => {
   assertEquals(calls.saved[0][0].suggestion, suggestion);
 });
 
+Deno.test("a mail with several things is saved as several entries, numbered, with one push", async () => {
+  const { store, calls } = fakeStore();
+  const { push, sent } = fakePush();
+  const run = { ...suggestion, title: "Reindeer Run", date: "2026-12-08" };
+  const analyze: Analyzer = () => Promise.resolve([suggestion, run, { ...suggestion, title: "Jumper day" }]);
+  const response = await handleRequest(request({ action: "items", items: [validItem] }), deps(store, analyze, push));
+  assertEquals(await response.json(), { saved: 3, handled: ["18c0ffee"] });
+  assertEquals(calls.saved[0].map((entry) => entry.position), [0, 1, 2]);
+  assertEquals(calls.saved[0].map((entry) => entry.item.gmailMessageId), ["18c0ffee", "18c0ffee", "18c0ffee"]);
+  assertEquals(sent.length, 1);
+  assertEquals(sent[0].message.body.startsWith("3 neue"), true);
+});
+
 Deno.test("an empty item list saves nothing", async () => {
   const { store, calls } = fakeStore();
   const response = await handleRequest(request({ action: "items", items: [] }), deps(store));
@@ -176,7 +189,7 @@ Deno.test("the analyzer gets the mail, the family context and today's date", asy
   let seen: Parameters<Analyzer>[0] | undefined;
   const analyze: Analyzer = (input) => {
     seen = input;
-    return Promise.resolve(suggestion);
+    return Promise.resolve([suggestion]);
   };
   await handleRequest(request({ action: "items", items: [validItem] }), deps(store, analyze));
   assertEquals(seen?.subject, "Zoo trip");
@@ -196,7 +209,7 @@ Deno.test("known mails are not analyzed again but reported as handled", async ()
   let analyzed = 0;
   const analyze: Analyzer = () => {
     analyzed++;
-    return Promise.resolve(suggestion);
+    return Promise.resolve([suggestion]);
   };
   const response = await handleRequest(request({ action: "items", items: [validItem] }), deps(store, analyze));
   assertEquals(await response.json(), { saved: 0, handled: ["18c0ffee"] });
@@ -210,7 +223,7 @@ Deno.test("a failed analysis leaves the mail unsaved so that it is retried", asy
   const analyze: Analyzer = (input) =>
     input.subject === "Zoo trip" && input.body.includes("Second")
       ? Promise.reject(new Error("api down"))
-      : Promise.resolve(suggestion);
+      : Promise.resolve([suggestion]);
   const items = [validItem, { ...second, body: "Second mail" }];
   const response = await handleRequest(request({ action: "items", items }), deps(store, analyze));
   assertEquals(response.status, 200);
@@ -220,7 +233,7 @@ Deno.test("a failed analysis leaves the mail unsaved so that it is retried", asy
 
 Deno.test("an unreadable model answer still saves the mail without a proposal", async () => {
   const { store, calls } = fakeStore();
-  const analyze: Analyzer = (input) => Promise.resolve(fallbackSuggestion(input.subject));
+  const analyze: Analyzer = (input) => Promise.resolve([fallbackSuggestion(input.subject)]);
   await handleRequest(request({ action: "items", items: [validItem] }), deps(store, analyze));
   assertEquals(calls.saved[0][0].suggestion.kind, "none");
 });
@@ -272,7 +285,7 @@ Deno.test("several new suggestions in one run give one push", async () => {
 Deno.test("mails without anything to do send no push", async () => {
   const { store } = fakeStore();
   const { push, sent } = fakePush();
-  const none: Analyzer = (input) => Promise.resolve(fallbackSuggestion(input.subject));
+  const none: Analyzer = (input) => Promise.resolve([fallbackSuggestion(input.subject)]);
   await handleRequest(request({ action: "items", items: [validItem] }), deps(store, none, push));
   assertEquals(sent.length, 0);
 });

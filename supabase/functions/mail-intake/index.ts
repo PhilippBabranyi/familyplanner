@@ -50,9 +50,11 @@ export interface Store {
   deleteDeviceTokens(tokens: string[]): Promise<void>;
 }
 
+/** One suggestion of a mail. A mail with several things gives several entries, numbered by `position`. */
 export interface AnalyzedItem {
   item: IntakeItem;
   suggestion: Suggestion;
+  position: number;
 }
 
 export interface Dependencies {
@@ -178,9 +180,9 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       const today = deps.today();
 
       // A failed analysis (API down, quota) leaves the mail out, so the script sends it again next time.
-      const analyzed = await mapLimited(fresh, ANALYSIS_CONCURRENCY, async (item): Promise<AnalyzedItem | null> => {
+      const analyzed = await mapLimited(fresh, ANALYSIS_CONCURRENCY, async (item): Promise<AnalyzedItem[] | null> => {
         try {
-          const suggestion = await analyze({
+          const suggestions = await analyze({
             sender: item.sender,
             subject: item.subject,
             receivedAt: item.receivedAt,
@@ -189,15 +191,15 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
             today,
           });
           // The text has served its purpose; it must not travel any further.
-          return { item: { ...item, body: "" }, suggestion };
+          return suggestions.map((suggestion, position) => ({ item: { ...item, body: "" }, suggestion, position }));
         } catch (error) {
           console.error("analysis failed", error instanceof Error ? error.message : "unknown error");
           return null;
         }
       });
-      const done = analyzed.filter((entry): entry is AnalyzedItem => entry !== null);
+      const done = analyzed.flatMap((entry) => entry ?? []);
       const saved = done.length === 0 ? 0 : await store.saveItems(mailbox, done);
-      const handled = [...known, ...done.map((entry) => entry.item.gmailMessageId)];
+      const handled = [...new Set([...known, ...done.map((entry) => entry.item.gmailMessageId)])];
       if (saved > 0) await notifyFamily(mailbox.familyId, done, deps);
       return json({ saved, handled });
     }
@@ -247,11 +249,12 @@ async function createStore(): Promise<Store> {
       return data?.context ?? "";
     },
     async saveItems(mailbox, items) {
-      const rows = items.map(({ item, suggestion }) => ({
+      const rows = items.map(({ item, suggestion, position }) => ({
         family_id: mailbox.familyId,
         mailbox_id: mailbox.id,
         gmail_message_id: item.gmailMessageId,
         gmail_thread_id: item.gmailThreadId,
+        position,
         sender: item.sender,
         subject: item.subject,
         received_at: item.receivedAt,
@@ -261,7 +264,7 @@ async function createStore(): Promise<Store> {
       }));
       // Mails that were already saved are skipped, so the script may send the same mail again.
       const { data, error } = await client.from("inbox_items")
-        .upsert(rows, { onConflict: "mailbox_id,gmail_message_id", ignoreDuplicates: true })
+        .upsert(rows, { onConflict: "mailbox_id,gmail_message_id,position", ignoreDuplicates: true })
         .select("id");
       if (error) throw new Error(error.message);
       return data?.length ?? 0;
