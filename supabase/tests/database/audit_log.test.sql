@@ -41,23 +41,23 @@ select is(
   array['insert', 'update', 'delete'], 'insert, update and delete are all logged'
 );
 select is(
-  (select changed_by from public.audit_log where action = 'update'),
+  (select changed_by from public.audit_log where table_name = 'tasks' and action = 'update'),
   '00000000-0000-0000-0000-0000000000a2'::uuid, 'the log records who made the change'
 );
 select is(
-  (select old_data ->> 'title' from public.audit_log where action = 'update'),
+  (select old_data ->> 'title' from public.audit_log where table_name = 'tasks' and action = 'update'),
   'Buy gift', 'an update keeps the previous values'
 );
 select is(
-  (select new_data ->> 'title' from public.audit_log where action = 'update'),
+  (select new_data ->> 'title' from public.audit_log where table_name = 'tasks' and action = 'update'),
   'Buy gift and card', 'an update keeps the new values'
 );
 select is(
-  (select old_data ->> 'title' from public.audit_log where action = 'delete'),
+  (select old_data ->> 'title' from public.audit_log where table_name = 'tasks' and action = 'delete'),
   'Buy gift and card', 'a deleted entry can be recovered from the log'
 );
 select is(
-  (select record_id from public.audit_log where action = 'insert'),
+  (select record_id from public.audit_log where table_name = 'tasks' and action = 'insert'),
   '00000000-0000-0000-0000-0000000000d1', 'the entry id is stored'
 );
 
