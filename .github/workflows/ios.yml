@@ -14,7 +14,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A cheap check on a Linux runner: does this PR touch anything the iOS build depends on? A PR that only changes
+  # the database or the Edge Functions then skips the slow Mac build. "build-and-test" stays a required check;
+  # GitHub counts a skipped job as passed.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      swift: ${{ steps.filter.outputs.swift }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Look for iOS-relevant changes
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "swift=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "origin/$BASE...HEAD")
+          echo "$files"
+          if echo "$files" | grep -qE '^(FamilyPlanner/|FamilyPlannerTests/|FamilyPlannerUITests/|project\.yml$|\.swiftlint\.yml$|\.github/workflows/ios\.yml$)'; then
+            echo "swift=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "swift=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-and-test:
+    needs: changes
+    # If the check itself fails, build anyway: skipping must never hide a problem.
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.swift == 'true') }}
     runs-on: macos-26
     timeout-minutes: 30
     defaults:
