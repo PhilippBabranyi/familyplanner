@@ -85,14 +85,6 @@ actor SupabaseDataSource: FamilyDataSource {
         try await client.rpc("register_device", params: ["device_token": token]).execute()
     }
 
-    func loadDigestStatus() async throws -> DigestStatus? {
-        let rows: [DigestStatusRow] = try await client.from("digest_status")
-            .select("last_run_at,last_sent_at,last_error_at,last_error")
-            .limit(1)
-            .execute().value
-        return rows.first?.makeStatus()
-    }
-
     // MARK: Shopping
 
     func loadShoppingList() async throws -> ShoppingList {

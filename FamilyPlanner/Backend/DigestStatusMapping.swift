@@ -30,3 +30,13 @@ struct DigestStatusRow: Decodable {
         return withFraction.date(from: text) ?? ISO8601DateFormatter().date(from: text)
     }
 }
+
+extension SupabaseDataSource {
+    func loadDigestStatus() async throws -> DigestStatus? {
+        let rows: [DigestStatusRow] = try await client.from("digest_status")
+            .select("last_run_at,last_sent_at,last_error_at,last_error")
+            .limit(1)
+            .execute().value
+        return rows.first?.makeStatus()
+    }
+}

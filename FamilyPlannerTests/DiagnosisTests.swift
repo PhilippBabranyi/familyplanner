@@ -24,13 +24,13 @@ final class DiagnosisTests: XCTestCase {
     func testNoSyncYetIsAWarning() {
         XCTAssertEqual(line("Letzter Abgleich", in: report())?.level, .warning)
         let recent = now.addingTimeInterval(-60)
-        XCTAssertEqual(line("Letzter Abgleich", in: report(sync: recent))?.level, .ok)
+        XCTAssertEqual(line("Letzter Abgleich", in: report(sync: recent))?.level, .good)
     }
 
     func testPushStates() {
         XCTAssertEqual(line("Push", in: report(allowed: false))?.level, .warning)
         XCTAssertEqual(line("Push", in: report(allowed: true))?.value, "Dieses Gerät ist nicht angemeldet")
-        XCTAssertEqual(line("Push", in: report(registered: now.addingTimeInterval(-300)))?.level, .ok)
+        XCTAssertEqual(line("Push", in: report(registered: now.addingTimeInterval(-300)))?.level, .good)
     }
 
     func testMissingDigestStatusIsAWarning() {
@@ -42,7 +42,7 @@ final class DiagnosisTests: XCTestCase {
     func testDigestThatRanRecentlyIsFine() {
         let status = DigestStatus(lastRunAt: now.addingTimeInterval(-120), lastSentAt: nil)
         let lines = report(digest: status)
-        XCTAssertEqual(line("Letzter Lauf der Hinweise", in: lines)?.level, .ok)
+        XCTAssertEqual(line("Letzter Lauf der Hinweise", in: lines)?.level, .good)
         XCTAssertEqual(line("Letzte Hinweise gesendet", in: lines)?.value, "noch nie")
         XCTAssertNil(line("Letzter Fehler", in: lines))
     }

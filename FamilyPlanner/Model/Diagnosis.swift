@@ -10,7 +10,7 @@ struct DigestStatus: Equatable {
 
 /// One line on the diagnosis page.
 struct DiagnosisLine: Equatable, Identifiable {
-    enum Level: Equatable { case ok, warning, neutral }
+    enum Level: Equatable { case good, warning, neutral }
 
     let title: String
     let value: String
@@ -35,7 +35,7 @@ struct DiagnosisReport {
         var result = [
             DiagnosisLine(title: "App-Version", value: appVersion, level: .neutral),
             DiagnosisLine(title: "Letzter Abgleich", value: relative(lastSync, never: "noch nicht"),
-                          level: lastSync == nil ? .warning : .ok),
+                          level: lastSync == nil ? .warning : .good),
             pushLine,
         ]
         result.append(contentsOf: digestLines)
@@ -49,7 +49,7 @@ struct DiagnosisReport {
         guard let registered = pushRegisteredAt else {
             return DiagnosisLine(title: "Push", value: "Dieses Gerät ist nicht angemeldet", level: .warning)
         }
-        return DiagnosisLine(title: "Push", value: "Angemeldet \(relative(registered, never: ""))", level: .ok)
+        return DiagnosisLine(title: "Push", value: "Angemeldet \(relative(registered, never: ""))", level: .good)
     }
 
     private var digestLines: [DiagnosisLine] {
@@ -59,12 +59,12 @@ struct DiagnosisReport {
         let stale = now.timeIntervalSince(lastRun) > Self.digestStaleAfter
         var result = [
             DiagnosisLine(title: "Letzter Lauf der Hinweise", value: relative(lastRun, never: ""),
-                          level: stale ? .warning : .ok),
+                          level: stale ? .warning : .good),
             DiagnosisLine(title: "Letzte Hinweise gesendet", value: relative(digest.lastSentAt, never: "noch nie"),
                           level: .neutral),
         ]
-        if let error = digest.lastError, let at = digest.lastErrorAt {
-            result.append(DiagnosisLine(title: "Letzter Fehler", value: "\(relative(at, never: "")): \(error)",
+        if let error = digest.lastError, let errorTime = digest.lastErrorAt {
+            result.append(DiagnosisLine(title: "Letzter Fehler", value: "\(relative(errorTime, never: "")): \(error)",
                                         level: .warning))
         }
         return result
