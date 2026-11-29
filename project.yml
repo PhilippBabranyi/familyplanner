@@ -13,6 +13,9 @@ packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift
     from: 2.0.0
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    from: 9.36.0
 targets:
   FamilyPlanner:
     type: application
@@ -21,6 +24,7 @@ targets:
       - FamilyPlanner
     dependencies:
       - package: Supabase
+      - package: Sentry
     entitlements:
       path: FamilyPlanner/FamilyPlanner.entitlements
       properties:

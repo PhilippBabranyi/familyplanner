@@ -15,6 +15,7 @@ struct FamilyPlannerApp: App {
             // UI tests run on the demo week: Tuesday, 24 November 2026.
             now = WeekBuilder.date(fromISO: "2026-11-24", calendar: WeekBuilder.calendar()) ?? Date()
         } else {
+            CrashReporting.start()
             let client = SupabaseClient(
                 supabaseURL: AppConfig.supabaseURL,
                 supabaseKey: AppConfig.supabasePublishableKey
