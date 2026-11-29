@@ -15,6 +15,8 @@ enum PushState {
     static var openSuggestionsRequested = false
     /// `yyyy-MM-dd` of a day to open, from a tap on a digest notification.
     static var openDayRequested: String?
+    /// When this phone last handed its push address to the backend successfully.
+    static var registeredAt: Date?
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {

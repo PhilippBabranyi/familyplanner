@@ -35,6 +35,7 @@ struct MoreView: View {
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.muted)
             moreButton("Einkauf", systemImage: "cart", id: "open-shopping") { open(.shopping) }
+            moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }
             moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out", action: signOut)
             Spacer()
         }

@@ -41,6 +41,8 @@ protocol FamilyDataSource {
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws
     /// Registers this phone for push notifications.
     func registerDevice(token: String) async throws
+    /// When the daily digest last ran; nil if it never did or the table does not exist yet.
+    func loadDigestStatus() async throws -> DigestStatus?
 
     // People
     func loadMembers() async throws -> [Member]
@@ -52,6 +54,7 @@ extension FamilyDataSource {
     // Sources without notes (tests) ignore them.
     func setPickupNotes(_ notes: [PickupNote], child: String?) async throws {}
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
+    func loadDigestStatus() async throws -> DigestStatus? { nil }
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.
