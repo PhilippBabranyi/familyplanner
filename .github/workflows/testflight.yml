@@ -61,6 +61,14 @@ jobs:
       - name: Embed the entitlements in the archived app
         run: |
           APP=$(ls -d "$RUNNER_TEMP"/FamilyPlanner.xcarchive/Products/Applications/*.app)
+          # Embedded frameworks (Sentry) come out of the unsigned archive without a valid signature. They are signed
+          # first, then the app around them; the export step replaces all of these with the distribution signature.
+          if [ -d "$APP/Frameworks" ]; then
+            for framework in "$APP"/Frameworks/*.framework; do
+              echo "Signing $framework"
+              codesign --force --sign - "$framework"
+            done
+          fi
           codesign --force --sign - --entitlements FamilyPlanner/FamilyPlanner.entitlements "$APP"
           codesign -d --entitlements :- "$APP"
 
