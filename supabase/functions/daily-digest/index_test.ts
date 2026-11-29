@@ -1,6 +1,6 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
 import { assertEquals } from "jsr:@std/assert@1";
-import { type Dependencies, handleRequest, type Store } from "./index.ts";
+import { type Dependencies, handleRequest, type Store, withTimeout, withTimeouts } from "./index.ts";
 import type { ChildData, FamilyData } from "./digest.ts";
 import type { PushMessage } from "./push.ts";
 
@@ -29,6 +29,7 @@ function setup(
   const deleted: string[] = [];
   const tokenUsers: (string | undefined)[] = [];
   const cleanups: string[] = [];
+  const runs: { sent: number; error: string | null }[] = [];
   const store: Store = {
     loadFamilyIds: () => Promise.resolve(["f1"]),
     loadFamilyData: () => options.failLoad ? Promise.reject(new Error("db down")) : Promise.resolve(options.data ?? emptyData),
@@ -54,6 +55,10 @@ function setup(
       cleanups.push(before);
       return Promise.resolve(2);
     },
+    recordRun: (sent, error) => {
+      runs.push({ sent, error });
+      return Promise.resolve();
+    },
   };
   const deps: Dependencies = {
     store,
@@ -65,7 +70,7 @@ function setup(
     secret: SECRET,
     random: () => 0,
   };
-  return { deps, pushes, deleted, claimed, tokenUsers, cleanups };
+  return { deps, pushes, deleted, claimed, tokenUsers, cleanups, runs };
 }
 
 const call = (deps: Dependencies, headers: Record<string, string> = { "x-digest-secret": SECRET }, method = "POST") =>
@@ -193,4 +198,43 @@ Deno.test("no nudge on a day without something to take along", async () => {
   const { deps, pushes } = setup({ now: "2026-12-03T06:30:00Z", claimed: ["f1|2026-12-03|morning"] });
   assertEquals((await (await call(deps)).json()).sent, []);
   assertEquals(pushes.length, 0);
+});
+
+Deno.test("every run is recorded, with the first error if there was one", async () => {
+  const { deps, runs } = setup({ now: TUESDAY_0705 });
+  await call(deps);
+  assertEquals(runs, [{ sent: 1, error: null }]);
+  const failing = setup({ now: TUESDAY_0705, failLoad: true });
+  assertEquals((await call(failing.deps)).status, 200);
+  assertEquals(failing.runs.length, 1);
+  assertEquals(failing.runs[0].sent, 0);
+  assertEquals(failing.runs[0].error, "digest failed: db down");
+});
+
+Deno.test("a run is still answered when recording it fails", async () => {
+  const { deps } = setup({ now: TUESDAY_0705 });
+  const broken = { ...deps, store: { ...deps.store, recordRun: () => Promise.reject(new Error("no table")) } };
+  assertEquals((await call(broken)).status, 200);
+});
+
+Deno.test("a call that never answers is given up on", async () => {
+  const never = new Promise<number>(() => {});
+  let message = "";
+  try {
+    await withTimeout(never, 20, "loadFamilyData");
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  assertEquals(message, "loadFamilyData timed out after 20 ms");
+  assertEquals(await withTimeout(Promise.resolve(7), 20, "quick"), 7);
+});
+
+Deno.test("a stuck database call becomes an error and the run goes on", async () => {
+  const { deps, runs } = setup({ now: TUESDAY_0705 });
+  const stuck = { ...deps.store, loadFamilyData: () => new Promise<FamilyData>(() => {}) };
+  const limited = { ...deps, store: withTimeouts(stuck, 20) };
+  assertEquals((await call(limited)).status, 200);
+  assertEquals(runs.length, 1);
+  assertEquals(runs[0].sent, 0);
+  assertEquals(runs[0].error, "digest failed: loadFamilyData timed out after 20 ms");
 });

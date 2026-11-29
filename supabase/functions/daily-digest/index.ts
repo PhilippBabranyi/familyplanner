@@ -40,6 +40,33 @@ export interface Store {
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** Deletes mail suggestions created before `before` (an ISO time) and returns how many. */
   deleteOldSuggestions(before: string): Promise<number>;
+  /** Notes that a run finished, for the diagnosis page: how many pushes went out and the first error, if any. */
+  recordRun(sent: number, error: string | null): Promise<void>;
+}
+
+/** Gives up on a call that does not answer, so that one stuck query cannot block the whole run. */
+export function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
+/** The same store, but every call has a time limit. */
+export function withTimeouts(store: Store, ms: number): Store {
+  const limited = {} as Store;
+  for (const name of Object.keys(store) as (keyof Store)[]) {
+    // deno-lint-ignore no-explicit-any
+    (limited as any)[name] = (...args: unknown[]) =>
+      // deno-lint-ignore no-explicit-any
+      withTimeout((store[name] as any)(...args), ms, name);
+  }
+  return limited;
+}
+
+function describe(error: unknown): string {
+  return (error instanceof Error ? error.message : "unknown error").slice(0, 300);
 }
 
 export interface Dependencies {
@@ -131,23 +158,29 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     const clock = berlinClock(deps.now());
     const slots = dueSlots(clock);
     const sent: string[] = [];
+    let firstError: string | null = null;
+    const fail = (what: string, error: unknown) => {
+      const message = describe(error);
+      console.error(what, message);
+      firstError ??= `${what}: ${message}`;
+    };
     for (const familyId of await deps.store.loadFamilyIds()) {
       for (const slot of slots) {
         try {
           if (await sendSlot(familyId, clock, slot, deps)) sent.push(slot);
         } catch (error) {
-          console.error("digest failed", error instanceof Error ? error.message : "unknown error");
+          fail("digest failed", error);
         }
       }
       try {
         for (let i = await sendPickupReminders(familyId, clock, deps); i > 0; i--) sent.push("pickup");
       } catch (error) {
-        console.error("pickup reminder failed", error instanceof Error ? error.message : "unknown error");
+        fail("pickup reminder failed", error);
       }
       try {
         if (await sendLeaveNudge(familyId, clock, deps)) sent.push("leave");
       } catch (error) {
-        console.error("leave nudge failed", error instanceof Error ? error.message : "unknown error");
+        fail("leave nudge failed", error);
       }
     }
     let cleaned: number | undefined;
@@ -155,8 +188,13 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       try {
         cleaned = await deps.store.deleteOldSuggestions(suggestionCutoff(deps.now()));
       } catch (error) {
-        console.error("cleanup failed", error instanceof Error ? error.message : "unknown error");
+        fail("cleanup failed", error);
       }
+    }
+    try {
+      await deps.store.recordRun(sent.length, firstError);
+    } catch (error) {
+      console.error("run could not be recorded", describe(error));
     }
     return json({ date: clock.date, due: slots, sent, ...(cleaned === undefined ? {} : { cleaned }) });
   } catch (error) {
@@ -294,6 +332,20 @@ async function createStore(): Promise<Store> {
         .eq("family_id", familyId).eq("day", day).eq("slot", slot);
       fail(error);
     },
+    async recordRun(sent, error) {
+      const now = new Date().toISOString();
+      const { data, error: readError } = await client.from("digest_status")
+        .select("last_sent_at, last_error_at").eq("id", true).maybeSingle();
+      fail(readError);
+      const { error: writeError } = await client.from("digest_status").upsert({
+        id: true,
+        last_run_at: now,
+        last_sent_at: sent > 0 ? now : (data?.last_sent_at ?? null),
+        last_error_at: error ? now : (data?.last_error_at ?? null),
+        last_error: error,
+      });
+      fail(writeError);
+    },
     async loadDeviceTokens(familyId, userId) {
       let query = client.from("device_tokens").select("token").eq("family_id", familyId);
       if (userId) query = query.eq("user_id", userId);
@@ -315,7 +367,7 @@ async function createStore(): Promise<Store> {
 
 // The tests import this file and set DIGEST_TEST so that no server is started.
 if (!Deno.env.get("DIGEST_TEST")) {
-  const store = await createStore();
+  const store = withTimeouts(await createStore(), 15_000);
   const keyPem = Deno.env.get("APNS_KEY_P8");
   const keyId = Deno.env.get("APNS_KEY_ID");
   const teamId = Deno.env.get("APNS_TEAM_ID");
