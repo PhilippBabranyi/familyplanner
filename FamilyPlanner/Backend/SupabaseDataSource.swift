@@ -283,7 +283,7 @@ actor SupabaseDataSource: FamilyDataSource {
         return Dictionary(uniqueKeysWithValues: members.map { ($0.userId, $0.displayName) })
     }
 
-    private func familyId() async throws -> UUID {
+    func familyId() async throws -> UUID {
         if let cachedFamilyId { return cachedFamilyId }
         let members: [MemberRow] = try await client.from("family_members")
             .select("family_id,user_id,display_name")
