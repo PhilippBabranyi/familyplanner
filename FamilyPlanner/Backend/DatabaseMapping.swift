@@ -60,9 +60,11 @@ struct TaskRow: Decodable {
     let dueTime: String?
     let status: String
     let cashCents: Int?
+    let seriesId: UUID?
 
     enum CodingKeys: String, CodingKey {
         case id, title, assignee, status
+        case seriesId = "series_id"
         case assigneePerson = "assignee_person"
         case dueOn = "due_on"
         case dueTime = "due_time"
@@ -163,7 +165,8 @@ extension TaskRow {
             dueTime: dueTime.flatMap { TimeOfDay(databaseValue: $0) }.map { $0.description },
             due: DueText.make(from: dueOn),
             status: TaskStatus(databaseValue: status) ?? .open,
-            cashCents: cashCents
+            cashCents: cashCents,
+            seriesId: seriesId?.uuidString
         )
     }
 }

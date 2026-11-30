@@ -7,6 +7,11 @@ protocol FamilyDataSource {
     func setTaskStatus(id: String, status: TaskStatus) async throws
     func saveTask(_ draft: TaskDraft) async throws
     func deleteTask(id: String) async throws
+    /// A recurring task. Saving creates or replaces its tasks of the coming 8 weeks (open ones only).
+    func loadTaskSeries(id: String) async throws -> TaskSeriesDraft?
+    func saveTaskSeries(_ draft: TaskSeriesDraft) async throws
+    /// Removes the series and its future open tasks; finished and started ones stay as ordinary tasks.
+    func deleteTaskSeries(id: String) async throws
 
     // Shopping
     func loadShoppingList() async throws -> ShoppingList
@@ -55,6 +60,9 @@ extension FamilyDataSource {
     func setPickupNotes(_ notes: [PickupNote], child: String?) async throws {}
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
+    func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { nil }
+    func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {}
+    func deleteTaskSeries(id: String) async throws {}
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.
@@ -63,6 +71,7 @@ actor DemoDataSource: FamilyDataSource {
     private var list = DemoData.shoppingList
     private var calendar = DemoData.calendarData
     private var suggestions = DemoData.suggestions
+    private var taskSeries: [String: TaskSeriesDraft] = [:]
 
     func loadTasks() async throws -> TaskBoard { board }
 
@@ -93,6 +102,20 @@ actor DemoDataSource: FamilyDataSource {
 
     func deleteTask(id: String) async throws {
         board.tasks.removeAll { $0.id == id }
+    }
+
+    func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { taskSeries[id] }
+
+    /// Keeps the series only; the demo does not create the tasks of the coming weeks.
+    func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {
+        var stored = draft
+        let id = draft.id ?? UUID().uuidString
+        stored.id = id
+        taskSeries[id] = stored
+    }
+
+    func deleteTaskSeries(id: String) async throws {
+        taskSeries[id] = nil
     }
 
     func loadShoppingList() async throws -> ShoppingList { list }

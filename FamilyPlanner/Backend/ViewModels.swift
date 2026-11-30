@@ -11,17 +11,31 @@ final class TasksViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
 
-    private let source: FamilyDataSource
+    let source: FamilyDataSource
+    private let now: () -> Date
 
-    init(source: FamilyDataSource) {
+    init(source: FamilyDataSource, now: @escaping () -> Date = Date.init) {
         self.source = source
+        self.now = now
+    }
+
+    /// Tasks of a recurring series are listed for this many days ahead; the week view shows all of them.
+    static let seriesListDays = 7
+
+    /// The last day (`yyyy-MM-dd`) up to which tasks of a series are listed, counted from `date`.
+    static func listHorizon(from date: Date) -> String {
+        let calendar = WeekBuilder.calendar()
+        let end = calendar.date(byAdding: .day, value: seriesListDays, to: date) ?? date
+        return WeekBuilder.isoString(end, calendar: calendar)
     }
 
     func load() async {
         isLoading = true
         defer { isLoading = false }
         do {
-            board = try await source.loadTasks()
+            var loaded = try await source.loadTasks()
+            loaded.shownUntil = Self.listHorizon(from: now())
+            board = loaded
             errorMessage = nil
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
@@ -34,7 +48,7 @@ final class TasksViewModel: ObservableObject {
         (try? await source.loadMembers()) ?? []
     }
 
-    fileprivate func perform(
+    func perform(
         _ failure: String,
         _ action: (FamilyDataSource) async throws -> Void
     ) async -> Bool {

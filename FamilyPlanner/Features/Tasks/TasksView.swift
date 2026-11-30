@@ -143,7 +143,12 @@ private struct TaskFormSheet: View {
             existing: target.task,
             members: members,
             onSave: { await model.save($0) },
-            onDelete: { await model.delete(id: $0) }
+            onDelete: { await model.delete(id: $0) },
+            series: TaskSeriesActions(
+                save: { await model.saveSeries($0) },
+                load: { await model.loadSeries(id: $0) },
+                end: { await model.deleteSeries(id: $0) }
+            )
         )
         .task { members = await model.members() }
     }
