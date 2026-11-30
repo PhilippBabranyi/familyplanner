@@ -242,7 +242,10 @@ final class DatabaseMappingTests: XCTestCase {
 @MainActor
 final class WeekViewModelTests: XCTestCase {
     func testLoadsPlanAndMemberName() async {
-        let model = WeekViewModel(source: DemoDataSource())
+        // The demo data is made for the week of 24 November 2026; with the real date this test would fail
+        // as soon as that week is over.
+        let today = WeekBuilder.date(fromISO: "2026-11-24", calendar: WeekBuilder.calendar()) ?? Date()
+        let model = WeekViewModel(source: DemoDataSource(), now: today)
         await model.load()
         XCTAssertEqual(model.memberName, "Alex")
         XCTAssertFalse(model.plan.items(on: .friday).isEmpty)
