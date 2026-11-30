@@ -34,9 +34,11 @@ struct RootView: View {
                 signedInContent
             }
         }
-        .sheet(item: $taskEditor, onDismiss: { Task { await week.load() } }) { target in
-            TaskFormSheet(model: tasks, target: target)
-        }
+        .sheet(
+            item: $taskEditor,
+            onDismiss: { Task { await week.load() } },
+            content: { TaskFormSheet(model: tasks, target: $0) }
+        )
         .task { await auth.start() }
         .onChange(of: auth.state) { _, _ in route = .start }
         // Once per sign-in (not once per screen): load the bell and ask for push.
