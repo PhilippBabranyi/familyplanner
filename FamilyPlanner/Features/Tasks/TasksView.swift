@@ -133,7 +133,7 @@ struct TaskEditorTarget: Identifiable {
 }
 
 /// Loads the family members, then shows the task form.
-private struct TaskFormSheet: View {
+struct TaskFormSheet: View {
     @ObservedObject var model: TasksViewModel
     let target: TaskEditorTarget
     @State private var members: [Member] = []

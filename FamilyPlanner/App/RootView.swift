@@ -10,6 +10,7 @@ struct RootView: View {
     @State private var route: Route = .start
     @State private var showSuggestions = false
     @State private var showAsk = false
+    @State private var taskEditor: TaskEditorTarget?
     @Environment(\.scenePhase) private var scenePhase
 
     init(auth: AuthModel, dataSource: FamilyDataSource, now: Date = Date()) {
@@ -32,6 +33,9 @@ struct RootView: View {
             case .signedIn:
                 signedInContent
             }
+        }
+        .sheet(item: $taskEditor, onDismiss: { Task { await week.load() } }) { target in
+            TaskFormSheet(model: tasks, target: target)
         }
         .task { await auth.start() }
         .onChange(of: auth.state) { _, _ in route = .start }
@@ -122,6 +126,15 @@ struct RootView: View {
         showSuggestions = true
     }
 
+    /// A task shown in the week was tapped: load the tasks (they may not be loaded yet) and open its form.
+    private func openTask(id: String) {
+        Task {
+            await tasks.load()
+            guard let task = tasks.board.tasks.first(where: { $0.id == id }) else { return }
+            taskEditor = TaskEditorTarget(task: task)
+        }
+    }
+
     /// The bell, always visible at the top right. The way back to the start screen is the dandelion in the menu.
     private var topBar: some View {
         HStack {
@@ -145,7 +158,7 @@ struct RootView: View {
         case .start:
             StartView(model: week) { route = $0 }
         case .week:
-            WeekView(model: week)
+            WeekView(model: week, openTask: openTask)
         case .tasks:
             TasksView(model: tasks)
         case .shopping:
