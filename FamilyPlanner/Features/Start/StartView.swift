@@ -133,6 +133,11 @@ struct StartView: View {
                 Text("Bargeld: \(formattedEuros(cents: cash))")
                     .foregroundStyle(Theme.muted)
             }
+            if let weekCash = model.plan.cashSummary {
+                Text(weekCash)
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier("start-week-cash")
+            }
             if items.isEmpty && model.todayPickups.isEmpty {
                 Text("Heute steht nichts an.")
                     .foregroundStyle(Theme.muted)

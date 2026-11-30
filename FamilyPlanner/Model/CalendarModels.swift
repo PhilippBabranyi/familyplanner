@@ -74,6 +74,8 @@ struct CalendarData {
     /// What to take along, by weekday and start day (the rhythm), and for single days by `yyyy-MM-dd`.
     var pickupNotes: [PickupNote] = []
     var pickupNoteOverrides: [String: String] = [:]
+    /// Entries whose cash is already at hand, as `<item id>-<yyyy-MM-dd>` (the id of the week entry).
+    var cashReady: Set<String> = []
     /// The child this pickup data belongs to. Nil while no child has a pickup yet.
     var child: PickupChild?
 

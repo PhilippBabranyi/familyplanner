@@ -37,4 +37,88 @@ final class WeekCashTests: XCTestCase {
     func testDemoWeekListsSixtyEuros() {
         XCTAssertEqual(DemoData.weekPlan.cashEntries.map(\.cents).reduce(0, +), 6000)
     }
+
+    // MARK: "besorgt" marks
+
+    private let weekStart = WeekBuilder.date(fromISO: "2026-11-23", calendar: WeekBuilder.calendar()) ?? Date()
+
+    private func built(ready: Set<String>) -> WeekPlan {
+        let stored = StoredCalendarItem(
+            id: "sitter", title: "Sitter", note: nil, startsOn: "2026-11-27", time: .at(19, 0), cashCents: 2000
+        )
+        let other = StoredCalendarItem(
+            id: "swim", title: "Swim", note: nil, startsOn: "2026-11-24", time: .at(15, 0), cashCents: 1000
+        )
+        return WeekBuilder.plan(
+            data: CalendarData(items: [stored, other], cashReady: ready),
+            weekStart: weekStart, calendar: WeekBuilder.calendar()
+        )
+    }
+
+    func testWithoutMarksEverythingIsStillToGet() {
+        let week = built(ready: [])
+        XCTAssertEqual(week.cashMissingCents, 3000)
+        XCTAssertEqual(week.cashSummary, "Bargeld diese Woche: 30 € · noch 30 € zu besorgen")
+    }
+
+    func testAMarkedEntryIsNoLongerMissing() {
+        let week = built(ready: ["sitter-2026-11-27"])
+        XCTAssertEqual(week.cashMissingCents, 1000)
+        XCTAssertEqual(week.cashEntries.first { $0.title == "Sitter" }?.isReady, true)
+        XCTAssertEqual(week.cashEntries.first { $0.title == "Swim" }?.isReady, false)
+        XCTAssertEqual(week.cashNeededCents, 3000, "the week's sum stays the same")
+    }
+
+    func testMarkIsPerDayNotForTheWholeSeries() {
+        let weekly = StoredCalendarItem(
+            id: "club", title: "Club", note: nil, startsOn: "2026-11-02", time: .at(16, 0),
+            weekdays: [.monday, .wednesday], cashCents: 500
+        )
+        let week = WeekBuilder.plan(
+            data: CalendarData(items: [weekly], cashReady: ["club-2026-11-23"]),
+            weekStart: weekStart, calendar: WeekBuilder.calendar()
+        )
+        XCTAssertEqual(week.cashEntries.map(\.isReady), [true, false])
+    }
+
+    func testEverythingMarkedSaysSo() {
+        let week = built(ready: ["sitter-2026-11-27", "swim-2026-11-24"])
+        XCTAssertEqual(week.cashSummary, "Bargeld diese Woche: 30 € · alles besorgt")
+    }
+
+    func testNoCashMeansNoSummary() {
+        XCTAssertNil(plan([.monday: [item("Free", 8, cash: nil)]]).cashSummary)
+    }
+}
+
+@MainActor
+final class WeekCashViewModelTests: XCTestCase {
+    private func loadedModel() async -> WeekViewModel {
+        let today = WeekBuilder.date(fromISO: "2026-11-24", calendar: WeekBuilder.calendar()) ?? Date()
+        let model = WeekViewModel(source: DemoDataSource(), now: today)
+        await model.load()
+        return model
+    }
+
+    func testMarkingCashAsAtHandIsKeptAndCanBeUndone() async throws {
+        let model = await loadedModel()
+        let entry = try XCTUnwrap(model.plan.cashEntries.first)
+        XCTAssertFalse(entry.isReady)
+        let before = model.plan.cashMissingCents
+
+        let marked = await model.setCashReady(entry, ready: true)
+        XCTAssertTrue(marked)
+        XCTAssertEqual(model.plan.cashMissingCents, before - entry.cents)
+
+        let unmarked = await model.setCashReady(entry, ready: false)
+        XCTAssertTrue(unmarked)
+        XCTAssertEqual(model.plan.cashMissingCents, before)
+    }
+
+    func testEntryWithoutSourceCannotBeMarked() async {
+        let model = await loadedModel()
+        let loose = CashEntry(id: "x", day: .monday, title: "Loose", cents: 100)
+        let marked = await model.setCashReady(loose, ready: true)
+        XCTAssertFalse(marked)
+    }
 }

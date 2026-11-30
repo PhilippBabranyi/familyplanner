@@ -133,7 +133,8 @@ actor SupabaseDataSource: FamilyDataSource {
                 item?.source = sources[row.id.uuidString]
                 return item
             },
-            holidays: holidayRows.map { $0.makeHoliday() }
+            holidays: holidayRows.map { $0.makeHoliday() },
+            cashReady: await loadCashReady()
         )
         let children = await loadPickupChildren()
         if children.isEmpty { return [shared] }
