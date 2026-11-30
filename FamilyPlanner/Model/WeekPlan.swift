@@ -74,4 +74,22 @@ struct WeekPlan {
     var cashNeededCents: Int {
         Weekday.allCases.reduce(0) { $0 + cashNeededCents(on: $1) }
     }
+
+    /// Every cash entry of the week in day and time order, for the weekly cash overview.
+    var cashEntries: [CashEntry] {
+        Weekday.allCases.flatMap { day in
+            items(on: day).compactMap { item in
+                guard case let .cash(cents)? = item.tag, cents > 0 else { return nil }
+                return CashEntry(id: item.id, day: day, title: item.title, cents: cents)
+            }
+        }
+    }
+}
+
+/// One amount of cash to have at hand on a day of the week.
+struct CashEntry: Identifiable, Equatable {
+    let id: String
+    let day: Weekday
+    let title: String
+    let cents: Int
 }
