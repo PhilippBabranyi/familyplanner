@@ -61,10 +61,12 @@ struct TaskRow: Decodable {
     let status: String
     let cashCents: Int?
     let seriesId: UUID?
+    let alarmMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, title, assignee, status
         case seriesId = "series_id"
+        case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case dueOn = "due_on"
         case dueTime = "due_time"
@@ -166,7 +168,8 @@ extension TaskRow {
             due: DueText.make(from: dueOn),
             status: TaskStatus(databaseValue: status) ?? .open,
             cashCents: cashCents,
-            seriesId: seriesId?.uuidString
+            seriesId: seriesId?.uuidString,
+            alarmMinutes: alarmMinutes
         )
     }
 }
@@ -196,9 +199,11 @@ struct CalendarItemRow: Decodable {
     let assignee: UUID?
     let assigneePerson: UUID?
     let cashCents: Int?
+    let alarmMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, title, note, assignee, weekdays
+        case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case startsOn = "starts_on"
         case atTime = "at_time"
@@ -220,7 +225,8 @@ struct CalendarItemRow: Decodable {
             skipHolidays: skipHolidays,
             assigneeId: PeopleNames.memberId(member: assignee, person: assigneePerson),
             assignee: names.name(member: assignee, person: assigneePerson),
-            cashCents: cashCents
+            cashCents: cashCents,
+            alarmMinutes: alarmMinutes
         )
     }
 }
@@ -254,10 +260,12 @@ struct TaskWrite: Encodable {
     let dueOn: String?
     let dueTime: String?
     let cashCents: Int?
+    var alarmMinutes: Int?
     var source: MailSource?
 
     enum CodingKeys: String, CodingKey {
         case familyId = "family_id"
+        case alarmMinutes = "alarm_minutes"
         case title, assignee
         case assigneePerson = "assignee_person"
         case dueOn = "due_on"
@@ -276,6 +284,7 @@ struct TaskWrite: Encodable {
         // A time without a date is not allowed by the database.
         try container.encode(dueOn == nil ? nil : dueTime, forKey: .dueTime)
         try container.encode(cashCents, forKey: .cashCents)
+        try container.encode(alarmMinutes, forKey: .alarmMinutes)
         if familyId != nil, let source { try SourceColumns(source: source).encode(to: encoder) }
     }
 }
@@ -287,6 +296,7 @@ struct CalendarItemWrite: Encodable {
     enum CodingKeys: String, CodingKey {
         case familyId = "family_id"
         case title, note, assignee, weekdays
+        case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case startsOn = "starts_on"
         case atTime = "at_time"
@@ -310,6 +320,7 @@ struct CalendarItemWrite: Encodable {
         try container.encode(columns.member, forKey: .assignee)
         try container.encode(columns.person, forKey: .assigneePerson)
         try container.encode(draft.cashCents, forKey: .cashCents)
+        try container.encode(draft.alarmMinutes, forKey: .alarmMinutes)
         if familyId != nil, let source = draft.source { try SourceColumns(source: source).encode(to: encoder) }
     }
 }

@@ -151,6 +151,8 @@ final class WeekViewModel: ObservableObject {
     @Published private(set) var errorDetail: String?
     /// When the calendar was last loaded successfully (shown on the diagnosis page).
     private(set) var lastLoadedAt: Date?
+    /// Called after every successful load with the loaded data and the signed-in member; sets the alarms.
+    var afterLoad: (([CalendarData], String?, Date) async -> Void)?
     /// A short confirmation after a successful save ("Gespeichert").
     @Published private(set) var savedNotice: String?
     /// A day the week view should select, set by a tap on a notification and taken over by the view.
@@ -248,6 +250,7 @@ final class WeekViewModel: ObservableObject {
             calendars = loaded.isEmpty ? [CalendarData()] : loaded
             lastLoadedAt = Date()
             errorMessage = nil
+            await afterLoad?(calendars, try? await source.currentMemberId(), Date())
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }

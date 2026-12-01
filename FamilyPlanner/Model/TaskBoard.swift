@@ -48,6 +48,8 @@ struct TaskItem: Identifiable {
     var source: MailSource?
     /// The recurring task this one belongs to, if any.
     var seriesId: String?
+    /// Minutes before `dueTime` at which the assigned person's phone rings an alarm. Nil: no alarm.
+    var alarmMinutes: Int?
 }
 
 struct TaskBoard {

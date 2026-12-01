@@ -18,7 +18,15 @@ struct RootView: View {
         self.dataSource = dataSource
         _tasks = StateObject(wrappedValue: TasksViewModel(source: dataSource))
         _shopping = StateObject(wrappedValue: ShoppingViewModel(source: dataSource))
-        _week = StateObject(wrappedValue: WeekViewModel(source: dataSource, now: now))
+        let weekModel = WeekViewModel(source: dataSource, now: now)
+        // The demo (previews and UI tests) never sets real alarms.
+        if !(dataSource is DemoDataSource), let center = SystemAlarmCenter.make() {
+            let scheduler = AlarmScheduler(center: center)
+            weekModel.afterLoad = { calendars, memberId, date in
+                await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
+            }
+        }
+        _week = StateObject(wrappedValue: weekModel)
         _inbox = StateObject(wrappedValue: InboxViewModel(source: dataSource))
     }
 

@@ -11,6 +11,7 @@ struct PickupSheet: View {
     @State private var holidayStart = Date()
     @State private var holidayEnd = Date()
     @State private var remindMinutes: Int
+    @State private var alarmMinutes: Int?
     @State private var isSaving = false
     @State private var rhythmStart = Date()
     @State private var bringTexts: [Weekday: String]
@@ -29,6 +30,7 @@ struct PickupSheet: View {
         }
         _times = State(initialValue: initial)
         _remindMinutes = State(initialValue: model.calendarData(for: first).remindMinutes)
+        _alarmMinutes = State(initialValue: model.calendarData(for: first).pickupAlarmMinutes)
         _bringTexts = State(initialValue: model.rhythmTexts(on: Date(), child: first))
     }
 
@@ -78,6 +80,11 @@ struct PickupSheet: View {
                 } footer: {
                     Text("Die Person, die an dem Tag abholt, bekommt dann die Nachricht „Zeit zum Losfahren“.")
                 }
+                AlarmFields(
+                    minutes: $alarmMinutes,
+                    available: true,
+                    unavailableHint: ""
+                )
                 bringSection
                 holidaySection
             }
@@ -187,6 +194,7 @@ struct PickupSheet: View {
         }
         times = loaded
         remindMinutes = data.remindMinutes
+        alarmMinutes = data.pickupAlarmMinutes
         bringTexts = model.rhythmTexts(on: rhythmStart, child: childId)
     }
 
@@ -200,7 +208,8 @@ struct PickupSheet: View {
         Task {
             let timesSaved = await model.savePickups(result, remindMinutes: remindMinutes, child: childId)
             let notesSaved = await model.saveRhythm(from: rhythmStart, texts: bringTexts, child: childId)
-            if timesSaved && notesSaved {
+            let alarmSaved = await model.savePickupAlarm(minutes: alarmMinutes, child: childId)
+            if timesSaved && notesSaved && alarmSaved {
                 model.announceSaved()
                 dismiss()
             }

@@ -20,6 +20,7 @@ struct TaskFormView: View {
     @State private var hasTime: Bool
     @State private var dueTime: Date
     @State private var cash: String
+    @State private var alarmMinutes: Int?
     @State private var isSaving = false
     @State private var repeats = false
     @State private var rhythm = RhythmSettings()
@@ -49,6 +50,7 @@ struct TaskFormView: View {
         let time = (existing?.dueTime ?? prefill?.dueTime).flatMap { TimeOfDay(databaseValue: $0) }
         _hasTime = State(initialValue: time != nil && date != nil)
         _dueTime = State(initialValue: time.map { FormDates.date(from: $0) } ?? FormDates.date(from: .at(9, 0)))
+        _alarmMinutes = State(initialValue: existing?.alarmMinutes)
     }
 
     var body: some View {
@@ -80,6 +82,13 @@ struct TaskFormView: View {
                                 .accessibilityIdentifier("task-time")
                         }
                     }
+                }
+                if !repeats {
+                    AlarmFields(
+                        minutes: $alarmMinutes,
+                        available: alarmAvailable,
+                        unavailableHint: "Für einen Wecker brauchst du eine Person, ein Datum und eine Uhrzeit."
+                    )
                 }
                 Section("Bargeld") {
                     TextField("Betrag in € (optional)", text: $cash)
@@ -163,6 +172,11 @@ struct TaskFormView: View {
         return result
     }
 
+    /// An alarm needs a person with a phone, a date and a time.
+    private var alarmAvailable: Bool {
+        AlarmFields.ringsFor(assigneeId) && hasDue && hasTime
+    }
+
     private func save() {
         isSaving = true
         if repeats, let series {
@@ -183,6 +197,7 @@ struct TaskFormView: View {
             dueOn: hasDue ? FormDates.iso(due) : nil,
             cashCents: FormDates.cents(from: cash),
             dueTime: hasDue && hasTime ? FormDates.time(from: dueTime).description : nil,
+            alarmMinutes: alarmAvailable ? alarmMinutes : nil,
             source: existing == nil ? source : nil
         )
         Task {
