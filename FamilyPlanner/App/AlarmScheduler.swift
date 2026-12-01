@@ -69,11 +69,11 @@ final class AlarmScheduler {
     }
 }
 
-/// The alarm system of the phone. Alarms need iOS 26; on older systems there is none and nothing is set.
+/// The alarm system of the phone. Alarms need iOS 26.1; on older systems there is none and nothing is set.
 enum SystemAlarmCenter {
     static func make() -> AlarmCenter? {
         #if canImport(AlarmKit)
-        if #available(iOS 26.0, *) { return AlarmKitCenter() }
+        if #available(iOS 26.1, *) { return AlarmKitCenter() }
         #endif
         return nil
     }
@@ -84,7 +84,7 @@ enum SystemAlarmCenter {
 @available(iOS 26.0, *)
 struct FamilyAlarmMetadata: AlarmMetadata {}
 
-@available(iOS 26.0, *)
+@available(iOS 26.1, *)
 struct AlarmKitCenter: AlarmCenter {
     func requestPermission() async -> Bool {
         let manager = AlarmManager.shared
