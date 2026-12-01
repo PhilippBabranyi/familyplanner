@@ -46,13 +46,23 @@ struct TaskItem: Identifiable {
     var cashCents: Int?
     /// The mail this task was created from, if any.
     var source: MailSource?
+    /// The recurring task this one belongs to, if any.
+    var seriesId: String?
 }
 
 struct TaskBoard {
     var tasks: [TaskItem]
+    /// Tasks of a recurring series that are due after this day (`yyyy-MM-dd`) are not listed, so that the list
+    /// shows the coming week of a series and not all of the weeks that are already prepared. Nil lists everything.
+    var shownUntil: String?
 
     func tasks(in status: TaskStatus) -> [TaskItem] {
-        tasks.filter { $0.status == status }
+        tasks.filter { $0.status == status && isListed($0) }
+    }
+
+    private func isListed(_ task: TaskItem) -> Bool {
+        guard let limit = shownUntil, task.seriesId != nil, let due = task.dueOn else { return true }
+        return due <= limit
     }
 
     func count(in status: TaskStatus) -> Int {
