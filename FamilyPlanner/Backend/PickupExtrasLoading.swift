@@ -60,4 +60,16 @@ extension SupabaseDataSource {
         }
         return id
     }
+
+    func currentMemberId() async throws -> String? {
+        try await client.auth.session.user.id.uuidString
+    }
+
+    func setPickupAlarm(minutes: Int?, child: String?) async throws {
+        let person = try await pickupChildId(child)
+        try await client.from("pickup_times")
+            .update(AlarmMinutesWrite(alarmMinutes: minutes))
+            .eq("person_id", value: person.uuidString)
+            .execute()
+    }
 }

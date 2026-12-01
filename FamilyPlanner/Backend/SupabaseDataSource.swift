@@ -246,14 +246,6 @@ actor SupabaseDataSource: FamilyDataSource {
             .execute()
     }
 
-    func setPickupAlarm(minutes: Int?, child: String?) async throws {
-        let person = try await pickupChildId(child)
-        try await client.from("pickup_times")
-            .update(AlarmMinutesWrite(alarmMinutes: minutes))
-            .eq("person_id", value: person.uuidString)
-            .execute()
-    }
-
     func addHoliday(name: String, startsOn: String, endsOn: String) async throws {
         let write = HolidayWrite(familyId: try await familyId(), name: name, startsOn: startsOn, endsOn: endsOn)
         try await client.from("holidays").insert(write).execute()
@@ -270,10 +262,6 @@ actor SupabaseDataSource: FamilyDataSource {
         let accounts = names.members.map { Member(id: $0.key.uuidString, name: $0.value) }
         let people = names.people.map { Member(id: Member.personPrefix + $0.key.uuidString, name: $0.value) }
         return (accounts + people).sorted { $0.name < $1.name }
-    }
-
-    func currentMemberId() async throws -> String? {
-        try await client.auth.session.user.id.uuidString
     }
 
     func currentMemberName() async throws -> String? {
