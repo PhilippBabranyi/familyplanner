@@ -114,6 +114,29 @@ Deno.test("sends the evening digest at 19:00", async () => {
   assertEquals(pushes[0].message.day, "2026-12-02");
 });
 
+// 2026-12-02 is a Wednesday: tomorrow (Thursday 12-03) has a pickup. Nobody is entered for it here.
+const openPickupData: FamilyData = {
+  ...emptyData,
+  children: [{ ...pickupData.children[0], pickupDrivers: {} }],
+};
+
+Deno.test("the evening message puts a one on the icon when tomorrow's pickup has nobody", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-02T18:02:00Z", data: openPickupData });
+  await call(deps);
+  assertEquals(pushes[0].message.badge, 1);
+});
+
+Deno.test("no number on the icon when the pickup is covered, or in the morning", async () => {
+  const covered = setup({ now: "2026-12-02T18:02:00Z", data: pickupData });
+  await call(covered.deps);
+  assertEquals(covered.pushes[0].message.badge, undefined);
+
+  // Thursday morning: the pickup is still open, but the number is only for the evening before.
+  const morning = setup({ now: "2026-12-03T06:05:00Z", data: openPickupData });
+  await call(morning.deps);
+  assertEquals(morning.pushes[0].message.badge, undefined);
+});
+
 Deno.test("dead tokens are removed", async () => {
   const { deps, deleted } = setup({ now: TUESDAY_0705, tokens: ["t1", "dead"] });
   await call(deps);
