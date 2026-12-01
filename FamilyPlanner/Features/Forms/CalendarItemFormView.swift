@@ -22,6 +22,7 @@ struct CalendarItemFormView: View {
     @State private var skipHolidays: Bool
     @State private var assigneeId: String?
     @State private var cash: String
+    @State private var alarmMinutes: Int?
     @State private var isSaving = false
 
     init(
@@ -51,6 +52,7 @@ struct CalendarItemFormView: View {
         _skipHolidays = State(initialValue: existing?.skipHolidays ?? false)
         _assigneeId = State(initialValue: existing?.assigneeId ?? prefill?.assigneeId)
         _cash = State(initialValue: FormDates.text(fromCents: existing?.cashCents ?? prefill?.cashCents))
+        _alarmMinutes = State(initialValue: existing?.alarmMinutes)
     }
 
     var body: some View {
@@ -71,6 +73,11 @@ struct CalendarItemFormView: View {
                 if isSeries {
                     seriesSection
                 }
+                AlarmFields(
+                    minutes: $alarmMinutes,
+                    available: AlarmFields.ringsFor(assigneeId),
+                    unavailableHint: "Wähle oben eine Person aus, dann kannst du einen Wecker stellen."
+                )
                 Section("Bargeld") {
                     TextField("Betrag in € (optional)", text: $cash)
                         .keyboardType(.decimalPad)
@@ -151,6 +158,7 @@ struct CalendarItemFormView: View {
             skipHolidays: isSeries && skipHolidays,
             assigneeId: assigneeId,
             cashCents: FormDates.cents(from: cash),
+            alarmMinutes: AlarmFields.ringsFor(assigneeId) ? alarmMinutes : nil,
             source: existing == nil ? source : nil
         )
         Task {

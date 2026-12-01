@@ -18,7 +18,15 @@ struct RootView: View {
         self.dataSource = dataSource
         _tasks = StateObject(wrappedValue: TasksViewModel(source: dataSource))
         _shopping = StateObject(wrappedValue: ShoppingViewModel(source: dataSource))
-        _week = StateObject(wrappedValue: WeekViewModel(source: dataSource, now: now))
+        let weekModel = WeekViewModel(source: dataSource, now: now)
+        // The demo (previews and UI tests) never sets real alarms.
+        if !(dataSource is DemoDataSource), let center = SystemAlarmCenter.make() {
+            let scheduler = AlarmScheduler(center: center)
+            weekModel.afterLoad = { calendars, memberId, date in
+                await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
+            }
+        }
+        _week = StateObject(wrappedValue: weekModel)
         _inbox = StateObject(wrappedValue: InboxViewModel(source: dataSource))
     }
 
@@ -44,6 +52,7 @@ struct RootView: View {
         // Once per sign-in (not once per screen): load the bell and ask for push.
         .task(id: auth.state) {
             guard auth.state == .signedIn else { return }
+            await PushBadge.clear()
             await week.load()
             await inbox.load()
             await PushPermission.request()
@@ -52,6 +61,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, auth.state == .signedIn else { return }
+            Task { await PushBadge.clear() }
             // Coming back to the app: show what the family entered in the meantime.
             Task {
                 await week.load()

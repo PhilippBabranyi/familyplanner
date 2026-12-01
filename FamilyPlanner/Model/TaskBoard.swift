@@ -50,6 +50,8 @@ struct TaskItem: Identifiable {
     var source: MailSource?
     /// The recurring task this one belongs to, if any.
     var seriesId: String?
+    /// Minutes before `dueTime` at which the assigned person's phone rings an alarm. Nil: no alarm.
+    var alarmMinutes: Int?
 }
 
 /// Narrows the task list to one person, or to tasks nobody is responsible for.

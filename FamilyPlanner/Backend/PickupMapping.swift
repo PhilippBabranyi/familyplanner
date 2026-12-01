@@ -28,9 +28,25 @@ struct PickupWrite: Encodable {
 
 struct PickupReminderRow: Decodable {
     let remindMinutes: Int
+    let alarmMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
         case remindMinutes = "remind_minutes"
+        case alarmMinutes = "alarm_minutes"
+    }
+}
+
+/// Sets (or, with nil, clears) the alarm lead time of a child's pickup.
+struct AlarmMinutesWrite: Encodable {
+    let alarmMinutes: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case alarmMinutes = "alarm_minutes"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(alarmMinutes, forKey: .alarmMinutes)
     }
 }
 

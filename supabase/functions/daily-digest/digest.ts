@@ -267,7 +267,7 @@ export function buildDigest(
   slot: Slot,
   plan: DayPlan,
   random: () => number = Math.random,
-): { title: string; body: string } {
+): { title: string; body: string; badge?: number } {
   const titles = slot === "morning" ? MORNING_TITLES : EVENING_TITLES;
   const title = titles[Math.floor(random() * titles.length) % titles.length];
   const lines: string[] = [];
@@ -301,7 +301,9 @@ export function buildDigest(
   if (lines.length === 0) {
     lines.push(slot === "morning" ? "Heute steht nichts an. Einen schönen Tag!" : "Morgen steht nichts an. Gute Nacht!");
   }
-  return { title, body: lines.join("\n") };
+  // The evening before a pickup that nobody is entered for: one on the icon, until the app is opened.
+  const openPickup = slot === "evening" && plan.children.some((child) => child.pickup && !child.pickupDriver);
+  return { title, body: lines.join("\n"), ...(openPickup ? { badge: 1 } : {}) };
 }
 
 /** The day a slot talks about: today for the morning, tomorrow for the evening. */

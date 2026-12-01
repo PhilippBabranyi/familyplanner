@@ -72,3 +72,18 @@ enum PushPermission {
         if granted { UIApplication.shared.registerForRemoteNotifications() }
     }
 }
+
+/// Something that can show a number on the app icon: the system's notification center (tests use a fake).
+protocol BadgeSetting {
+    func setBadgeCount(_ count: Int) async throws
+}
+
+extension UNUserNotificationCenter: BadgeSetting {}
+
+enum PushBadge {
+    /// Takes the number off the app icon. Called when the app is opened: whatever the number pointed to is
+    /// now in front of the person. Without permission for numbers this does nothing.
+    static func clear(using center: BadgeSetting = UNUserNotificationCenter.current()) async {
+        try? await center.setBadgeCount(0)
+    }
+}
