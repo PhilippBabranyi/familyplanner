@@ -20,10 +20,7 @@ actor SupabaseDataSource: FamilyDataSource {
 
     func loadTasks() async throws -> TaskBoard {
         let rows: [TaskRow] = try await client.from("tasks")
-            .select(
-                "id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id,alarm_minutes,"
-                    + "done_at,archived_at"
-            )
+            .select(TaskRow.columns)
             .order("created_at")
             .execute().value
         let names = try await peopleNames()

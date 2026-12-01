@@ -161,6 +161,10 @@ struct NewShoppingRow: Encodable {
 }
 
 extension TaskRow {
+    /// The columns the app reads from `tasks`.
+    static let columns = "id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id,"
+        + "alarm_minutes,done_at,archived_at"
+
     func makeItem(names: PeopleNames) -> TaskItem {
         TaskItem(
             id: id.uuidString,
