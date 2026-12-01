@@ -25,6 +25,7 @@ import {
   suggestionCutoff,
   targetDate,
 } from "./digest.ts";
+import { entryPushes, type Member, type NewEntry } from "./entries.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
@@ -40,6 +41,15 @@ export interface Store {
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** Deletes mail suggestions created before `before` (an ISO time) and returns how many. */
   deleteOldSuggestions(before: string): Promise<number>;
+  /**
+   * The tasks and calendar items that people entered since the last run, with the change log row up to which
+   * they were read. The cursor is null if there is nothing new. The first run only notes where the log ends.
+   */
+  loadNewEntries(familyId: string, now: Date): Promise<{ entries: NewEntry[]; cursor: number | null }>;
+  /** Remembers that the change log has been handled up to this row. */
+  saveEntryCursor(familyId: string, cursor: number): Promise<void>;
+  /** The people with an account in the family. */
+  loadMembers(familyId: string): Promise<Member[]>;
   /** Notes that a run finished, for the diagnosis page: how many pushes went out and the first error, if any. */
   recordRun(sent: number, error: string | null): Promise<void>;
 }
@@ -130,6 +140,26 @@ async function sendPickupReminders(familyId: string, clock: Clock, deps: Depende
   return sent;
 }
 
+/** Tells people about the entries that others made since the last run. Returns how many pushes were sent. */
+async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<number> {
+  const { entries, cursor } = await deps.store.loadNewEntries(familyId, deps.now());
+  if (cursor === null) return 0;
+  let sent = 0;
+  if (entries.length > 0) {
+    const members = await deps.store.loadMembers(familyId);
+    for (const { userId, message } of entryPushes(entries, members)) {
+      const tokens = await deps.store.loadDeviceTokens(familyId, userId);
+      if (tokens.length === 0) continue;
+      const { invalid } = await deps.push(tokens, message);
+      if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+      sent++;
+    }
+  }
+  // Only after the pushes went out: if something failed above, the next run tries the same entries again.
+  await deps.store.saveEntryCursor(familyId, cursor);
+  return sent;
+}
+
 /** Sends the nudge at leaving the house to the whole family, once per day. Returns true if it was sent. */
 async function sendLeaveNudge(familyId: string, clock: Clock, deps: Dependencies): Promise<boolean> {
   const data = await deps.store.loadFamilyData(familyId);
@@ -181,6 +211,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         if (await sendLeaveNudge(familyId, clock, deps)) sent.push("leave");
       } catch (error) {
         fail("leave nudge failed", error);
+      }
+      try {
+        for (let i = await sendEntryPushes(familyId, deps); i > 0; i--) sent.push("entries");
+      } catch (error) {
+        fail("entry push failed", error);
       }
     }
     let cleaned: number | undefined;
@@ -352,6 +387,54 @@ async function createStore(): Promise<Store> {
       const { data, error } = await query;
       fail(error);
       return (data ?? []).map((row) => row.token as string);
+    },
+    async loadNewEntries(familyId, now) {
+      const { data: saved, error: savedError } = await client.from("entry_push_cursor")
+        .select("last_audit_id").eq("family_id", familyId).maybeSingle();
+      fail(savedError);
+      if (!saved) {
+        // First run: start from the end of the log, so that old entries are not announced.
+        const { data, error } = await client.from("audit_log").select("id")
+          .eq("family_id", familyId).order("id", { ascending: false }).limit(1);
+        fail(error);
+        return { entries: [], cursor: (data?.[0]?.id as number | undefined) ?? 0 };
+      }
+      const { data, error } = await client.from("audit_log")
+        .select("id,table_name,changed_by,changed_at,new_data")
+        .eq("family_id", familyId).eq("action", "insert").in("table_name", ["tasks", "calendar_items"])
+        .not("changed_by", "is", null).gt("id", saved.last_audit_id as number).order("id").limit(200);
+      fail(error);
+      const rows = data ?? [];
+      if (rows.length === 0) return { entries: [], cursor: null };
+      const since = now.getTime() - 30 * 60 * 1000;
+      const entries: NewEntry[] = [];
+      for (const row of rows) {
+        const fields = (row.new_data ?? {}) as Record<string, string | null>;
+        // The tasks of a recurring series are made by the database for weeks ahead: no push for those.
+        if (fields.series_id) continue;
+        if (new Date(row.changed_at as string).getTime() < since) continue;
+        const isTask = row.table_name === "tasks";
+        entries.push({
+          kind: isTask ? "task" : "event",
+          title: fields.title ?? "",
+          date: (isTask ? fields.due_on : fields.starts_on) ?? null,
+          time: (isTask ? fields.due_time : fields.at_time) ?? null,
+          assignee: fields.assignee ?? null,
+          author: row.changed_by as string,
+        });
+      }
+      return { entries, cursor: rows[rows.length - 1].id as number };
+    },
+    async saveEntryCursor(familyId, cursor) {
+      const { error } = await client.from("entry_push_cursor")
+        .upsert({ family_id: familyId, last_audit_id: cursor });
+      fail(error);
+    },
+    async loadMembers(familyId) {
+      const { data, error } = await client.from("family_members").select("user_id,display_name")
+        .eq("family_id", familyId).in("role", ["admin", "family"]);
+      fail(error);
+      return (data ?? []).map((row) => ({ userId: row.user_id as string, name: row.display_name as string }));
     },
     async deleteOldSuggestions(before) {
       const { data, error } = await client.from("inbox_items").delete().lt("created_at", before).select("id");
