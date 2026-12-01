@@ -7,6 +7,10 @@ struct TasksView: View {
     @State private var person: TaskFilter = .everyone
     @State private var editor: TaskEditorTarget?
     @State private var deleting: TaskItem?
+    @State private var showsArchive = false
+
+    /// From this many tasks in the list on, the cards shrink to slim rows so that more fit on the screen.
+    static let compactFrom = 8
 
     var body: some View {
         ScrollView {
@@ -22,8 +26,13 @@ struct TasksView: View {
                 statusPicker
                 personFilter
 
-                ForEach(model.board.tasks(in: filter, matching: activePerson)) { task in
-                    TaskCard(task: task) { Task { await model.advance(task.id) } }
+                let shown = model.board.tasks(in: filter, matching: activePerson)
+                if filter == .done && !shown.isEmpty {
+                    quietButton("Alle archivieren", id: "archive-all") { Task { await model.archiveDone() } }
+                }
+
+                ForEach(shown) { task in
+                    taskEntry(task, compact: shown.count >= Self.compactFrom)
                         .contentShape(Rectangle())
                         .onTapGesture { editor = TaskEditorTarget(task: task) }
                         .contextMenu {
@@ -37,6 +46,11 @@ struct TasksView: View {
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 90)
+                }
+                if filter == .done && !model.board.archivedTasks.isEmpty {
+                    quietButton("Archiv (\(model.board.archivedTasks.count))", id: "open-archive") {
+                        showsArchive = true
+                    }
                 }
             }
             .padding(.horizontal, 20)
@@ -56,6 +70,26 @@ struct TasksView: View {
         )
         .sheet(item: $editor) { target in
             TaskFormSheet(model: model, target: target)
+        }
+        .sheet(isPresented: $showsArchive) {
+            ArchivedTasksView(model: model)
+        }
+    }
+
+    private func quietButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder
+    private func taskEntry(_ task: TaskItem, compact: Bool) -> some View {
+        if compact {
+            TaskRow(task: task) { Task { await model.advance(task.id) } }
+        } else {
+            TaskCard(task: task) { Task { await model.advance(task.id) } }
         }
     }
 

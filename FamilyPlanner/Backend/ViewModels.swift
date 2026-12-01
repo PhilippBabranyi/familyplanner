@@ -35,6 +35,7 @@ final class TasksViewModel: ObservableObject {
         do {
             var loaded = try await source.loadTasks()
             loaded.shownUntil = Self.listHorizon(from: now())
+            loaded.archiveCutoff = TaskBoard.cutoff(from: now())
             board = loaded
             errorMessage = nil
         } catch {
@@ -73,6 +74,21 @@ final class TasksViewModel: ObservableObject {
         } catch {
             board = previous
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
+        }
+    }
+}
+
+extension TasksViewModel {
+    /// Archives all finished tasks. The list updates at once and is restored if saving fails.
+    func archiveDone() async {
+        let previous = board
+        board.archiveDone()
+        do {
+            try await source.archiveDoneTasks()
+            errorMessage = nil
+        } catch {
+            board = previous
+            errorMessage = "Das Archivieren hat nicht geklappt."
         }
     }
 }

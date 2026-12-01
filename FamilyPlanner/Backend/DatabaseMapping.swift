@@ -61,9 +61,13 @@ struct TaskRow: Decodable {
     let status: String
     let cashCents: Int?
     let seriesId: UUID?
+    let doneAt: String?
+    let archivedAt: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, assignee, status
+        case doneAt = "done_at"
+        case archivedAt = "archived_at"
         case seriesId = "series_id"
         case assigneePerson = "assignee_person"
         case dueOn = "due_on"
@@ -166,7 +170,9 @@ extension TaskRow {
             due: DueText.make(from: dueOn),
             status: TaskStatus(databaseValue: status) ?? .open,
             cashCents: cashCents,
-            seriesId: seriesId?.uuidString
+            seriesId: seriesId?.uuidString,
+            doneAt: doneAt.flatMap(DatabaseDates.parse),
+            archived: archivedAt != nil
         )
     }
 }
@@ -339,5 +345,15 @@ struct InboxRow: Decodable {
     func makeSuggestion() -> InboxSuggestion? {
         guard let suggestion else { return nil }
         return InboxSuggestion(id: id.uuidString, payload: suggestion, sender: sender, subject: subject, link: link)
+    }
+}
+
+enum DatabaseDates {
+    /// Parses a timestamp such as `2026-12-01T21:30:00.123456+00:00`; the fraction of a second is ignored.
+    static func parse(_ text: String) -> Date? {
+        let withoutFraction = text.replacingOccurrences(
+            of: "\\.\\d+", with: "", options: .regularExpression
+        )
+        return ISO8601DateFormatter().date(from: withoutFraction)
     }
 }

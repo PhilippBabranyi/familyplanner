@@ -78,16 +78,38 @@ struct TaskBoard {
     /// Tasks of a recurring series that are due after this day (`yyyy-MM-dd`) are not listed, so that the list
     /// shows the coming week of a series and not all of the weeks that are already prepared. Nil lists everything.
     var shownUntil: String?
+    /// Done tasks finished before this moment count as archived. Nil archives only by hand.
+    var archiveCutoff: Date?
+
+    /// Finished tasks leave the lists after this many days.
+    static let autoArchiveDays = 7
+
+    /// The moment before which a task finished on its own counts as archived, seen from `now`.
+    static func cutoff(from now: Date) -> Date {
+        now.addingTimeInterval(-Double(autoArchiveDays) * 86_400)
+    }
+
+    func isArchived(_ task: TaskItem) -> Bool {
+        guard task.status == .done else { return false }
+        if task.archived { return true }
+        guard let cutoff = archiveCutoff, let doneAt = task.doneAt else { return false }
+        return doneAt < cutoff
+    }
+
+    /// Finished tasks that are out of the lists, the most recently finished first.
+    var archivedTasks: [TaskItem] {
+        tasks.filter(isArchived).sorted { ($0.doneAt ?? .distantPast) > ($1.doneAt ?? .distantPast) }
+    }
 
     /// Tasks in one status. Tasks nobody is responsible for come first, because they need an owner.
     func tasks(in status: TaskStatus, matching filter: TaskFilter = .everyone) -> [TaskItem] {
-        let listed = tasks.filter { $0.status == status && isListed($0) && filter.matches($0) }
+        let listed = tasks.filter { $0.status == status && isListed($0) && !isArchived($0) && filter.matches($0) }
         return listed.filter { $0.assignee == nil } + listed.filter { $0.assignee != nil }
     }
 
     /// The filters worth offering: everyone, each person who has a listed task, and "nobody" if such a task exists.
     var filters: [TaskFilter] {
-        let listed = tasks.filter(isListed)
+        let listed = tasks.filter { isListed($0) && !isArchived($0) }
         let names = Set(listed.compactMap(\.assignee)).sorted()
         let nobody: [TaskFilter] = listed.contains { $0.assignee == nil } ? [.nobody] : []
         return [.everyone] + names.map(TaskFilter.person) + nobody
@@ -102,9 +124,18 @@ struct TaskBoard {
         tasks(in: status, matching: filter).count
     }
 
+    /// Archives every finished task that is not archived yet.
+    mutating func archiveDone() {
+        for index in tasks.indices where tasks[index].status == .done {
+            tasks[index].archived = true
+        }
+    }
+
     /// Moves a task to its next status. Unknown ids are ignored.
     mutating func advance(_ id: String) {
         guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
         tasks[index].status = tasks[index].status.next
+        tasks[index].archived = false
+        tasks[index].doneAt = tasks[index].status == .done ? Date() : nil
     }
 }

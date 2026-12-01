@@ -7,6 +7,8 @@ protocol FamilyDataSource {
     func setTaskStatus(id: String, status: TaskStatus) async throws
     func saveTask(_ draft: TaskDraft) async throws
     func deleteTask(id: String) async throws
+    /// Moves every finished task out of the lists. Nothing is deleted.
+    func archiveDoneTasks() async throws
     /// A recurring task. Saving creates or replaces its tasks of the coming 8 weeks (open ones only).
     func loadTaskSeries(id: String) async throws -> TaskSeriesDraft?
     func saveTaskSeries(_ draft: TaskSeriesDraft) async throws
@@ -66,6 +68,7 @@ extension FamilyDataSource {
     func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { nil }
     func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {}
     func deleteTaskSeries(id: String) async throws {}
+    func archiveDoneTasks() async throws {}
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.
@@ -105,6 +108,10 @@ actor DemoDataSource: FamilyDataSource {
 
     func deleteTask(id: String) async throws {
         board.tasks.removeAll { $0.id == id }
+    }
+
+    func archiveDoneTasks() async throws {
+        board.archiveDone()
     }
 
     func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { taskSeries[id] }
