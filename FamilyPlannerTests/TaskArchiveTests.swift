@@ -47,7 +47,7 @@ final class TaskArchiveTests: XCTestCase {
 
     func testFinishingATaskAgainStartsANewWeek() {
         var board = board([task("a", .doing)])
-        board.advance("a")
+        board.advance("a", at: now)
         XCTAssertEqual(board.tasks(in: .done).map(\.id), ["a"])
         XCTAssertTrue(board.archivedTasks.isEmpty)
     }
