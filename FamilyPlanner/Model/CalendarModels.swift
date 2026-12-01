@@ -63,6 +63,8 @@ enum PickupOverride: Equatable {
 /// Everything the week and today screens are built from.
 struct CalendarData {
     var items: [StoredCalendarItem] = []
+    /// Tasks that have a due date; the week view shows them on their day.
+    var datedTasks: [TaskItem] = []
     var pickups: [Weekday: TimeOfDay] = [:]
     var holidays: [Holiday] = []
     /// Account (member id) that picks up on a day, by `yyyy-MM-dd`. A missing day means nobody is entered yet.

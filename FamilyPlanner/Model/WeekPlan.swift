@@ -15,6 +15,11 @@ struct WeekItem: Identifiable {
     var tag: ItemTag?
     /// The stored item this entry comes from, nil for demo entries.
     var sourceId: String?
+    /// The task this entry comes from; nil for calendar items.
+    var taskId: String?
+    var isDone = false
+    /// False for a task without a time of day.
+    var hasTime = true
 }
 
 /// How a day's pickup is marked: red when nobody is entered, orange when it differs from the weekly plan,

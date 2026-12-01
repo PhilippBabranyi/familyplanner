@@ -10,15 +10,13 @@ struct WeekItemRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(item.time.description)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-                .frame(width: 48, alignment: .leading)
+            leading
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(item.isDone ? Theme.muted : Theme.text)
+                    .strikethrough(item.isDone)
                 if let note = item.note {
                     Text(note)
                         .font(.system(size: 13))
@@ -43,6 +41,30 @@ struct WeekItemRow: View {
         .frame(minHeight: 60)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .shadow(color: Theme.shadow.opacity(0.5), radius: 5, x: 0, y: 2)
+    }
+
+    /// The time, or for a task a check mark (with the time if it has one).
+    @ViewBuilder
+    private var leading: some View {
+        if item.taskId != nil {
+            VStack(spacing: 2) {
+                Image(systemName: item.isDone ? "checkmark.circle.fill" : "checkmark.circle")
+                    .font(.system(size: 18))
+                    .foregroundStyle(item.isDone ? Theme.accent : Theme.muted)
+                if item.hasTime {
+                    Text(item.time.description)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .frame(width: 48, alignment: .leading)
+            .accessibilityLabel(item.isDone ? "Aufgabe, erledigt" : "Aufgabe")
+        } else {
+            Text(item.time.description)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .frame(width: 48, alignment: .leading)
+        }
     }
 
     private var tagLabel: (text: String, color: Color)? {

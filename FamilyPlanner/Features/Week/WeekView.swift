@@ -3,6 +3,8 @@ import SwiftUI
 /// Week overview: pick a day, see pickup time and items.
 struct WeekView: View {
     @ObservedObject var model: WeekViewModel
+    /// Opens the form of a task that is shown in the week.
+    var openTask: (String) -> Void = { _ in }
     @State private var selectedDay: Weekday?
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
@@ -73,7 +75,9 @@ struct WeekView: View {
                         .onTapGesture { edit(item) }
                         .contextMenu {
                             Button("Bearbeiten") { edit(item) }
-                            Button("Löschen", role: .destructive) { askToDelete(item) }
+                            if item.taskId == nil {
+                                Button("Löschen", role: .destructive) { askToDelete(item) }
+                            }
                         }
                 }
             }
@@ -121,6 +125,10 @@ struct WeekView: View {
     }
 
     private func edit(_ item: WeekItem) {
+        if let taskId = item.taskId {
+            openTask(taskId)
+            return
+        }
         guard let sourceId = item.sourceId, let stored = model.storedItem(id: sourceId) else { return }
         editor = ItemEditorTarget(item: stored, defaultDate: model.shownDate(of: day))
     }

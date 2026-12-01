@@ -127,12 +127,15 @@ actor SupabaseDataSource: FamilyDataSource {
             .execute().value
         let names = try await peopleNames()
         let sources = await loadSources(table: "calendar_items")
+        // Tasks with a date are shown in the week. If they cannot be loaded, the week still works.
+        let datedTasks = (try? await loadTasks().tasks.filter { $0.dueOn != nil }) ?? []
         let shared = CalendarData(
             items: rows.compactMap { row in
                 var item = row.makeItem(names: names)
                 item?.source = sources[row.id.uuidString]
                 return item
             },
+            datedTasks: datedTasks,
             holidays: holidayRows.map { $0.makeHoliday() }
         )
         let children = await loadPickupChildren()
