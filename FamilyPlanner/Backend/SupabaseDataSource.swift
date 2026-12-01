@@ -20,7 +20,7 @@ actor SupabaseDataSource: FamilyDataSource {
 
     func loadTasks() async throws -> TaskBoard {
         let rows: [TaskRow] = try await client.from("tasks")
-            .select("id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id")
+            .select("id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id,alarm_minutes")
             .order("created_at")
             .execute().value
         let names = try await peopleNames()
@@ -45,7 +45,8 @@ actor SupabaseDataSource: FamilyDataSource {
             let columns = AssigneeColumns(memberId: draft.assigneeId)
             let write = TaskWrite(
                 familyId: nil, title: draft.title, assignee: columns.member, assigneePerson: columns.person,
-                dueOn: draft.dueOn, dueTime: draft.dueTime, cashCents: draft.cashCents
+                dueOn: draft.dueOn, dueTime: draft.dueTime, cashCents: draft.cashCents,
+                alarmMinutes: draft.alarmMinutes
             )
             try await client.from("tasks").update(write).eq("id", value: id).execute()
         } else {
@@ -53,7 +54,8 @@ actor SupabaseDataSource: FamilyDataSource {
             let write = TaskWrite(
                 familyId: try await familyId(), title: draft.title,
                 assignee: columns.member, assigneePerson: columns.person,
-                dueOn: draft.dueOn, dueTime: draft.dueTime, cashCents: draft.cashCents, source: draft.source
+                dueOn: draft.dueOn, dueTime: draft.dueTime, cashCents: draft.cashCents,
+                alarmMinutes: draft.alarmMinutes, source: draft.source
             )
             try await client.from("tasks").insert(write).execute()
         }
@@ -118,7 +120,7 @@ actor SupabaseDataSource: FamilyDataSource {
         let rows: [CalendarItemRow] = try await client.from("calendar_items")
             .select(
                 "id,title,note,starts_on,at_time,weekdays,repeat_until,skip_holidays,"
-                    + "assignee,assignee_person,cash_cents"
+                    + "assignee,assignee_person,cash_cents,alarm_minutes"
             )
             .execute().value
         let holidayRows: [HolidayRow] = try await client.from("holidays")
@@ -244,6 +246,14 @@ actor SupabaseDataSource: FamilyDataSource {
             .execute()
     }
 
+    func setPickupAlarm(minutes: Int?, child: String?) async throws {
+        let person = try await pickupChildId(child)
+        try await client.from("pickup_times")
+            .update(AlarmMinutesWrite(alarmMinutes: minutes))
+            .eq("person_id", value: person.uuidString)
+            .execute()
+    }
+
     func addHoliday(name: String, startsOn: String, endsOn: String) async throws {
         let write = HolidayWrite(familyId: try await familyId(), name: name, startsOn: startsOn, endsOn: endsOn)
         try await client.from("holidays").insert(write).execute()
@@ -260,6 +270,10 @@ actor SupabaseDataSource: FamilyDataSource {
         let accounts = names.members.map { Member(id: $0.key.uuidString, name: $0.value) }
         let people = names.people.map { Member(id: Member.personPrefix + $0.key.uuidString, name: $0.value) }
         return (accounts + people).sorted { $0.name < $1.name }
+    }
+
+    func currentMemberId() async throws -> String? {
+        try await client.auth.session.user.id.uuidString
     }
 
     func currentMemberName() async throws -> String? {

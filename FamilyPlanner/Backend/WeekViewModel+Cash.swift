@@ -9,4 +9,12 @@ extension WeekViewModel {
             try await $0.setCashReady(sourceId: sourceId, day: dayText, ready: ready)
         }
     }
+
+    /// Sets how long before the pickup the person who picks up gets an alarm; nil switches it off.
+    func savePickupAlarm(minutes: Int?, child: String? = nil) async -> Bool {
+        if calendarData(for: child).pickupAlarmMinutes == minutes { return true }
+        return await change("Der Wecker konnte nicht gespeichert werden.") {
+            try await $0.setPickupAlarm(minutes: minutes, child: child)
+        }
+    }
 }

@@ -26,7 +26,7 @@ extension SupabaseDataSource {
             .select("day,pickup_time").eq("person_id", value: id)
             .execute().value) ?? []
         let reminderRows: [PickupReminderRow] = (try? await client.from("pickup_times")
-            .select("remind_minutes").eq("person_id", value: id)
+            .select("remind_minutes,alarm_minutes").eq("person_id", value: id)
             .execute().value) ?? []
         let noteRows: [PickupNoteRow] = (try? await client.from("pickup_notes")
             .select("weekday,valid_from,note").eq("person_id", value: id)
@@ -47,6 +47,7 @@ extension SupabaseDataSource {
             uniquingKeysWith: { _, last in last }
         )
         data.remindMinutes = reminderRows.first?.remindMinutes ?? 30
+        data.pickupAlarmMinutes = reminderRows.first?.alarmMinutes
         data.pickupNotes = noteRows.compactMap(\.model)
         data.pickupNoteOverrides = Dictionary(noteDayRows.map { ($0.day, $0.note) }, uniquingKeysWith: lastWins)
     }

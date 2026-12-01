@@ -34,6 +34,8 @@ struct StoredCalendarItem: Identifiable {
     var assigneeId: String?
     var assignee: String?
     var cashCents: Int?
+    /// Minutes before the time at which the assigned person's phone rings an alarm. Nil: no alarm.
+    var alarmMinutes: Int?
     /// The mail this item was created from, if any.
     var source: MailSource?
 
@@ -78,6 +80,8 @@ struct CalendarData {
     var pickupNoteOverrides: [String: String] = [:]
     /// Entries whose cash is already at hand, as `<item id>-<yyyy-MM-dd>` (the id of the week entry).
     var cashReady: Set<String> = []
+    /// Minutes before the pickup at which the person who picks up gets an alarm. Nil: no alarm.
+    var pickupAlarmMinutes: Int?
     /// The child this pickup data belongs to. Nil while no child has a pickup yet.
     var child: PickupChild?
 
@@ -104,6 +108,8 @@ struct TaskDraft {
     var cashCents: Int?
     /// `HH:mm`, only meaningful together with `dueOn`.
     var dueTime: String?
+    /// Minutes before `dueTime` at which the assigned person's phone rings an alarm. Nil: no alarm.
+    var alarmMinutes: Int?
     /// Set when the task comes from a mail suggestion. Only used when creating.
     var source: MailSource?
 }
@@ -120,6 +126,7 @@ struct CalendarItemDraft {
     var skipHolidays: Bool
     var assigneeId: String?
     var cashCents: Int?
+    var alarmMinutes: Int?
     /// Set when the item comes from a mail suggestion. Only used when creating.
     var source: MailSource?
 }

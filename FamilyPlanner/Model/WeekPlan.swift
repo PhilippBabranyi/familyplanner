@@ -24,6 +24,9 @@ struct WeekItem: Identifiable {
     var dayText: String?
     /// True once the cash for this entry is at hand.
     var cashReady = false
+    /// Who the entry is for (member id) and the alarm that was set for that person.
+    var assigneeId: String?
+    var alarmMinutes: Int?
 }
 
 /// How a day's pickup is marked: red when nobody is entered, orange when it differs from the weekly plan,

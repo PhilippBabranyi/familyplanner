@@ -42,6 +42,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The app uses no custom encryption beyond what iOS provides (HTTPS only).
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # Real alarms (AlarmKit) for appointments, tasks and the pickup of the person they are for.
+        INFOPLIST_KEY_NSAlarmKitUsageDescription: Der Familienplaner stellt Wecker für Termine, Aufgaben und den Pickup, wenn du sie einschaltest.
   FamilyPlannerTests:
     type: bundle.unit-test
     platform: iOS
