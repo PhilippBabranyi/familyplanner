@@ -140,10 +140,10 @@ struct TaskBoard {
     }
 
     /// Moves a task to its next status. Unknown ids are ignored.
-    mutating func advance(_ id: String) {
+    mutating func advance(_ id: String, at now: Date = Date()) {
         guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
         tasks[index].status = tasks[index].status.next
         tasks[index].archived = false
-        tasks[index].doneAt = tasks[index].status == .done ? Date() : nil
+        tasks[index].doneAt = tasks[index].status == .done ? now : nil
     }
 }
