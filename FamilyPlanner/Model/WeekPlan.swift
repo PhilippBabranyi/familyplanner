@@ -15,6 +15,11 @@ struct WeekItem: Identifiable {
     var tag: ItemTag?
     /// The stored item this entry comes from, nil for demo entries.
     var sourceId: String?
+    /// The task this entry comes from; nil for calendar items.
+    var taskId: String?
+    var isDone = false
+    /// False for a task without a time of day.
+    var hasTime = true
     /// The day of this entry, `yyyy-MM-dd`. Nil for demo entries.
     var dayText: String?
     /// True once the cash for this entry is at hand.
@@ -100,7 +105,7 @@ struct WeekPlan {
                 guard case let .cash(cents)? = item.tag, cents > 0 else { return nil }
                 return CashEntry(
                     id: item.id, day: day, title: item.title, cents: cents,
-                    sourceId: item.sourceId, dayText: item.dayText, isReady: item.cashReady
+                    sourceId: item.sourceId ?? item.taskId, dayText: item.dayText, isReady: item.cashReady
                 )
             }
         }

@@ -10,6 +10,8 @@ struct TaskFormView: View {
     let members: [Member]
     let onSave: (TaskDraft) async -> Bool
     let onDelete: (String) async -> Bool
+    /// Recurring tasks; nil where the data source does not offer them.
+    let series: TaskSeriesActions?
 
     @State private var title: String
     @State private var assigneeId: String?
@@ -19,14 +21,19 @@ struct TaskFormView: View {
     @State private var dueTime: Date
     @State private var cash: String
     @State private var isSaving = false
+    @State private var repeats = false
+    @State private var rhythm = RhythmSettings()
+    @State private var editingSeries: TaskSeriesDraft?
 
     init(
         existing: TaskItem?,
         members: [Member],
         prefill: TaskDraft? = nil,
         onSave: @escaping (TaskDraft) async -> Bool,
-        onDelete: @escaping (String) async -> Bool
+        onDelete: @escaping (String) async -> Bool,
+        series: TaskSeriesActions? = nil
     ) {
+        self.series = series
         self.existing = existing
         self.source = existing?.source ?? prefill?.source
         self.members = members
@@ -52,10 +59,21 @@ struct TaskFormView: View {
                         .accessibilityIdentifier("task-title")
                     PersonPicker(title: "Wer", noneLabel: "Niemand", members: members, selection: $assigneeId)
                 }
+                if existing == nil && series != nil {
+                    Section {
+                        Toggle("Wiederholen", isOn: $repeats)
+                            .accessibilityIdentifier("task-repeat")
+                        if repeats {
+                            RhythmFields(settings: $rhythm, startsOn: due)
+                        }
+                    }
+                }
                 Section {
-                    Toggle("Mit Datum", isOn: $hasDue)
-                    if hasDue {
-                        DatePicker("Bis", selection: $due, displayedComponents: .date)
+                    if !repeats {
+                        Toggle("Mit Datum", isOn: $hasDue)
+                    }
+                    if hasDue || repeats {
+                        DatePicker(repeats ? "Ab" : "Bis", selection: $due, displayedComponents: .date)
                         Toggle("Mit Uhrzeit", isOn: $hasTime)
                         if hasTime {
                             DatePicker("Um", selection: $dueTime, displayedComponents: .hourAndMinute)
@@ -70,6 +88,9 @@ struct TaskFormView: View {
                 }
                 if let source {
                     MailSourceSection(source: source)
+                }
+                if let existing, let seriesId = existing.seriesId, let series {
+                    seriesSection(seriesId: seriesId, actions: series)
                 }
                 if let existing {
                     Section {
@@ -92,15 +113,69 @@ struct TaskFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", action: save)
-                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
+                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || isSaving
+                            || (repeats && !seriesDraft.isValid))
                         .accessibilityIdentifier("task-save")
                 }
             }
         }
     }
 
+    /// A task that belongs to a series: change the rhythm of all of them, or end it.
+    private func seriesSection(seriesId: String, actions: TaskSeriesActions) -> some View {
+        Section("Wiederkehrend") {
+            Button("Wiederholung bearbeiten") {
+                Task { editingSeries = await actions.load(seriesId) }
+            }
+            .accessibilityIdentifier("task-edit-series")
+            DestructiveRow(
+                title: "Wiederholung beenden",
+                identifier: "task-end-series",
+                confirmation: "Diese Aufgabe kommt dann nicht mehr wieder. Offene künftige Aufgaben werden gelöscht."
+            ) {
+                if await actions.end(seriesId) { dismiss() }
+            }
+        }
+        .sheet(item: $editingSeries) { editing in
+            TaskSeriesFormView(series: editing, members: members) { changed in
+                let saved = await actions.save(changed)
+                if saved { dismiss() }
+                return saved
+            }
+        }
+    }
+
+    /// The series that would be created if "Wiederholen" is on.
+    private var seriesDraft: TaskSeriesDraft {
+        var result = TaskSeriesDraft(
+            id: nil,
+            title: title,
+            assigneeId: assigneeId,
+            dueTime: hasTime ? FormDates.time(from: dueTime).description : nil,
+            cashCents: FormDates.cents(from: cash),
+            rhythm: rhythm.rhythm,
+            weekdays: [],
+            dayOfMonth: nil,
+            startsOn: FormDates.iso(due),
+            repeatUntil: nil
+        )
+        rhythm.fill(&result)
+        return result
+    }
+
     private func save() {
         isSaving = true
+        if repeats, let series {
+            let created = seriesDraft
+            Task {
+                if await series.save(created) {
+                    Haptics.saved()
+                    dismiss()
+                }
+                isSaving = false
+            }
+            return
+        }
         let draft = TaskDraft(
             id: existing?.id,
             title: title,

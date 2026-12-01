@@ -71,10 +71,39 @@ enum WeekBuilder {
         }
         var schedule = Self.schedule(from: data.pickups)
         schedule.pickupDays.subtract(holidayNames.keys)
+        let withTasks = itemsByDay.merging(taskItems(in: data, weekStart: weekStart, calendar: calendar)) { $0 + $1 }
         return WeekPlan(
-            pickup: schedule, itemsByDay: itemsByDay, holidays: holidayNames, driverByDay: driverByDay,
+            pickup: schedule, itemsByDay: withTasks, holidays: holidayNames, driverByDay: driverByDay,
             overrideByDay: overrideByDay, bringByDay: bringByDay, bringChangedDays: bringChangedDays
         )
+    }
+
+    /// The tasks with a due date in this week, as entries of their day.
+    private static func taskItems(
+        in data: CalendarData,
+        weekStart: Date,
+        calendar: Calendar
+    ) -> [Weekday: [WeekItem]] {
+        var result: [Weekday: [WeekItem]] = [:]
+        for day in Weekday.allCases {
+            let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
+            for task in data.datedTasks where task.dueOn == dayText {
+                let time = task.dueTime.flatMap { TimeOfDay(databaseValue: $0) }
+                result[day, default: []].append(WeekItem(
+                    id: "task-\(task.id)",
+                    time: time ?? .at(0, 0),
+                    title: task.title,
+                    assignee: task.assignee,
+                    tag: task.cashCents.map { .cash(cents: $0) },
+                    taskId: task.id,
+                    isDone: task.status == .done,
+                    hasTime: time != nil,
+                    dayText: dayText,
+                    cashReady: data.cashReady.contains("\(task.id)-\(dayText)")
+                ))
+            }
+        }
+        return result
     }
 
     private static func occurs(

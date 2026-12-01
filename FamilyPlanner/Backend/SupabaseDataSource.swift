@@ -20,7 +20,7 @@ actor SupabaseDataSource: FamilyDataSource {
 
     func loadTasks() async throws -> TaskBoard {
         let rows: [TaskRow] = try await client.from("tasks")
-            .select("id,title,assignee,assignee_person,due_on,due_time,status,cash_cents")
+            .select("id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id")
             .order("created_at")
             .execute().value
         let names = try await peopleNames()
@@ -127,12 +127,15 @@ actor SupabaseDataSource: FamilyDataSource {
             .execute().value
         let names = try await peopleNames()
         let sources = await loadSources(table: "calendar_items")
+        // Tasks with a date are shown in the week. If they cannot be loaded, the week still works.
+        let datedTasks = (try? await loadTasks().tasks.filter { $0.dueOn != nil }) ?? []
         let shared = CalendarData(
             items: rows.compactMap { row in
                 var item = row.makeItem(names: names)
                 item?.source = sources[row.id.uuidString]
                 return item
             },
+            datedTasks: datedTasks,
             holidays: holidayRows.map { $0.makeHoliday() },
             cashReady: await loadCashReady()
         )

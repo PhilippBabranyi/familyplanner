@@ -89,6 +89,20 @@ final class WeekCashTests: XCTestCase {
     func testNoCashMeansNoSummary() {
         XCTAssertNil(plan([.monday: [item("Free", 8, cash: nil)]]).cashSummary)
     }
+
+    func testCashOfATaskCanBeMarkedToo() {
+        let task = TaskItem(
+            id: "T1", title: "Pay trip", dueOn: "2026-11-25", due: "bis 25.11.", status: .open, cashCents: 1500
+        )
+        let week = WeekBuilder.plan(
+            data: CalendarData(datedTasks: [task], cashReady: ["T1-2026-11-25"]),
+            weekStart: weekStart, calendar: WeekBuilder.calendar()
+        )
+        let entry = week.cashEntries.first
+        XCTAssertEqual(entry?.sourceId, "T1")
+        XCTAssertEqual(entry?.dayText, "2026-11-25")
+        XCTAssertEqual(entry?.isReady, true)
+    }
 }
 
 @MainActor
