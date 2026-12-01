@@ -50,14 +50,47 @@ struct TaskItem: Identifiable {
     var seriesId: String?
 }
 
+/// Narrows the task list to one person, or to tasks nobody is responsible for.
+enum TaskFilter: Hashable {
+    case everyone
+    case person(String)
+    case nobody
+
+    var title: String {
+        switch self {
+        case .everyone: return "Alle"
+        case .person(let name): return name
+        case .nobody: return "Niemand"
+        }
+    }
+
+    func matches(_ task: TaskItem) -> Bool {
+        switch self {
+        case .everyone: return true
+        case .person(let name): return task.assignee == name
+        case .nobody: return task.assignee == nil
+        }
+    }
+}
+
 struct TaskBoard {
     var tasks: [TaskItem]
     /// Tasks of a recurring series that are due after this day (`yyyy-MM-dd`) are not listed, so that the list
     /// shows the coming week of a series and not all of the weeks that are already prepared. Nil lists everything.
     var shownUntil: String?
 
-    func tasks(in status: TaskStatus) -> [TaskItem] {
-        tasks.filter { $0.status == status && isListed($0) }
+    /// Tasks in one status. Tasks nobody is responsible for come first, because they need an owner.
+    func tasks(in status: TaskStatus, matching filter: TaskFilter = .everyone) -> [TaskItem] {
+        let listed = tasks.filter { $0.status == status && isListed($0) && filter.matches($0) }
+        return listed.filter { $0.assignee == nil } + listed.filter { $0.assignee != nil }
+    }
+
+    /// The filters worth offering: everyone, each person who has a listed task, and "nobody" if such a task exists.
+    var filters: [TaskFilter] {
+        let listed = tasks.filter(isListed)
+        let names = Set(listed.compactMap(\.assignee)).sorted()
+        let nobody: [TaskFilter] = listed.contains { $0.assignee == nil } ? [.nobody] : []
+        return [.everyone] + names.map(TaskFilter.person) + nobody
     }
 
     private func isListed(_ task: TaskItem) -> Bool {
@@ -65,8 +98,8 @@ struct TaskBoard {
         return due <= limit
     }
 
-    func count(in status: TaskStatus) -> Int {
-        tasks(in: status).count
+    func count(in status: TaskStatus, matching filter: TaskFilter = .everyone) -> Int {
+        tasks(in: status, matching: filter).count
     }
 
     /// Moves a task to its next status. Unknown ids are ignored.
