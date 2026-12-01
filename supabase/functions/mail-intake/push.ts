@@ -11,6 +11,8 @@ import type { Suggestion } from "./analyze.ts";
 export interface PushMessage {
   title: string;
   body: string;
+  /** The number on the app icon. Left out: the number stays as it is. The app clears it when it is opened. */
+  badge?: number;
 }
 
 /** Sends one message to all tokens and returns the tokens that Apple no longer accepts. */
@@ -40,11 +42,12 @@ export function buildPushMessage(suggestions: Suggestion[], random: () => number
   if (suggestions.length === 1) {
     const [one] = suggestions;
     const title = pick(one.kind === "event" ? PLAYFUL_EVENT_TITLES : PLAYFUL_TASK_TITLES, random);
-    return { title, body: `${one.title}. Antippen, ansehen, übernehmen oder wegwischen.` };
+    return { title, body: `${one.title}. Antippen, ansehen, übernehmen oder wegwischen.`, badge: 1 };
   }
   return {
     title: pick(PLAYFUL_MANY_TITLES, random),
     body: `${suggestions.length} neue Vorschläge warten auf euch. Kurz in die Glocke schauen!`,
+    badge: 1,
   };
 }
 
@@ -108,7 +111,11 @@ export function createApnsSender(
     }
     const host = config.host ?? "https://api.push.apple.com";
     const body = JSON.stringify({
-      aps: { alert: { title: message.title, body: message.body }, sound: "default" },
+      aps: {
+        alert: { title: message.title, body: message.body },
+        sound: "default",
+        ...(message.badge === undefined ? {} : { badge: message.badge }),
+      },
     });
     const invalid: string[] = [];
     for (const token of tokens) {
