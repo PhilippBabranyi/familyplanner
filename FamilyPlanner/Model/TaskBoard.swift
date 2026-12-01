@@ -52,6 +52,10 @@ struct TaskItem: Identifiable {
     var seriesId: String?
     /// Minutes before `dueTime` at which the assigned person's phone rings an alarm. Nil: no alarm.
     var alarmMinutes: Int?
+    /// When the task was finished, nil while it is not done.
+    var doneAt: Date?
+    /// True once the task was archived by hand.
+    var archived = false
 }
 
 /// Narrows the task list to one person, or to tasks nobody is responsible for.
