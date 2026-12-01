@@ -39,6 +39,10 @@ protocol FamilyDataSource {
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws
     /// Minutes before the pickup at which the reminder comes.
     func setPickupReminder(minutes: Int, child: String?) async throws
+    /// Minutes before the pickup at which the person who picks up gets an alarm; nil switches it off.
+    func setPickupAlarm(minutes: Int?, child: String?) async throws
+    /// The member id of the signed-in person, to find the alarms that are for this phone.
+    func currentMemberId() async throws -> String?
     func addHoliday(name: String, startsOn: String, endsOn: String) async throws
     func deleteHoliday(id: String) async throws
 
@@ -65,6 +69,8 @@ extension FamilyDataSource {
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
+    func setPickupAlarm(minutes: Int?, child: String?) async throws {}
+    func currentMemberId() async throws -> String? { nil }
     func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { nil }
     func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {}
     func deleteTaskSeries(id: String) async throws {}
@@ -95,13 +101,14 @@ actor DemoDataSource: FamilyDataSource {
             board.tasks[index].assigneeId = draft.assigneeId
             board.tasks[index].dueOn = draft.dueOn
             board.tasks[index].dueTime = draft.dueOn == nil ? nil : draft.dueTime
+            board.tasks[index].alarmMinutes = draft.alarmMinutes
             board.tasks[index].due = due
             board.tasks[index].cashCents = draft.cashCents
         } else {
             board.tasks.append(TaskItem(
                 id: UUID().uuidString, title: draft.title, assignee: name, assigneeId: draft.assigneeId,
                 dueOn: draft.dueOn, dueTime: draft.dueOn == nil ? nil : draft.dueTime, due: due, status: .open,
-                cashCents: draft.cashCents, source: draft.source
+                cashCents: draft.cashCents, source: draft.source, alarmMinutes: draft.alarmMinutes
             ))
         }
     }
@@ -150,6 +157,7 @@ actor DemoDataSource: FamilyDataSource {
             note: draft.note.isEmpty ? nil : draft.note, startsOn: draft.startsOn, time: draft.time,
             weekdays: draft.weekdays, repeatUntil: draft.repeatUntil, skipHolidays: draft.skipHolidays,
             assigneeId: draft.assigneeId, assignee: name, cashCents: draft.cashCents,
+            alarmMinutes: draft.alarmMinutes,
             source: draft.source ?? calendar.items.first { $0.id == draft.id }?.source
         )
         if let index = calendar.items.firstIndex(where: { $0.id == item.id }) {
@@ -189,6 +197,12 @@ actor DemoDataSource: FamilyDataSource {
     func setPickupReminder(minutes: Int, child: String?) async throws {
         calendar.remindMinutes = minutes
     }
+
+    func setPickupAlarm(minutes: Int?, child: String?) async throws {
+        calendar.pickupAlarmMinutes = minutes
+    }
+
+    func currentMemberId() async throws -> String? { "Alex" }
 
     func addHoliday(name: String, startsOn: String, endsOn: String) async throws {
         calendar.holidays.append(Holiday(id: UUID().uuidString, name: name, startsOn: startsOn, endsOn: endsOn))

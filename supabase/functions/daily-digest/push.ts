@@ -12,6 +12,8 @@
 export interface PushMessage {
   title: string;
   body: string;
+  /** The number on the app icon. Left out: the number stays as it is. The app clears it when it is opened. */
+  badge?: number;
   /** `yyyy-MM-dd`: the app opens the week view on this day when the notification is tapped. */
   day?: string;
 }
@@ -79,7 +81,11 @@ export function createApnsSender(
     }
     const host = config.host ?? "https://api.push.apple.com";
     const body = JSON.stringify({
-      aps: { alert: { title: message.title, body: message.body }, sound: "default" },
+      aps: {
+        alert: { title: message.title, body: message.body },
+        sound: "default",
+        ...(message.badge === undefined ? {} : { badge: message.badge }),
+      },
       ...(message.day ? { day: message.day } : {}),
     });
     const invalid: string[] = [];

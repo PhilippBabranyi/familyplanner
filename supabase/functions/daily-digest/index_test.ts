@@ -2,6 +2,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { type Dependencies, handleRequest, type Store, withTimeout, withTimeouts } from "./index.ts";
 import type { ChildData, FamilyData } from "./digest.ts";
+import type { Member, NewEntry } from "./entries.ts";
 import type { PushMessage } from "./push.ts";
 
 const SECRET = "s".repeat(32);
@@ -21,8 +22,23 @@ const pickupData: FamilyData = {
   }],
 };
 
+const MEMBERS: Member[] = [
+  { userId: "u-alex", name: "Alex" },
+  { userId: "u-sam", name: "Sam" },
+];
+
 function setup(
-  options: { now: string; tokens?: string[]; failLoad?: boolean; claimed?: string[]; data?: FamilyData },
+  options: {
+    now: string;
+    tokens?: string[];
+    failLoad?: boolean;
+    claimed?: string[];
+    data?: FamilyData;
+    /** New entries since the last run; without them the log has nothing new. */
+    entries?: NewEntry[];
+    /** Tokens of one account, by user id. */
+    userTokens?: Record<string, string[]>;
+  },
 ) {
   const claimed = new Set(options.claimed ?? []);
   const pushes: { tokens: string[]; message: PushMessage }[] = [];
@@ -30,6 +46,7 @@ function setup(
   const tokenUsers: (string | undefined)[] = [];
   const cleanups: string[] = [];
   const runs: { sent: number; error: string | null }[] = [];
+  const cursors: number[] = [];
   const store: Store = {
     loadFamilyIds: () => Promise.resolve(["f1"]),
     loadFamilyData: () => options.failLoad ? Promise.reject(new Error("db down")) : Promise.resolve(options.data ?? emptyData),
@@ -45,8 +62,16 @@ function setup(
     },
     loadDeviceTokens: (_family, user) => {
       tokenUsers.push(user);
+      if (user && options.userTokens) return Promise.resolve(options.userTokens[user] ?? []);
       return Promise.resolve(options.tokens ?? ["t1", "t2"]);
     },
+    loadNewEntries: () =>
+      Promise.resolve(options.entries ? { entries: options.entries, cursor: 42 } : { entries: [], cursor: null }),
+    saveEntryCursor: (_family, cursor) => {
+      cursors.push(cursor);
+      return Promise.resolve();
+    },
+    loadMembers: () => Promise.resolve(MEMBERS),
     deleteDeviceTokens: (tokens) => {
       deleted.push(...tokens);
       return Promise.resolve();
@@ -70,7 +95,7 @@ function setup(
     secret: SECRET,
     random: () => 0,
   };
-  return { deps, pushes, deleted, claimed, tokenUsers, cleanups, runs };
+  return { deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors };
 }
 
 const call = (deps: Dependencies, headers: Record<string, string> = { "x-digest-secret": SECRET }, method = "POST") =>
@@ -112,6 +137,29 @@ Deno.test("sends the evening digest at 19:00", async () => {
   assertEquals(pushes.length, 1);
   // The evening message is about tomorrow: tapping it opens that day.
   assertEquals(pushes[0].message.day, "2026-12-02");
+});
+
+// 2026-12-02 is a Wednesday: tomorrow (Thursday 12-03) has a pickup. Nobody is entered for it here.
+const openPickupData: FamilyData = {
+  ...emptyData,
+  children: [{ ...pickupData.children[0], pickupDrivers: {} }],
+};
+
+Deno.test("the evening message puts a one on the icon when tomorrow's pickup has nobody", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-02T18:02:00Z", data: openPickupData });
+  await call(deps);
+  assertEquals(pushes[0].message.badge, 1);
+});
+
+Deno.test("no number on the icon when the pickup is covered, or in the morning", async () => {
+  const covered = setup({ now: "2026-12-02T18:02:00Z", data: pickupData });
+  await call(covered.deps);
+  assertEquals(covered.pushes[0].message.badge, undefined);
+
+  // Thursday morning: the pickup is still open, but the number is only for the evening before.
+  const morning = setup({ now: "2026-12-03T06:05:00Z", data: openPickupData });
+  await call(morning.deps);
+  assertEquals(morning.pushes[0].message.badge, undefined);
 });
 
 Deno.test("dead tokens are removed", async () => {
@@ -237,4 +285,44 @@ Deno.test("a stuck database call becomes an error and the run goes on", async ()
   assertEquals(runs.length, 1);
   assertEquals(runs[0].sent, 0);
   assertEquals(runs[0].error, "digest failed: loadFamilyData timed out after 20 ms");
+});
+
+// Entries are announced at any time of day, so these use a time outside every slot.
+const QUIET = "2026-12-01T10:30:00Z";
+const newEvent: NewEntry = {
+  kind: "event", title: "Dentist", date: "2026-12-03", time: "09:30:00", assignee: null, author: "u-sam",
+};
+
+Deno.test("a new entry is told to the other person only, and the place in the log is kept", async () => {
+  const { deps, pushes, tokenUsers, cursors } = setup({
+    now: QUIET, entries: [newEvent], userTokens: { "u-alex": ["alex-phone"], "u-sam": ["sam-phone"] },
+  });
+  const body = await (await call(deps)).json();
+  assertEquals(body.sent, ["entries"]);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].tokens, ["alex-phone"]);
+  assertEquals(pushes[0].message.title, "🆕 Neuer Termin von Sam");
+  assertEquals(tokenUsers.includes("u-sam"), false, "the author is not asked about at all");
+  assertEquals(cursors, [42]);
+});
+
+Deno.test("an entry for oneself tells nobody but still moves the place in the log", async () => {
+  const { deps, pushes, cursors } = setup({ now: QUIET, entries: [{ ...newEvent, assignee: "u-sam" }] });
+  assertEquals((await (await call(deps)).json()).sent, []);
+  assertEquals(pushes.length, 0);
+  assertEquals(cursors, [42]);
+});
+
+Deno.test("nothing new in the log means no push and no change of the place", async () => {
+  const { deps, pushes, cursors } = setup({ now: QUIET });
+  await call(deps);
+  assertEquals(pushes.length, 0);
+  assertEquals(cursors, []);
+});
+
+Deno.test("a person without a phone is skipped quietly", async () => {
+  const { deps, pushes, cursors } = setup({ now: QUIET, entries: [newEvent], userTokens: {} });
+  assertEquals((await (await call(deps)).json()).sent, []);
+  assertEquals(pushes.length, 0);
+  assertEquals(cursors, [42]);
 });

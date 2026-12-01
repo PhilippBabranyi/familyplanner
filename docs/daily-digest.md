@@ -76,3 +76,19 @@ To stop it: `select cron.unschedule('daily-digest');`
   `leave`), only on days that have a note.
 - `families.pickup_label` is how the family calls the pickup in the app and in the pushes. It is set in the SQL editor,
   e.g. `update public.families set pickup_label = '...';`, so that no name is part of the repository.
+
+## Push for new entries
+
+Whenever someone enters a new task or appointment, the other people get a push (at the latest five minutes later,
+because the timer above calls the function every five minutes):
+
+- An entry for one person goes to that person only. An entry for nobody in particular (or for a child, who has no
+  phone) goes to everybody except the one who entered it. What someone enters for themselves tells nobody.
+- Several new entries in one run are one push per person ("3 neue Einträge von …"). Tapping a single one opens its day.
+- The function reads the new rows from the change log (`audit_log`) and remembers where it stopped in
+  `entry_push_cursor`. The first run only notes the end of the log, so old entries are not announced; entries older
+  than 30 minutes are skipped (for example after an outage).
+- The tasks of a recurring series are made by the database weeks ahead and never produce a push.
+
+Needs the migration `supabase/migrations/20261201130000_entry_push.sql` and the new files of the function
+(`index.ts`, `digest.ts`, `entries.ts`, `push.ts`).

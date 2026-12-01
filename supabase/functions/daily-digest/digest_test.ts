@@ -182,6 +182,16 @@ Deno.test("an open pickup is the first line, the title stays the briefing title"
   assertEquals(buildDigest("evening", monday, () => 0).title, "🌙 Morgen auf dem Plan");
 });
 
+Deno.test("only the evening message before an open pickup carries a number for the icon", () => {
+  const open = planDay(data, "2026-12-07"); // Monday: pickup at 15:20, nobody entered
+  assertEquals(buildDigest("evening", open, () => 0).badge, 1);
+  assertEquals(buildDigest("morning", open, () => 0).badge, undefined);
+  const covered = planDay(data, "2026-12-03"); // Thursday: Sam picks up
+  assertEquals(buildDigest("evening", covered, () => 0).badge, undefined);
+  const noPickup = planDay(data, "2026-12-08"); // Tuesday: no pickup at all
+  assertEquals(buildDigest("evening", noPickup, () => 0).badge, undefined);
+});
+
 Deno.test("days without a pickup do not ask who picks up", () => {
   const tuesday = planDay(data, "2026-12-08");
   assertEquals(tuesday.children[0].pickup, null);

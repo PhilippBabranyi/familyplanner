@@ -84,3 +84,25 @@ Deno.test("without configuration or tokens nothing is sent", async () => {
   assertEquals(await createApnsSender(null, impl)(["t"], { title: "a", body: "b" }), { invalid: [] });
   assertEquals(called, false);
 });
+
+Deno.test("new suggestions put a one on the app icon", () => {
+  assertEquals(buildPushMessage([task], () => 0).badge, 1);
+  assertEquals(buildPushMessage([task, event], () => 0).badge, 1);
+});
+
+Deno.test("the number on the icon is sent only when the message has one", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const impl = ((_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return Promise.resolve(new Response("", { status: 200 }));
+  }) as unknown as typeof fetch;
+  const config = {
+    keyPem: await testKeyPem(), keyId: "KEY1234567", teamId: "TEAM123456",
+    topic: "de.example.app", host: "https://apns.example.test",
+  };
+  const send = createApnsSender(config, impl);
+  await send(["t"], { title: "Hi", body: "There", badge: 1 });
+  await send(["t"], { title: "Hi", body: "There" });
+  assertEquals((bodies[0].aps as Record<string, unknown>).badge, 1);
+  assertEquals("badge" in (bodies[1].aps as Record<string, unknown>), false);
+});
