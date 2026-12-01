@@ -114,4 +114,3 @@ private actor FailingArchiveSource: FamilyDataSource {
     func loadMembers() async throws -> [Member] { [] }
     func currentMemberName() async throws -> String? { nil }
 }
-}
