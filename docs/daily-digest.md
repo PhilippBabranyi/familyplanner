@@ -92,3 +92,11 @@ because the timer above calls the function every five minutes):
 
 Needs the migration `supabase/migrations/20261201130000_entry_push.sql` and the new files of the function
 (`index.ts`, `digest.ts`, `entries.ts`, `push.ts`).
+
+## Monthly recap
+
+On the 1st of each month at 9:00 (Berlin) the whole family gets one push, e.g. "5 Aufgaben erledigt (Sam 3, Alex 2),
+2 noch offen." It counts the tasks finished in the month before (`tasks.done_at`) per person and the tasks that are
+open now. A month without finished tasks sends nothing. The slot `recap` in `digest_log` makes sure it is sent once.
+Needs the migrations `20261201140000_task_archive.sql` and `20261201150000_monthly_recap.sql`, and a redeploy of
+`daily-digest` (`index.ts`, `digest.ts`, `recap.ts`).

@@ -26,6 +26,7 @@ import {
   targetDate,
 } from "./digest.ts";
 import { entryPushes, type Member, type NewEntry } from "./entries.ts";
+import { type FinishedTask, type Month, monthlyRecap, previousMonth, recapDay, RECAP_MINUTES } from "./recap.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
@@ -50,6 +51,8 @@ export interface Store {
   saveEntryCursor(familyId: string, cursor: number): Promise<void>;
   /** The people with an account in the family. */
   loadMembers(familyId: string): Promise<Member[]>;
+  /** The tasks finished in a month and how many tasks are open now, for the monthly recap. */
+  loadRecapData(familyId: string, month: Month): Promise<{ finished: FinishedTask[]; open: number }>;
   /** Notes that a run finished, for the diagnosis page: how many pushes went out and the first error, if any. */
   recordRun(sent: number, error: string | null): Promise<void>;
 }
@@ -178,6 +181,27 @@ async function sendLeaveNudge(familyId: string, clock: Clock, deps: Dependencies
   }
 }
 
+/** On the 1st at 9:00 the family hears how many tasks were finished last month. Returns true if it was sent. */
+async function sendMonthlyRecap(familyId: string, clock: Clock, deps: Dependencies): Promise<boolean> {
+  if (!recapDay(clock.date)) return false;
+  if (clock.minutes < RECAP_MINUTES || clock.minutes >= RECAP_MINUTES + CATCH_UP_MINUTES) return false;
+  if (!(await deps.store.claimSlot(familyId, clock.date, "recap"))) return false;
+  try {
+    const month = previousMonth(clock.date);
+    const { finished, open } = await deps.store.loadRecapData(familyId, month);
+    const message = monthlyRecap(month, finished, open);
+    if (!message) return false;
+    const tokens = await deps.store.loadDeviceTokens(familyId);
+    if (tokens.length === 0) return true;
+    const { invalid } = await deps.push(tokens, message);
+    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+    return true;
+  } catch (error) {
+    await deps.store.releaseSlot(familyId, clock.date, "recap");
+    throw error;
+  }
+}
+
 export async function handleRequest(req: Request, deps: Dependencies): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
   const given = req.headers.get("x-digest-secret");
@@ -211,6 +235,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         if (await sendLeaveNudge(familyId, clock, deps)) sent.push("leave");
       } catch (error) {
         fail("leave nudge failed", error);
+      }
+      try {
+        if (await sendMonthlyRecap(familyId, clock, deps)) sent.push("recap");
+      } catch (error) {
+        fail("monthly recap failed", error);
       }
       try {
         for (let i = await sendEntryPushes(familyId, deps); i > 0; i--) sent.push("entries");
@@ -435,6 +464,30 @@ async function createStore(): Promise<Store> {
         .eq("family_id", familyId).in("role", ["admin", "family"]);
       fail(error);
       return (data ?? []).map((row) => ({ userId: row.user_id as string, name: row.display_name as string }));
+    },
+    async loadRecapData(familyId, month) {
+      // Berlin is one hour ahead of UTC in winter and two in summer; an hour at the month border does not matter here.
+      const [done, open, members, people] = await Promise.all([
+        client.from("tasks").select("assignee,assignee_person")
+          .eq("family_id", familyId).eq("status", "done")
+          .gte("done_at", `${month.start}T00:00:00+01:00`).lt("done_at", `${month.end}T00:00:00+01:00`),
+        client.from("tasks").select("id", { count: "exact", head: true })
+          .eq("family_id", familyId).neq("status", "done"),
+        client.from("family_members").select("user_id,display_name").eq("family_id", familyId),
+        client.from("household_people").select("id,display_name").eq("family_id", familyId),
+      ]);
+      fail(done.error);
+      fail(open.error);
+      fail(members.error);
+      fail(people.error);
+      const names = new Map<string, string>([
+        ...(members.data ?? []).map((row) => [row.user_id as string, row.display_name as string] as const),
+        ...(people.data ?? []).map((row) => [row.id as string, row.display_name as string] as const),
+      ]);
+      const finished = (done.data ?? []).map((row) => ({
+        assignee: names.get((row.assignee ?? row.assignee_person) as string) ?? null,
+      }));
+      return { finished, open: open.count ?? 0 };
     },
     async deleteOldSuggestions(before) {
       const { data, error } = await client.from("inbox_items").delete().lt("created_at", before).select("id");
