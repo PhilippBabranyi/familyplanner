@@ -51,6 +51,12 @@ struct WeekView: View {
 
                 weekNavigator
 
+                if !plan.cashEntries.isEmpty {
+                    WeekCashCard(entries: plan.cashEntries) { entry in
+                        Task { _ = await model.setCashReady(entry, ready: !entry.isReady) }
+                    }
+                }
+
                 dayPicker
 
                 ForEach(model.children) { child in

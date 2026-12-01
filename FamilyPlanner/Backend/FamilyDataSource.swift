@@ -48,6 +48,8 @@ protocol FamilyDataSource {
     func registerDevice(token: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
     func loadDigestStatus() async throws -> DigestStatus?
+    /// Marks the cash of an entry on a day as at hand (or takes the mark away).
+    func setCashReady(sourceId: String, day: String, ready: Bool) async throws
 
     // People
     func loadMembers() async throws -> [Member]
@@ -60,6 +62,7 @@ extension FamilyDataSource {
     func setPickupNotes(_ notes: [PickupNote], child: String?) async throws {}
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
+    func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
     func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { nil }
     func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {}
     func deleteTaskSeries(id: String) async throws {}
@@ -195,6 +198,11 @@ actor DemoDataSource: FamilyDataSource {
     }
 
     func registerDevice(token: String) async throws {}
+
+    func setCashReady(sourceId: String, day: String, ready: Bool) async throws {
+        let key = "\(sourceId)-\(day)"
+        if ready { calendar.cashReady.insert(key) } else { calendar.cashReady.remove(key) }
+    }
 
     func loadMembers() async throws -> [Member] { DemoData.members }
 

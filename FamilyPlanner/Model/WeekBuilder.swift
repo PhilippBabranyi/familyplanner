@@ -63,7 +63,9 @@ enum WeekBuilder {
                     note: item.note,
                     assignee: item.assignee,
                     tag: item.cashCents.map { .cash(cents: $0) },
-                    sourceId: item.id
+                    sourceId: item.id,
+                    dayText: dayText,
+                    cashReady: data.cashReady.contains("\(item.id)-\(dayText)")
                 ))
             }
         }
@@ -95,7 +97,9 @@ enum WeekBuilder {
                     tag: task.cashCents.map { .cash(cents: $0) },
                     taskId: task.id,
                     isDone: task.status == .done,
-                    hasTime: time != nil
+                    hasTime: time != nil,
+                    dayText: dayText,
+                    cashReady: data.cashReady.contains("\(task.id)-\(dayText)")
                 ))
             }
         }

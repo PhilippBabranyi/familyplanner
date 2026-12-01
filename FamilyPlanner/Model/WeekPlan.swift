@@ -20,6 +20,10 @@ struct WeekItem: Identifiable {
     var isDone = false
     /// False for a task without a time of day.
     var hasTime = true
+    /// The day of this entry, `yyyy-MM-dd`. Nil for demo entries.
+    var dayText: String?
+    /// True once the cash for this entry is at hand.
+    var cashReady = false
 }
 
 /// How a day's pickup is marked: red when nobody is entered, orange when it differs from the weekly plan,
@@ -79,4 +83,43 @@ struct WeekPlan {
     var cashNeededCents: Int {
         Weekday.allCases.reduce(0) { $0 + cashNeededCents(on: $1) }
     }
+
+    /// Cash of the week that is not yet at hand, in cents.
+    var cashMissingCents: Int {
+        cashEntries.filter { !$0.isReady }.reduce(0) { $0 + $1.cents }
+    }
+
+    /// "Bargeld diese Woche: 60 € · noch 20 € zu besorgen", nil if the week needs no cash.
+    var cashSummary: String? {
+        guard cashNeededCents > 0 else { return nil }
+        let base = "Bargeld diese Woche: \(formattedEuros(cents: cashNeededCents))"
+        let missing = cashMissingCents
+        if missing == 0 { return "\(base) · alles besorgt" }
+        return "\(base) · noch \(formattedEuros(cents: missing)) zu besorgen"
+    }
+
+    /// Every cash entry of the week in day and time order, for the weekly cash overview.
+    var cashEntries: [CashEntry] {
+        Weekday.allCases.flatMap { day in
+            items(on: day).compactMap { item in
+                guard case let .cash(cents)? = item.tag, cents > 0 else { return nil }
+                return CashEntry(
+                    id: item.id, day: day, title: item.title, cents: cents,
+                    sourceId: item.sourceId ?? item.taskId, dayText: item.dayText, isReady: item.cashReady
+                )
+            }
+        }
+    }
+}
+
+/// One amount of cash to have at hand on a day of the week.
+struct CashEntry: Identifiable, Equatable {
+    let id: String
+    let day: Weekday
+    let title: String
+    let cents: Int
+    /// The stored item and day that the mark "at hand" belongs to. Nil: it cannot be marked.
+    var sourceId: String?
+    var dayText: String?
+    var isReady = false
 }
