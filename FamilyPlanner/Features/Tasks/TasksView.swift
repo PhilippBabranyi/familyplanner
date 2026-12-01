@@ -87,7 +87,7 @@ struct TasksView: View {
     @ViewBuilder
     private func taskEntry(_ task: TaskItem, compact: Bool) -> some View {
         if compact {
-            TaskRow(task: task) { Task { await model.advance(task.id) } }
+            CompactTaskRow(task: task) { Task { await model.advance(task.id) } }
         } else {
             TaskCard(task: task) { Task { await model.advance(task.id) } }
         }

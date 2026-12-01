@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A slim version of the task card, used when the list gets long. Shows the same information in one row.
-struct TaskRow: View {
+struct CompactTaskRow: View {
     let task: TaskItem
     let advance: () -> Void
 
