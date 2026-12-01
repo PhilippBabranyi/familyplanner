@@ -4,6 +4,7 @@ import SwiftUI
 struct TasksView: View {
     @ObservedObject var model: TasksViewModel
     @State private var filter: TaskStatus = .open
+    @State private var person: TaskFilter = .everyone
     @State private var editor: TaskEditorTarget?
     @State private var deleting: TaskItem?
 
@@ -19,8 +20,9 @@ struct TasksView: View {
                 }
 
                 statusPicker
+                personFilter
 
-                ForEach(model.board.tasks(in: filter)) { task in
+                ForEach(model.board.tasks(in: filter, matching: activePerson)) { task in
                     TaskCard(task: task) { Task { await model.advance(task.id) } }
                         .contentShape(Rectangle())
                         .onTapGesture { editor = TaskEditorTarget(task: task) }
@@ -30,7 +32,7 @@ struct TasksView: View {
                         }
                 }
 
-                if model.board.tasks(in: filter).isEmpty && !model.isLoading {
+                if model.board.tasks(in: filter, matching: activePerson).isEmpty && !model.isLoading {
                     Text("Hier ist nichts mehr offen.")
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.muted)
@@ -57,6 +59,37 @@ struct TasksView: View {
         }
     }
 
+    /// The chosen person, or everyone if that person has no listed task any more.
+    private var activePerson: TaskFilter {
+        model.board.filters.contains(person) ? person : .everyone
+    }
+
+    /// A quiet row of chips; only shown when there is more than one person to choose from.
+    @ViewBuilder
+    private var personFilter: some View {
+        let options = model.board.filters
+        if options.count > 2 {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(options, id: \.self) { option in
+                        let isSelected = option == activePerson
+                        Button { person = option } label: {
+                            Text(option.title)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(isSelected ? Theme.surface : Theme.muted)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 36)
+                                .background(isSelected ? Theme.accent : Theme.surfaceAlt, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("person-\(option.title)")
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
     private var statusPicker: some View {
         HStack(spacing: 4) {
             ForEach(TaskStatus.allCases, id: \.self) { status in
@@ -64,7 +97,7 @@ struct TasksView: View {
                 Button {
                     filter = status
                 } label: {
-                    Text("\(status.title) (\(model.board.count(in: status)))")
+                    Text("\(status.title) (\(model.board.count(in: status, matching: activePerson)))")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(isSelected ? Theme.text : Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -112,10 +145,16 @@ private struct TaskCard: View {
             AssigneePalette.color(for: task.assignee),
             in: RoundedRectangle(cornerRadius: 30, style: .continuous)
         )
+        .overlay {
+            if task.assignee == nil {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .strokeBorder(Color.orange.opacity(0.7), lineWidth: 2)
+            }
+        }
     }
 
     private var personName: String {
-        task.assignee ?? "Niemand"
+        task.assignee ?? "Keiner zuständig"
     }
 
     /// "Alex · bis 4.12." and, if cash is needed, " · 5 €".
