@@ -11,6 +11,7 @@
 import {
   berlinClock,
   buildDigest,
+  CATCH_UP_MINUTES,
   type ChildData,
   type Clock,
   cleanupDue,
@@ -26,7 +27,7 @@ import {
   targetDate,
 } from "./digest.ts";
 import { entryPushes, type Member, type NewEntry } from "./entries.ts";
-import { type FinishedTask, type Month, monthlyRecap, previousMonth, recapDay, RECAP_MINUTES } from "./recap.ts";
+import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
