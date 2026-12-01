@@ -1,3 +1,5 @@
+import Foundation
+
 enum TaskStatus: CaseIterable {
     case open
     case doing
