@@ -62,9 +62,13 @@ struct TaskRow: Decodable {
     let cashCents: Int?
     let seriesId: UUID?
     let alarmMinutes: Int?
+    let doneAt: String?
+    let archivedAt: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, assignee, status
+        case doneAt = "done_at"
+        case archivedAt = "archived_at"
         case seriesId = "series_id"
         case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
@@ -157,6 +161,10 @@ struct NewShoppingRow: Encodable {
 }
 
 extension TaskRow {
+    /// The columns the app reads from `tasks`.
+    static let columns = "id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id,"
+        + "alarm_minutes,done_at,archived_at"
+
     func makeItem(names: PeopleNames) -> TaskItem {
         TaskItem(
             id: id.uuidString,
@@ -169,7 +177,9 @@ extension TaskRow {
             status: TaskStatus(databaseValue: status) ?? .open,
             cashCents: cashCents,
             seriesId: seriesId?.uuidString,
-            alarmMinutes: alarmMinutes
+            alarmMinutes: alarmMinutes,
+            doneAt: doneAt.flatMap(DatabaseDates.parse),
+            archived: archivedAt != nil
         )
     }
 }
@@ -350,5 +360,15 @@ struct InboxRow: Decodable {
     func makeSuggestion() -> InboxSuggestion? {
         guard let suggestion else { return nil }
         return InboxSuggestion(id: id.uuidString, payload: suggestion, sender: sender, subject: subject, link: link)
+    }
+}
+
+enum DatabaseDates {
+    /// Parses a timestamp such as `2026-12-01T21:30:00.123456+00:00`; the fraction of a second is ignored.
+    static func parse(_ text: String) -> Date? {
+        let withoutFraction = text.replacingOccurrences(
+            of: "\\.\\d+", with: "", options: .regularExpression
+        )
+        return ISO8601DateFormatter().date(from: withoutFraction)
     }
 }
