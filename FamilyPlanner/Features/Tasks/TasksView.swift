@@ -160,6 +160,7 @@ private struct TaskCard: View {
                 Text(detailText)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.text)
+                if task.ringsAlarm { AlarmBadge() }
                 Spacer()
                 Button(action: advance) {
                     Text(task.status.actionTitle)

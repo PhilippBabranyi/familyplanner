@@ -13,10 +13,13 @@ struct WeekItemRow: View {
             leading
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(item.isDone ? Theme.muted : Theme.text)
-                    .strikethrough(item.isDone)
+                HStack(spacing: 6) {
+                    Text(item.title)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(item.isDone ? Theme.muted : Theme.text)
+                        .strikethrough(item.isDone)
+                    if item.ringsAlarm { AlarmBadge() }
+                }
                 if let note = item.note {
                     Text(note)
                         .font(.system(size: 13))

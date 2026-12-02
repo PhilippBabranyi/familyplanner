@@ -12,10 +12,13 @@ struct CompactTaskRow: View {
                 .overlay { Circle().strokeBorder(task.assignee == nil ? Color.orange : Color.clear, lineWidth: 2) }
                 .frame(width: 18, height: 18)
             VStack(alignment: .leading, spacing: 2) {
-                Text(task.title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(task.title)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    if task.ringsAlarm { AlarmBadge() }
+                }
                 Text(detailText)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
