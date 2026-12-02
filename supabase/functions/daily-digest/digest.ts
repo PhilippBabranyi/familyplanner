@@ -7,7 +7,7 @@
 export type Slot = "morning" | "evening";
 
 /** The slots that are written to digest_log: the two digests, the pickup reminder of a child and the nudge at leaving. */
-export type LogSlot = Slot | "leave" | `pickup:${string}`;
+export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}`;
 
 export interface CalendarItem {
   title: string;

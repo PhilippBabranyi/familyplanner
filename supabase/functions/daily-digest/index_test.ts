@@ -38,6 +38,8 @@ function setup(
     entries?: NewEntry[];
     /** Tokens of one account, by user id. */
     userTokens?: Record<string, string[]>;
+    /** What was finished last month and what is open, for the recap on the 1st. */
+    recap?: { finished: { assignee: string | null }[]; open: number };
   },
 ) {
   const claimed = new Set(options.claimed ?? []);
@@ -47,6 +49,7 @@ function setup(
   const cleanups: string[] = [];
   const runs: { sent: number; error: string | null }[] = [];
   const cursors: number[] = [];
+  const recapMonths: string[] = [];
   const store: Store = {
     loadFamilyIds: () => Promise.resolve(["f1"]),
     loadFamilyData: () => options.failLoad ? Promise.reject(new Error("db down")) : Promise.resolve(options.data ?? emptyData),
@@ -72,6 +75,10 @@ function setup(
       return Promise.resolve();
     },
     loadMembers: () => Promise.resolve(MEMBERS),
+    loadRecapData: (_family, month) => {
+      recapMonths.push(month.name);
+      return Promise.resolve(options.recap ?? { finished: [], open: 0 });
+    },
     deleteDeviceTokens: (tokens) => {
       deleted.push(...tokens);
       return Promise.resolve();
@@ -95,7 +102,7 @@ function setup(
     secret: SECRET,
     random: () => 0,
   };
-  return { deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors };
+  return { deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors, recapMonths };
 }
 
 const call = (deps: Dependencies, headers: Record<string, string> = { "x-digest-secret": SECRET }, method = "POST") =>
@@ -325,4 +332,35 @@ Deno.test("a person without a phone is skipped quietly", async () => {
   assertEquals((await (await call(deps)).json()).sent, []);
   assertEquals(pushes.length, 0);
   assertEquals(cursors, [42]);
+});
+
+// 2026-12-01 09:05 in Berlin. The recap is due on the 1st at 9:00.
+const FIRST_0905 = "2026-12-01T08:05:00Z";
+
+Deno.test("on the 1st at nine the recap of last month goes to the whole family, once", async () => {
+  const recap = { finished: [{ assignee: "Alex" }, { assignee: "Sam" }, { assignee: "Sam" }], open: 2 };
+  const { deps, pushes, recapMonths } = setup({ now: FIRST_0905, recap });
+  await call(deps);
+  const sent = pushes.filter((push) => push.message.title === "Rückblick November");
+  assertEquals(sent.length, 1);
+  assertEquals(sent[0].message.body, "3 Aufgaben erledigt (Sam 2, Alex 1), 2 noch offen.");
+  assertEquals(recapMonths, ["November"]);
+  await call(deps);
+  assertEquals(pushes.filter((push) => push.message.title === "Rückblick November").length, 1);
+});
+
+Deno.test("no recap on other days or before nine", async () => {
+  const recap = { finished: [{ assignee: "Alex" }], open: 0 };
+  const other = setup({ now: "2026-12-02T08:05:00Z", recap });
+  await call(other.deps);
+  assertEquals(other.recapMonths, []);
+  const early = setup({ now: "2026-12-01T07:30:00Z", recap });
+  await call(early.deps);
+  assertEquals(early.recapMonths, []);
+});
+
+Deno.test("a month without finished tasks sends no recap", async () => {
+  const { deps, pushes } = setup({ now: FIRST_0905, recap: { finished: [], open: 3 } });
+  await call(deps);
+  assertEquals(pushes.filter((push) => push.message.title.startsWith("Rückblick")).length, 0);
 });
