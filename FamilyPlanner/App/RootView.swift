@@ -28,7 +28,8 @@ struct RootView: View {
             }
         }
         _week = StateObject(wrappedValue: weekModel)
-        _inbox = StateObject(wrappedValue: InboxViewModel(source: dataSource, badge: UNUserNotificationCenter.current()))
+        let badge = UNUserNotificationCenter.current()
+        _inbox = StateObject(wrappedValue: InboxViewModel(source: dataSource, badge: badge))
     }
 
     var body: some View {
