@@ -203,3 +203,28 @@ Deno.test("the analyzer asks the model for room for several suggestions", async 
   assertEquals(result, [good, second]);
   assertEquals(JSON.parse(String(calls[0].init.body)).max_tokens >= 1500, true);
 });
+
+// Bug: a long weekly letter with several dated items gave "No suggestion could be created". The model thinks
+// before it answers, the thinking used up the room (max_tokens) and the answer was cut off in the JSON.
+
+Deno.test("the model gets enough room to think and to answer a long mail with several items", async () => {
+  const { impl, calls } = fakeApi(JSON.stringify({ suggestions: [good, second] }));
+  await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
+  assertEquals(JSON.parse(String(calls[0].init.body)).max_tokens >= 8000, true);
+});
+
+Deno.test("an answer cut off because the room ran out is asked for again with more room", async () => {
+  const sent: number[] = [];
+  const impl = ((_url: string | URL | Request, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)).max_tokens);
+    const cutOff = sent.length === 1;
+    const body = cutOff
+      ? { content: [{ type: "thinking" }, { type: "text", text: '{"suggestions":[{"kind":"event","title":"Re' }], stop_reason: "max_tokens" }
+      : { content: [{ type: "text", text: JSON.stringify(good) }], stop_reason: "end_turn" };
+    return Promise.resolve(new Response(JSON.stringify(body)));
+  }) as typeof fetch;
+  const result = await createAnthropicAnalyzer("test-key", "test-model", impl)(input);
+  assertEquals(result, [good]);
+  assertEquals(sent.length, 2);
+  assertEquals(sent[1] > sent[0], true);
+});

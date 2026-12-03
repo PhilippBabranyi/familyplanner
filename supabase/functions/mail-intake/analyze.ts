@@ -173,6 +173,13 @@ export function buildUserMessage(input: AnalyzeInput): string {
   return parts.join("\n\n");
 }
 
+/**
+ * Room for the model's answer. The model thinks before it answers and the thinking counts against this limit,
+ * so a long mail with several items needs far more than the answer alone. If an answer is still cut off
+ * (stop_reason max_tokens), the second attempt gets twice as much.
+ */
+export const MAX_TOKENS = 8000;
+
 export class AnalysisUnavailable extends Error {}
 
 /** Calls the Anthropic Messages API. API errors throw, so that the mail is retried on the next run. */
@@ -185,6 +192,7 @@ export function createAnthropicAnalyzer(
     if (!apiKey) throw new AnalysisUnavailable("ANTHROPIC_API_KEY is not set");
     // One retry when the answer holds no JSON at all (empty or plain text). Errors of the API itself are not
     // retried here: they throw, and the whole mail is sent again on the next run.
+    let maxTokens = MAX_TOKENS;
     for (let attempt = 1; attempt <= 2; attempt++) {
       const response = await fetchImpl("https://api.anthropic.com/v1/messages", {
         method: "POST",
@@ -195,7 +203,7 @@ export function createAnthropicAnalyzer(
         },
         body: JSON.stringify({
           model,
-          max_tokens: 2000,
+          max_tokens: maxTokens,
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: buildUserMessage(input) }],
         }),
@@ -215,6 +223,7 @@ export function createAnthropicAnalyzer(
           `model answer rejected: no JSON found (attempt ${attempt}, stop_reason=${data?.stop_reason}, ` +
             `blocks=${blocks.map((b) => b.type).join("+") || "none"}, chars=${answer.length})`,
         );
+        if (data?.stop_reason === "max_tokens") maxTokens = MAX_TOKENS * 2;
         continue;
       }
       const { suggestions, rejected } = checkSuggestions(parsed);
