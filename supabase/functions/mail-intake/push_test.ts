@@ -24,13 +24,13 @@ async function testKeyPem(): Promise<string> {
 }
 
 Deno.test("a single suggestion gets a playful title and its own title in the body", () => {
-  const message = buildPushMessage([task], () => 0);
+  const message = buildPushMessage([task], 1, () => 0);
   assertNotEquals(message.title, "");
   assertEquals(message.body.startsWith("Costume day"), true);
 });
 
 Deno.test("events and tasks get different playful titles", () => {
-  assertNotEquals(buildPushMessage([task], () => 0).title, buildPushMessage([event], () => 0).title);
+  assertNotEquals(buildPushMessage([task], 1, () => 0).title, buildPushMessage([event], 1, () => 0).title);
 });
 
 Deno.test("several suggestions are summarised with their number", () => {
@@ -85,9 +85,9 @@ Deno.test("without configuration or tokens nothing is sent", async () => {
   assertEquals(called, false);
 });
 
-Deno.test("new suggestions put a one on the app icon", () => {
-  assertEquals(buildPushMessage([task], () => 0).badge, 1);
-  assertEquals(buildPushMessage([task, event], () => 0).badge, 1);
+Deno.test("the number on the app icon is the number of open suggestions", () => {
+  assertEquals(buildPushMessage([task], 5, () => 0).badge, 5);
+  assertEquals(buildPushMessage([task, event], 2, () => 0).badge, 2);
 });
 
 Deno.test("the number on the icon is sent only when the message has one", async () => {
