@@ -136,3 +136,23 @@ final class WeekCashViewModelTests: XCTestCase {
         XCTAssertFalse(marked)
     }
 }
+
+/// "I only want to see the sum, and a small arrow on the right opens the single positions."
+final class CashDisclosureTests: XCTestCase {
+    private let entries = [
+        CashEntry(id: "a", day: .monday, title: "Trip", cents: 500, sourceId: "s", dayText: "2026-11-23"),
+        CashEntry(id: "b", day: .tuesday, title: "Cake", cents: 250, sourceId: "t", dayText: "2026-11-24"),
+    ]
+
+    func testAtFirstNoSinglePositionIsShown() {
+        XCTAssertTrue(CashDisclosure().visible(entries).isEmpty)
+    }
+
+    func testTheArrowOpensAllPositionsAndClosesThemAgain() {
+        var disclosure = CashDisclosure()
+        disclosure.toggle()
+        XCTAssertEqual(disclosure.visible(entries).map(\.id), ["a", "b"])
+        disclosure.toggle()
+        XCTAssertTrue(disclosure.visible(entries).isEmpty)
+    }
+}

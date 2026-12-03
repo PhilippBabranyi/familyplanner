@@ -1,10 +1,25 @@
 import SwiftUI
 
-/// The cash to have at hand this week: what is still missing on top, then what it is for, day by day. A tap on
-/// the circle marks an entry as "besorgt".
+/// Whether the single positions of the cash card are shown. Closed at first: only the sum is visible.
+struct CashDisclosure: Equatable {
+    private(set) var isExpanded = false
+
+    mutating func toggle() {
+        isExpanded.toggle()
+    }
+
+    /// The entries to list: none while closed.
+    func visible(_ entries: [CashEntry]) -> [CashEntry] {
+        isExpanded ? entries : []
+    }
+}
+
+/// The cash to have at hand this week. Shows the sum; a small arrow on the right opens the positions, day by day,
+/// with what is still missing on top. A tap on the circle marks an entry as "besorgt".
 struct WeekCashCard: View {
     let entries: [CashEntry]
     let onToggle: (CashEntry) -> Void
+    @State private var disclosure = CashDisclosure()
 
     private var total: Int { entries.reduce(0) { $0 + $1.cents } }
     private var missing: Int { entries.filter { !$0.isReady }.reduce(0) { $0 + $1.cents } }
@@ -20,12 +35,23 @@ struct WeekCashCard: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .accessibilityIdentifier("week-cash-total")
+                Button { withAnimation { disclosure.toggle() } } label: {
+                    Image(systemName: disclosure.isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(disclosure.isExpanded ? "Einzelpositionen ausblenden" : "Einzelpositionen anzeigen")
+                .accessibilityIdentifier("week-cash-toggle")
             }
-            Text(missing == 0 ? "Alles besorgt" : "Noch zu besorgen: \(formattedEuros(cents: missing))")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.muted)
-                .accessibilityIdentifier("week-cash-missing")
-            ForEach(entries) { entry in
+            if disclosure.isExpanded {
+                Text(missing == 0 ? "Alles besorgt" : "Noch zu besorgen: \(formattedEuros(cents: missing))")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier("week-cash-missing")
+            }
+            ForEach(disclosure.visible(entries)) { entry in
                 row(entry)
             }
         }
