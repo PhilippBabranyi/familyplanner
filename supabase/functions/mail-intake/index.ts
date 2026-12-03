@@ -48,6 +48,8 @@ export interface Store {
   /** Push tokens of the family's phones. */
   loadDeviceTokens(familyId: string): Promise<string[]>;
   deleteDeviceTokens(tokens: string[]): Promise<void>;
+  /** How many suggestions of the family are still open (new, with something to do or schedule). */
+  countOpenSuggestions(familyId: string): Promise<number>;
 }
 
 /** One suggestion of a mail. A mail with several things gives several entries, numbered by `position`. */
@@ -134,7 +136,8 @@ async function notifyFamily(familyId: string, done: AnalyzedItem[], deps: Depend
     if (worthIt.length === 0) return;
     const tokens = await deps.store.loadDeviceTokens(familyId);
     if (tokens.length === 0) return;
-    const { invalid } = await deps.push(tokens, buildPushMessage(worthIt));
+    const open = await deps.store.countOpenSuggestions(familyId);
+    const { invalid } = await deps.push(tokens, buildPushMessage(worthIt, Math.max(open, worthIt.length)));
     if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
   } catch (error) {
     console.error("notify failed", error instanceof Error ? error.message : "unknown error");
@@ -273,6 +276,12 @@ async function createStore(): Promise<Store> {
       const { data, error } = await client.from("device_tokens").select("token").eq("family_id", familyId);
       if (error) throw new Error(error.message);
       return (data ?? []).map((row) => row.token as string);
+    },
+    async countOpenSuggestions(familyId) {
+      const { count, error } = await client.from("inbox_items").select("id", { count: "exact", head: true })
+        .eq("family_id", familyId).eq("status", "new").neq("suggestion->>kind", "none");
+      if (error) throw new Error(error.message);
+      return count ?? 0;
     },
     async deleteDeviceTokens(tokens) {
       const { error } = await client.from("device_tokens").delete().in("token", tokens);

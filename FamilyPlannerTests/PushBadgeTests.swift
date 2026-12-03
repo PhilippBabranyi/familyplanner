@@ -11,18 +11,35 @@ private final class FakeBadge: BadgeSetting {
     }
 }
 
-/// "As soon as I have looked at it, the number on the icon is gone."
+/// "The number on the icon is the number of open suggestions."
+@MainActor
 final class PushBadgeTests: XCTestCase {
-    func testOpeningTheAppTakesTheNumberOffTheIcon() async {
+    func testTheIconShowsTheNumberOfOpenSuggestions() async {
         let badge = FakeBadge()
-        await PushBadge.clear(using: badge)
+        let model = InboxViewModel(source: DemoDataSource(), badge: badge)
+        await model.load()
+        XCTAssertEqual(badge.counts.last, DemoData.suggestions.count)
+        XCTAssertGreaterThan(DemoData.suggestions.count, 0)
+    }
+
+    func testDecidingASuggestionLowersTheNumber() async {
+        let badge = FakeBadge()
+        let model = InboxViewModel(source: DemoDataSource(), badge: badge)
+        await model.load()
+        await model.decide("s1", .dismissed)
+        XCTAssertEqual(badge.counts.last, DemoData.suggestions.count - 1)
+    }
+
+    func testNoOpenSuggestionsTakesTheNumberOffTheIcon() async {
+        let badge = FakeBadge()
+        await PushBadge.show(0, using: badge)
         XCTAssertEqual(badge.counts, [0])
     }
 
     func testMissingPermissionForNumbersDoesNotBreakAnything() async {
         let badge = FakeBadge()
         badge.fails = true
-        await PushBadge.clear(using: badge)
+        await PushBadge.show(3, using: badge)
         XCTAssertTrue(badge.counts.isEmpty)
     }
 }
