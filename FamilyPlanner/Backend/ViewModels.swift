@@ -348,18 +348,27 @@ final class InboxViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let source: FamilyDataSource
+    private let badge: BadgeSetting?
 
-    init(source: FamilyDataSource) {
+    /// `badge` is where the number of open suggestions is shown on the app icon (nil: nowhere, e.g. previews).
+    init(source: FamilyDataSource, badge: BadgeSetting? = nil) {
         self.source = source
+        self.badge = badge
     }
 
-    /// Number shown on the bell.
+    /// Number shown on the bell and on the app icon.
     var count: Int { suggestions.count }
+
+    private func showBadge() async {
+        guard let badge else { return }
+        await PushBadge.show(count, using: badge)
+    }
 
     func load() async {
         do {
             suggestions = try await source.loadSuggestions()
             errorMessage = nil
+            await showBadge()
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
@@ -374,6 +383,7 @@ final class InboxViewModel: ObservableObject {
         do {
             try await source.decideSuggestion(id: id, decision: decision)
             errorMessage = nil
+            await showBadge()
         } catch {
             suggestions = previous
             errorMessage = "Die Entscheidung konnte nicht gespeichert werden."

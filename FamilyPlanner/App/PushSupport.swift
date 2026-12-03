@@ -81,9 +81,9 @@ protocol BadgeSetting {
 extension UNUserNotificationCenter: BadgeSetting {}
 
 enum PushBadge {
-    /// Takes the number off the app icon. Called when the app is opened: whatever the number pointed to is
-    /// now in front of the person. Without permission for numbers this does nothing.
-    static func clear(using center: BadgeSetting = UNUserNotificationCenter.current()) async {
-        try? await center.setBadgeCount(0)
+    /// Puts the number of open suggestions on the app icon (0 takes it off). Without permission for numbers
+    /// this does nothing.
+    static func show(_ count: Int, using center: BadgeSetting = UNUserNotificationCenter.current()) async {
+        try? await center.setBadgeCount(count)
     }
 }
