@@ -13,6 +13,8 @@ final class TasksViewModel: ObservableObject {
 
     let source: FamilyDataSource
     private let now: () -> Date
+    /// Called after a task was saved or deleted, so that other screens (the week and its alarms) refresh at once.
+    var afterChange: (() async -> Void)?
 
     init(source: FamilyDataSource, now: @escaping () -> Date = Date.init) {
         self.source = source
@@ -60,6 +62,7 @@ final class TasksViewModel: ObservableObject {
             return false
         }
         await load()
+        await afterChange?()
         return true
     }
 

@@ -16,7 +16,8 @@ struct RootView: View {
     init(auth: AuthModel, dataSource: FamilyDataSource, now: Date = Date()) {
         self.auth = auth
         self.dataSource = dataSource
-        _tasks = StateObject(wrappedValue: TasksViewModel(source: dataSource))
+        let tasksModel = TasksViewModel(source: dataSource)
+        _tasks = StateObject(wrappedValue: tasksModel)
         _shopping = StateObject(wrappedValue: ShoppingViewModel(source: dataSource))
         let weekModel = WeekViewModel(source: dataSource, now: now)
         // The demo (previews and UI tests) never sets real alarms.
@@ -26,6 +27,8 @@ struct RootView: View {
                 await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
             }
         }
+        // A task saved or deleted in the task list shows up in the week and sets its alarm right away.
+        tasksModel.afterChange = { [weak weekModel] in await weekModel?.load() }
         _week = StateObject(wrappedValue: weekModel)
         _inbox = StateObject(wrappedValue: InboxViewModel(source: dataSource))
     }
