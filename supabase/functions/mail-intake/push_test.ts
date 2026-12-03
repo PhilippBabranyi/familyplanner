@@ -34,7 +34,7 @@ Deno.test("events and tasks get different playful titles", () => {
 });
 
 Deno.test("several suggestions are summarised with their number", () => {
-  const message = buildPushMessage([task, event, task], () => 0.99);
+  const message = buildPushMessage([task, event, task], 3, () => 0.99);
   assertEquals(message.body.startsWith("3 neue"), true);
 });
 

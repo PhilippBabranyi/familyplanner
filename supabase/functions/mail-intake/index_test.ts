@@ -43,7 +43,7 @@ function fakeStore(overrides: Partial<Store> = {}) {
     knownMessageIds: () => Promise.resolve(new Set<string>()),
     loadContext: () => Promise.resolve("Child Test goes to Example School."),
     loadDeviceTokens: () => Promise.resolve(["token-1", "token-2"]),
-    countOpenSuggestions: () => Promise.resolve(5),
+    countOpenSuggestions: () => Promise.resolve(1),
     deleteDeviceTokens: (tokens) => {
       calls.deleted.push(...tokens);
       return Promise.resolve();
@@ -307,9 +307,9 @@ Deno.test("a failing push does not fail the intake", async () => {
 });
 
 Deno.test("the number on the app icon is all open suggestions of the family, not only the new ones", async () => {
-  const { store } = fakeStore({ countOpenSuggestions: () => Promise.resolve(5) });
+  const { store } = fakeStore({ countOpenSuggestions: () => Promise.resolve(7) });
   const { push, sent } = fakePush();
   await handleRequest(request({ action: "items", items: [validItem] }), deps(store, undefined, push));
   assertEquals(sent.length, 1);
-  assertEquals(sent[0].message.badge, 5);
+  assertEquals(sent[0].message.badge, 7);
 });

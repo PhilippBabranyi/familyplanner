@@ -37,17 +37,24 @@ function pick<T>(list: T[], random: () => number): T {
   return list[Math.floor(random() * list.length) % list.length];
 }
 
-/** A playful message for the new suggestions. Only suggestions with something to do are passed in. */
-export function buildPushMessage(suggestions: Suggestion[], random: () => number = Math.random): PushMessage {
+/**
+ * A playful message for the new suggestions. Only suggestions with something to do are passed in.
+ * `open` is how many suggestions of the family are waiting in total: that is the number on the app icon.
+ */
+export function buildPushMessage(
+  suggestions: Suggestion[],
+  open: number,
+  random: () => number = Math.random,
+): PushMessage {
   if (suggestions.length === 1) {
     const [one] = suggestions;
     const title = pick(one.kind === "event" ? PLAYFUL_EVENT_TITLES : PLAYFUL_TASK_TITLES, random);
-    return { title, body: `${one.title}. Antippen, ansehen, übernehmen oder wegwischen.`, badge: 1 };
+    return { title, body: `${one.title}. Antippen, ansehen, übernehmen oder wegwischen.`, badge: open };
   }
   return {
     title: pick(PLAYFUL_MANY_TITLES, random),
     body: `${suggestions.length} neue Vorschläge warten auf euch. Kurz in die Glocke schauen!`,
-    badge: 1,
+    badge: open,
   };
 }
 
