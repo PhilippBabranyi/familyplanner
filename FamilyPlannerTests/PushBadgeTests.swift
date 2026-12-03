@@ -12,6 +12,7 @@ private final class FakeBadge: BadgeSetting {
 }
 
 /// "The number on the icon is the number of open suggestions."
+@MainActor
 final class PushBadgeTests: XCTestCase {
     func testTheIconShowsTheNumberOfOpenSuggestions() async {
         let badge = FakeBadge()
