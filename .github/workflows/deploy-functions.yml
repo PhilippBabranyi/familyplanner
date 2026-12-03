@@ -1,0 +1,53 @@
+name: Deploy Edge Functions
+
+# Manual only: the owner starts this from the Actions tab ("Run workflow") after merging.
+# It publishes the functions in supabase/functions to the Supabase project. It does not touch the database.
+# Needs two repository secrets: SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF (see docs/deploy-functions.md).
+on:
+  workflow_dispatch:
+    inputs:
+      function:
+        description: "Function to deploy (mail-intake, daily-digest) or 'all'"
+        required: true
+        default: all
+        type: choice
+        options: [all, mail-intake, daily-digest]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only from main, so that unreviewed branches never reach the live project.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Check the secrets exist
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Secret SUPABASE_ACCESS_TOKEN is missing"; exit 1; }
+          test -n "$PROJECT_REF" || { echo "Secret SUPABASE_PROJECT_REF is missing"; exit 1; }
+
+      # verify_jwt for each function comes from supabase/config.toml (off for mail-intake and daily-digest).
+      - name: Deploy
+        env:
+          CHOICE: ${{ inputs.function }}
+        run: |
+          if [ "$CHOICE" = "all" ]; then
+            supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+          else
+            supabase functions deploy "$CHOICE" --project-ref "$PROJECT_REF" --use-api
+          fi
