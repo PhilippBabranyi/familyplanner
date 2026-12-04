@@ -8,6 +8,8 @@ struct DiagnosisView: View {
     let back: () -> Void
     @State private var lines: [DiagnosisLine] = []
 
+    private var summary: String { DiagnosisReport.summary(of: lines) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Button(action: back) {
@@ -19,6 +21,12 @@ struct DiagnosisView: View {
             Text("Diagnose")
                 .font(Theme.display(36))
                 .foregroundStyle(Theme.text)
+            if !lines.isEmpty {
+                Text(summary)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(summary == "Alles in Ordnung" ? Theme.accent : Theme.pickupOpen)
+                    .accessibilityIdentifier("diagnosis-summary")
+            }
             ForEach(lines) { line in
                 row(line)
             }
@@ -55,6 +63,7 @@ struct DiagnosisView: View {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         let allowed = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
         let status = try? await source.loadDigestStatus()
+        let lastMail = (try? await source.loadLastMailAt()) ?? nil
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
@@ -65,6 +74,7 @@ struct DiagnosisView: View {
             pushRegisteredAt: PushState.registeredAt,
             digest: status,
             alarm: SystemAlarmCenter.make() == nil ? nil : AlarmScheduler.status(),
+            lastMailAt: lastMail,
             now: Date()
         ).lines
     }

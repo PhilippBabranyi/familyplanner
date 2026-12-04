@@ -31,6 +31,13 @@ struct DigestStatusRow: Decodable {
     }
 }
 
+/// The time column of the newest `inbox_items` row.
+struct LastMailRow: Decodable {
+    let receivedAt: String
+
+    enum CodingKeys: String, CodingKey { case receivedAt = "received_at" }
+}
+
 extension SupabaseDataSource {
     func loadDigestStatus() async throws -> DigestStatus? {
         let rows: [DigestStatusRow] = try await client.from("digest_status")
@@ -38,5 +45,14 @@ extension SupabaseDataSource {
             .limit(1)
             .execute().value
         return rows.first?.makeStatus()
+    }
+
+    func loadLastMailAt() async throws -> Date? {
+        let rows: [LastMailRow] = try await client.from("inbox_items")
+            .select("received_at")
+            .order("received_at", ascending: false)
+            .limit(1)
+            .execute().value
+        return rows.first.flatMap { DigestStatusRow.parse($0.receivedAt) }
     }
 }
