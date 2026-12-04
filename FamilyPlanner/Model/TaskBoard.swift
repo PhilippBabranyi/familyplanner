@@ -56,6 +56,14 @@ struct TaskItem: Identifiable {
     var doneAt: Date?
     /// True once the task was archived by hand.
     var archived = false
+
+    /// The task as a new entry, to put it back after it was deleted by mistake.
+    var restoreDraft: TaskDraft {
+        TaskDraft(
+            id: nil, title: title, assigneeId: assigneeId, dueOn: dueOn, cashCents: cashCents, dueTime: dueTime,
+            alarmMinutes: alarmMinutes, source: source
+        )
+    }
 }
 
 /// Narrows the task list to one person, or to tasks nobody is responsible for.

@@ -40,6 +40,15 @@ struct StoredCalendarItem: Identifiable {
     var source: MailSource?
 
     var isSeries: Bool { !weekdays.isEmpty }
+
+    /// The item as a new entry, to put it back after it was deleted by mistake.
+    var restoreDraft: CalendarItemDraft {
+        CalendarItemDraft(
+            id: nil, title: title, note: note ?? "", startsOn: startsOn, time: time, weekdays: weekdays,
+            repeatUntil: repeatUntil, skipHolidays: skipHolidays, assigneeId: assigneeId, cashCents: cashCents,
+            alarmMinutes: alarmMinutes, source: source
+        )
+    }
 }
 
 struct Holiday: Identifiable, Equatable {

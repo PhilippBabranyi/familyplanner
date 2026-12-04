@@ -8,6 +8,14 @@ extension WeekViewModel {
     /// The data of the first child (or without pickup data if no child is set up).
     var data: CalendarData { calendars.first ?? CalendarData() }
 
+    /// True if any child has a pickup (or a changed pickup) on the day shown.
+    func hasPickup(on day: Weekday) -> Bool {
+        children.contains { child in
+            let plan = shownWeekPlan(for: child.id)
+            return plan.pickupTime(on: day) != nil || plan.overrideByDay[day] != nil
+        }
+    }
+
     /// The children that have a pickup.
     var children: [PickupChild] { calendars.compactMap(\.child) }
 

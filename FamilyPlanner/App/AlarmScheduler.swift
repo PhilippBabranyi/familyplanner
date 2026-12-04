@@ -20,6 +20,9 @@ struct AlarmStatus: Equatable {
     /// Alarms that are set and still to come.
     var count: Int
     var next: Date?
+
+    /// True if the person has to switch alarms on in the iOS settings: the phone refused the permission.
+    var needsSettingsHint: Bool { permission == .denied }
 }
 
 /// Keeps the alarms of this phone in line with the planned list: sets new ones, removes those that are gone or

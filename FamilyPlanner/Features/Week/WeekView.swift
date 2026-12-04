@@ -76,6 +76,15 @@ struct WeekView: View {
                         .background(Theme.sage, in: Capsule())
                 }
 
+                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
+                    Text(EmptyTexts.emptyDay)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                        .accessibilityIdentifier("week-empty-day")
+                }
+
                 ForEach(plan.items(on: day)) { item in
                     WeekItemRow(item: item)
                         .contentShape(Rectangle())
@@ -124,6 +133,11 @@ struct WeekView: View {
             title: deleting?.isSeries == true ? "Ganze Serie löschen?" : "Termin löschen?",
             name: { $0.title },
             onDelete: { stored in Task { _ = await model.deleteItem(id: stored.id) } }
+        )
+        .undoBar(
+            model.undoOffer,
+            onUndo: { Task { _ = await model.undoDelete() } },
+            onDismiss: { model.dismissUndo() }
         )
         .sheet(item: $editor) { target in
             ItemFormSheet(model: model, target: target)
