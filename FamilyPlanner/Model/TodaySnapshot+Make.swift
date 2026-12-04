@@ -1,0 +1,66 @@
+import Foundation
+
+extension TodaySnapshot {
+    /// Builds what the watch shows for the day of `now` from the loaded calendar data.
+    static func make(
+        calendars: [CalendarData],
+        members: [Member],
+        now: Date,
+        calendar: Calendar = WeekBuilder.calendar()
+    ) -> TodaySnapshot {
+        let weekStart = WeekBuilder.weekStart(containing: now, calendar: calendar)
+        let day = WeekBuilder.weekday(of: now, calendar: calendar)
+        let plans = (calendars.isEmpty ? [CalendarData()] : calendars).map {
+            (data: $0, plan: WeekBuilder.plan(data: $0, weekStart: weekStart, calendar: calendar))
+        }
+        // Items and tasks are the same for every child, so the first plan is enough for them.
+        let first = plans[0].plan
+        let items = first.items(on: day)
+        let timed = items.filter(\.hasTime)
+        let untimed = items.filter { !$0.hasTime }
+        let cash = first.cashNeededCents(on: day)
+        return TodaySnapshot(
+            dayTitle: dayTitle(now, calendar: calendar),
+            madeAt: now,
+            holiday: first.holidays[day],
+            pickup: plans.compactMap { pickupLine($0.data, $0.plan, day, members) }.joined(separator: "\n").nilIfEmpty,
+            entries: (timed + untimed).map(entry),
+            cash: cash > 0 ? "Bargeld heute: \(formattedEuros(cents: cash))" : nil
+        )
+    }
+
+    private static func entry(_ item: WeekItem) -> Entry {
+        Entry(
+            id: item.id,
+            time: item.hasTime ? item.time.description : nil,
+            title: item.title,
+            who: item.assignee,
+            isTask: item.taskId != nil,
+            isDone: item.isDone
+        )
+    }
+
+    private static func pickupLine(
+        _ data: CalendarData,
+        _ plan: WeekPlan,
+        _ day: Weekday,
+        _ members: [Member]
+    ) -> String? {
+        guard let time = plan.pickupTime(on: day) else { return nil }
+        let who = plan.driverByDay[day].map { id in members.first { $0.id == id }?.name ?? "jemand" }
+        return "\(data.pickupLabel) \(time) · \(who ?? "noch niemand eingetragen")"
+    }
+
+    private static func dayTitle(_ date: Date, calendar: Calendar) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "EEEE, d. MMMM"
+        return formatter.string(from: date)
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
+}
