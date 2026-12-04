@@ -7,6 +7,7 @@ struct TasksView: View {
     @State private var person: TaskFilter = .everyone
     @State private var editor: TaskEditorTarget?
     @State private var deleting: TaskItem?
+    @State private var swipeClaim = SwipeClaim()
     @State private var showsArchive = false
 
     /// From this many tasks in the list on, the cards shrink to slim rows so that more fit on the screen.
@@ -35,6 +36,7 @@ struct TasksView: View {
                     taskEntry(task, compact: shown.count >= Self.compactFrom)
                         .contentShape(Rectangle())
                         .onTapGesture { editor = TaskEditorTarget(task: task) }
+                        .swipeToDelete(claim: swipeClaim, onDelete: { deleting = task })
                         .contextMenu {
                             Button("Bearbeiten") { editor = TaskEditorTarget(task: task) }
                             Button("Löschen", role: .destructive) { deleting = task }

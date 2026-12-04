@@ -9,6 +9,7 @@ struct WeekView: View {
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
     @State private var deleting: StoredCalendarItem?
+    @State private var swipeClaim = SwipeClaim()
 
     /// In the current week the selected day defaults to today, in any other week to Monday.
     private var day: Weekday { selectedDay ?? (model.isShowingCurrentWeek ? model.todayWeekday : .monday) }
@@ -79,6 +80,11 @@ struct WeekView: View {
                     WeekItemRow(item: item)
                         .contentShape(Rectangle())
                         .onTapGesture { edit(item) }
+                        .swipeToDelete(
+                            claim: swipeClaim,
+                            onDelete: { askToDelete(item) },
+                            isEnabled: item.taskId == nil
+                        )
                         .contextMenu {
                             Button("Bearbeiten") { edit(item) }
                             if item.taskId == nil {
@@ -95,6 +101,8 @@ struct WeekView: View {
         .scrollIndicators(.hidden)
         .simultaneousGesture(
             DragGesture(minimumDistance: 40).onEnded { drag in
+                // A swipe on an entry belongs to the entry (Löschen button), it does not change the day.
+                if swipeClaim.consume() { return }
                 // Only a clearly horizontal swipe changes the day; vertical scrolling is left alone.
                 guard abs(drag.translation.width) > 2 * abs(drag.translation.height) else { return }
                 selectedDay = model.moveDay(from: day, by: drag.translation.width < 0 ? 1 : -1)
