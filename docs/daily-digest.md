@@ -5,7 +5,8 @@ Every morning and evening the family gets one push with the day.
 | When | What |
 |---|---|
 | 7:00 Monday to Friday, 8:30 Saturday and Sunday | what is on **today** |
-| 19:00 every day | what is on **tomorrow** |
+| 19:00 Monday to Saturday | what is on **tomorrow** |
+| 19:00 Sunday | a look at the **whole coming week**, one line per day (pickup and who, appointments, tasks, cash), open pickups first |
 
 Content: holiday, pickup time, calendar items, tasks due, overdue tasks (morning only) and the cash to take along.
 Times are Berlin time. They are fixed in `supabase/functions/daily-digest/digest.ts`.
