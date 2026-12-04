@@ -21,11 +21,15 @@ struct RootView: View {
         _tasks = StateObject(wrappedValue: tasksModel)
         _shopping = StateObject(wrappedValue: ShoppingViewModel(source: dataSource))
         let weekModel = WeekViewModel(source: dataSource, now: now)
-        // The demo (previews and UI tests) never sets real alarms.
-        if !(dataSource is DemoDataSource), let center = SystemAlarmCenter.make() {
-            let scheduler = AlarmScheduler(center: center)
-            weekModel.afterLoad = { calendars, memberId, date in
-                await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
+        // The demo (previews and UI tests) never sets real alarms and never talks to a watch.
+        if !(dataSource is DemoDataSource) {
+            let scheduler = SystemAlarmCenter.make().map { AlarmScheduler(center: $0) }
+            weekModel.afterLoad = { [weak weekModel] calendars, memberId, date in
+                if let scheduler {
+                    await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
+                }
+                let members = await weekModel?.accounts ?? []
+                WatchSync.push(calendars: calendars, members: members, now: date, using: WatchConnection.shared)
             }
         }
         // A task saved or deleted in the task list shows up in the week and sets its alarm right away.

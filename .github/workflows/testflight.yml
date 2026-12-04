@@ -69,6 +69,12 @@ jobs:
               codesign --force --sign - "$framework"
             done
           fi
+          # The watch app inside the iOS app needs the same treatment (it has no entitlements of its own).
+          for watch in "$APP"/Watch/*.app; do
+            [ -d "$watch" ] || continue
+            echo "Signing $watch"
+            codesign --force --sign - "$watch"
+          done
           codesign --force --sign - --entitlements FamilyPlanner/FamilyPlanner.entitlements "$APP"
           codesign -d --entitlements :- "$APP"
 
