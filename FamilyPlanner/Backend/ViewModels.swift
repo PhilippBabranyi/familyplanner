@@ -192,6 +192,10 @@ final class WeekViewModel: ObservableObject {
     let today: Date
     let source: FamilyDataSource
     let calendar = WeekBuilder.calendar()
+    private var running: Task<Void, Never>?
+    /// How many changes were made so far, and how many when the running load started.
+    private var changes = 0
+    private var runningAfterChange = 0
 
     init(source: FamilyDataSource, now: Date = Date()) {
         self.source = source
@@ -264,19 +268,38 @@ final class WeekViewModel: ObservableObject {
         data.items.first { $0.id == id }
     }
 
+    /// Loads the week. If a load is already running (the app asks from two places when it opens), this one joins
+    /// it instead of asking the server again. After a change, a new load always starts: it must not show old data.
     func load() async {
-        // The name is fetched first and on its own, so that the greeting does not depend on the calendar.
-        if let name = try? await source.currentMemberName() { memberName = name }
-        if let members = try? await source.loadMembers() {
+        if let running, runningAfterChange == changes {
+            await running.value
+            return
+        }
+        let task = Task { await self.performLoad() }
+        running = task
+        runningAfterChange = changes
+        await task.value
+        if running == task { running = nil }
+    }
+
+    private func performLoad() async {
+        // Everything is asked for at the same time. The name is applied first and on its own, so that the greeting
+        // does not depend on the calendar.
+        async let nameRequest = try? await source.currentMemberName()
+        async let membersRequest = try? await source.loadMembers()
+        async let memberIdRequest = try? await source.currentMemberId()
+        async let calendarRequest = source.loadCalendar()
+        if let name = await nameRequest { memberName = name }
+        if let members = await membersRequest {
             accounts = members.filter { $0.personId == nil }
             AssigneePalette.setRoster(members)
         }
         do {
-            let loaded = try await source.loadCalendar()
+            let loaded = try await calendarRequest
             calendars = loaded.isEmpty ? [CalendarData()] : loaded
             lastLoadedAt = Date()
             errorMessage = nil
-            await afterLoad?(calendars, try? await source.currentMemberId(), Date())
+            await afterLoad?(calendars, await memberIdRequest ?? nil, Date())
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
@@ -346,6 +369,7 @@ final class WeekViewModel: ObservableObject {
             return false
         }
         errorDetail = nil
+        changes += 1
         await load()
         return true
     }

@@ -16,24 +16,26 @@ extension SupabaseDataSource {
     /// if one cannot be read, the week still loads and that part is simply empty.
     func loadPickup(of child: PickupChild, into data: inout CalendarData) async {
         let id = child.id
-        let timeRows: [PickupRow] = (try? await client.from("pickup_times")
+        async let timeRowsRequest: [PickupRow] = (try? await client.from("pickup_times")
             .select("weekday,pickup_time").eq("person_id", value: id)
             .execute().value) ?? []
-        let driverRows: [PickupDriverRow] = (try? await client.from("pickup_drivers")
+        async let driverRowsRequest: [PickupDriverRow] = (try? await client.from("pickup_drivers")
             .select("day,driver").eq("person_id", value: id)
             .execute().value) ?? []
-        let overrideRows: [PickupOverrideRow] = (try? await client.from("pickup_overrides")
+        async let overrideRowsRequest: [PickupOverrideRow] = (try? await client.from("pickup_overrides")
             .select("day,pickup_time").eq("person_id", value: id)
             .execute().value) ?? []
-        let reminderRows: [PickupReminderRow] = (try? await client.from("pickup_times")
+        async let reminderRowsRequest: [PickupReminderRow] = (try? await client.from("pickup_times")
             .select("remind_minutes,alarm_minutes").eq("person_id", value: id)
             .execute().value) ?? []
-        let noteRows: [PickupNoteRow] = (try? await client.from("pickup_notes")
+        async let noteRowsRequest: [PickupNoteRow] = (try? await client.from("pickup_notes")
             .select("weekday,valid_from,note").eq("person_id", value: id)
             .execute().value) ?? []
-        let noteDayRows: [PickupNoteOverrideRow] = (try? await client.from("pickup_note_overrides")
+        async let noteDayRowsRequest: [PickupNoteOverrideRow] = (try? await client.from("pickup_note_overrides")
             .select("day,note").eq("person_id", value: id)
             .execute().value) ?? []
+        let (timeRows, driverRows, overrideRows) = await (timeRowsRequest, driverRowsRequest, overrideRowsRequest)
+        let (reminderRows, noteRows, noteDayRows) = await (reminderRowsRequest, noteRowsRequest, noteDayRowsRequest)
         let lastWins: (String, String) -> String = { _, last in last }
         data.child = child
         for row in timeRows {
