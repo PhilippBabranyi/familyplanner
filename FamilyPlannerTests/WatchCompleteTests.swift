@@ -103,3 +103,34 @@ final class WatchCompleteTests: XCTestCase {
         XCTAssertEqual(told, 0)
     }
 }
+
+/// "If the phone could not save the tap right away, it tries again later instead of losing it."
+final class WatchCommandQueueTests: XCTestCase {
+    private func queue() -> WatchCommandQueue {
+        let suite = "watch-queue-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        return WatchCommandQueue(defaults: defaults)
+    }
+
+    func testCommandsThatFailStayInTheQueueForLater() async {
+        let queue = queue()
+        queue.add(.completeTask(id: "a"))
+        queue.add(.completeTask(id: "b"))
+        await queue.drain { $0 == .completeTask(id: "a") }
+        XCTAssertEqual(queue.pending, [.completeTask(id: "b")])
+    }
+
+    func testTheSameTapTwiceIsOnlyKeptOnce() {
+        let queue = queue()
+        queue.add(.completeTask(id: "a"))
+        queue.add(.completeTask(id: "a"))
+        XCTAssertEqual(queue.pending.count, 1)
+    }
+
+    func testDrainingAnEmptyQueueDoesNothing() async {
+        var calls = 0
+        await queue().drain { _ in calls += 1; return true }
+        XCTAssertEqual(calls, 0)
+    }
+}
