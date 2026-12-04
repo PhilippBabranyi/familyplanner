@@ -64,6 +64,7 @@ struct DiagnosisView: View {
             pushAllowed: allowed,
             pushRegisteredAt: PushState.registeredAt,
             digest: status,
+            alarm: SystemAlarmCenter.make() == nil ? nil : AlarmScheduler.status(),
             now: Date()
         ).lines
     }
