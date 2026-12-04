@@ -10,7 +10,12 @@ final class TodaySnapshotTests: XCTestCase {
     }
     private let members = [Member(id: "m-alex", name: "Alex"), Member(id: "m-sam", name: "Sam")]
 
-    private func item(_ id: String, _ title: String, _ start: String, on day: String = "2026-12-03") -> StoredCalendarItem {
+    private func item(
+        _ id: String,
+        _ title: String,
+        _ start: String,
+        on day: String = "2026-12-03"
+    ) -> StoredCalendarItem {
         StoredCalendarItem(id: id, title: title, startsOn: day, time: TimeOfDay(databaseValue: start) ?? .at(0, 0))
     }
 

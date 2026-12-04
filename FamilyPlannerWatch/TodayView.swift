@@ -37,7 +37,8 @@ struct TodayView: View {
                 Text("Heute ist nichts geplant.").foregroundStyle(.secondary)
             }
             if snapshot.isStale(at: Date()) {
-                Text("Stand von \(snapshot.madeAt.formatted(date: .omitted, time: .shortened)). Öffne die App auf dem iPhone.")
+                let time = snapshot.madeAt.formatted(date: .omitted, time: .shortened)
+                Text("Stand von \(time). Öffne die App auf dem iPhone.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
