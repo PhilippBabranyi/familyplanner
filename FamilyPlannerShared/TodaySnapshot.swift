@@ -41,10 +41,13 @@ enum PersonColors {
 /// A request from the watch to the phone. The watch has no login, so the phone does the saving.
 enum WatchCommand: Equatable {
     case completeTask(id: String)
+    /// Something dictated on the watch: the phone lets the AI read it and puts the suggestion into the bell.
+    case suggestFromText(String)
 
     var userInfo: [String: Any] {
         switch self {
         case let .completeTask(id): return ["command": "completeTask", "id": id]
+        case let .suggestFromText(text): return ["command": "suggestText", "text": text]
         }
     }
 
@@ -55,6 +58,10 @@ enum WatchCommand: Equatable {
         case "completeTask":
             guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
             self = .completeTask(id: id)
+        case "suggestText":
+            let text = (userInfo["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !text.isEmpty else { return nil }
+            self = .suggestFromText(text)
         default:
             return nil
         }
