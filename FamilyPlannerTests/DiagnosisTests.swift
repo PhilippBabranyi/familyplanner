@@ -67,3 +67,43 @@ final class DiagnosisTests: XCTestCase {
         XCTAssertNil(DigestStatusRow.parse("yesterday"))
     }
 }
+
+/// "On the status page I see at once whether everything works, and when the last mail came in."
+final class DiagnosisSummaryTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func report(mail: Date?, sync: Date? = nil, allowed: Bool? = true) -> DiagnosisReport {
+        DiagnosisReport(
+            appVersion: "1.0 (7)", lastSync: sync, pushAllowed: allowed,
+            pushRegisteredAt: now.addingTimeInterval(-86_400),
+            digest: DigestStatus(lastRunAt: now.addingTimeInterval(-120), lastSentAt: nil, lastErrorAt: nil,
+                                 lastError: nil),
+            alarm: nil, lastMailAt: mail, now: now
+        )
+    }
+
+    func testTheLastMailIsShownWithItsAge() {
+        let line = report(mail: now.addingTimeInterval(-7_200)).lines.first { $0.title == "Letzte Mail eingegangen" }
+        XCTAssertEqual(line?.level, .good)
+        XCTAssertNotEqual(line?.value, "")
+    }
+
+    func testNoMailInThirtyDaysIsNotAnError() {
+        let line = report(mail: nil).lines.first { $0.title == "Letzte Mail eingegangen" }
+        XCTAssertEqual(line?.value, "In den letzten 30 Tagen keine")
+        XCTAssertEqual(line?.level, .neutral)
+    }
+
+    func testEverythingFineSaysSo() {
+        let fine = report(mail: now, sync: now.addingTimeInterval(-30))
+        // The alarm line warns without iOS 26.1, so only the lines that are not about alarms count here.
+        XCTAssertEqual(DiagnosisReport.summary(of: fine.lines.filter { $0.title != "Wecker" }), "Alles in Ordnung")
+    }
+
+    func testWarningsAreCounted() {
+        let one = [DiagnosisLine(title: "A", value: "x", level: .warning), DiagnosisLine(title: "B", value: "y", level: .good)]
+        XCTAssertEqual(DiagnosisReport.summary(of: one), "1 Punkt prüfen")
+        let two = one + [DiagnosisLine(title: "C", value: "z", level: .warning)]
+        XCTAssertEqual(DiagnosisReport.summary(of: two), "2 Punkte prüfen")
+    }
+}
