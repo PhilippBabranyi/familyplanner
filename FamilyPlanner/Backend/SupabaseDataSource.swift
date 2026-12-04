@@ -5,6 +5,8 @@ enum DataSourceError: Error {
     case noFamily
     /// No person of the household is marked as having a pickup.
     case noChild
+    /// The data source cannot do this (test fakes).
+    case unsupported
 }
 
 /// Reads and writes the family's data. Row-level security in the database decides what is allowed.

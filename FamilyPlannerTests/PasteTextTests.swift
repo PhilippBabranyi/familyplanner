@@ -28,7 +28,10 @@ final class PasteTextTests: XCTestCase {
         await inbox.suggest(fromText: "   \n ")
         let sent = await source.submittedTexts
         XCTAssertEqual(sent, [])
-        XCTAssertEqual(inbox.pasteMessage, "Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp.")
+        XCTAssertEqual(
+            inbox.pasteMessage,
+            "Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp."
+        )
     }
 
     func testATextWithNothingToDoSaysSo() async {
@@ -54,7 +57,10 @@ final class PasteTextTests: XCTestCase {
         await inbox.suggest(fromText: String(repeating: "a", count: InboxViewModel.maxTextCharacters + 1))
         let sent = await source.submittedTexts
         XCTAssertEqual(sent, [])
-        XCTAssertEqual(inbox.pasteMessage, "Der Text ist zu lang (mehr als 4000 Zeichen). Kopiere nur die eine Nachricht.")
+        XCTAssertEqual(
+            inbox.pasteMessage,
+            "Der Text ist zu lang (mehr als 4000 Zeichen). Kopiere nur die eine Nachricht."
+        )
     }
 
     func testTheMessageGoesAwayOnTheNextTry() async {

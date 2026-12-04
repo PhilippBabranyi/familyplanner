@@ -19,6 +19,7 @@ struct SuggestionsSheet: View {
                     if let message = inbox.errorMessage {
                         ErrorBanner(message: message)
                     }
+                    PasteTextButton(inbox: inbox)
                     ForEach(week.openPickups()) { pickup in
                         OpenPickupCard(pickup: pickup, accounts: week.accounts, label: pickup.label) { member in
                             Task {
