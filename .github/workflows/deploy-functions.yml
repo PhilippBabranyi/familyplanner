@@ -46,8 +46,9 @@ jobs:
         env:
           CHOICE: ${{ inputs.function }}
         run: |
+          # --yes: the CLI asks for confirmation, and a CI run cannot answer.
           if [ "$CHOICE" = "all" ]; then
-            supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+            supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes
           else
-            supabase functions deploy "$CHOICE" --project-ref "$PROJECT_REF" --use-api
+            supabase functions deploy "$CHOICE" --project-ref "$PROJECT_REF" --use-api --yes
           fi

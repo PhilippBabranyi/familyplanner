@@ -56,6 +56,8 @@ protocol FamilyDataSource {
     func registerDevice(token: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
     func loadDigestStatus() async throws -> DigestStatus?
+    /// When the newest mail suggestion came in, nil if there is none.
+    func loadLastMailAt() async throws -> Date?
     /// Marks the cash of an entry on a day as at hand (or takes the mark away).
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws
 
@@ -70,6 +72,7 @@ extension FamilyDataSource {
     func setPickupNotes(_ notes: [PickupNote], child: String?) async throws {}
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
+    func loadLastMailAt() async throws -> Date? { nil }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
     func setPickupAlarm(minutes: Int?, child: String?) async throws {}
     func currentMemberId() async throws -> String? { nil }
