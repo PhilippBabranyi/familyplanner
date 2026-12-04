@@ -42,7 +42,8 @@ final class WatchCommandQueue {
     func drain(_ handle: (WatchCommand) async -> Bool) async {
         var left: [WatchCommand] = []
         for command in pending {
-            if await !handle(command) { left.append(command) }
+            let done = await handle(command)
+            if !done { left.append(command) }
         }
         save(left)
     }
