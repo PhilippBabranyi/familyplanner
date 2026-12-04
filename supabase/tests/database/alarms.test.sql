@@ -1,6 +1,6 @@
 -- Tests for the alarm lead times (pgTAP). All people and data are invented.
 begin;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -40,10 +40,15 @@ select lives_ok(
   $$update public.calendar_items set alarm_minutes = null where title = 'Dentist'$$,
   'the alarm can be switched off again'
 );
-select throws_ok(
+select lives_ok(
   $$update public.tasks set alarm_minutes = 0 where title = 'Call school'$$,
-  '23514', null, 'the lead time is at least one minute'
+  'the alarm may ring at the time itself (zero minutes before)'
 );
+select throws_ok(
+  $$update public.tasks set alarm_minutes = -1 where title = 'Call school'$$,
+  '23514', null, 'the lead time is never negative'
+);
+update public.tasks set alarm_minutes = 30 where title = 'Call school';
 select throws_ok(
   $$update public.tasks set alarm_minutes = 1441 where title = 'Call school'$$,
   '23514', null, 'the lead time is at most one day'
