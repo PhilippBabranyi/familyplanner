@@ -1,6 +1,6 @@
 // Run with: MAIL_INTAKE_TEST=1 deno test --allow-env supabase/functions/mail-intake
 import { assertEquals } from "jsr:@std/assert@1";
-import { type Analyzer, fallbackSuggestion, type Suggestion } from "./analyze.ts";
+import { type Analyzer, fallbackSuggestion, type Suggestion } from "../_shared/analyze.ts";
 import type { PushMessage, PushSender } from "./push.ts";
 import {
   type AnalyzedItem,

@@ -1,4 +1,4 @@
-// Run with: MAIL_INTAKE_TEST=1 deno test --allow-env supabase/functions/mail-intake
+// Run with: MAIL_INTAKE_TEST=1 deno test --allow-env supabase/functions/_shared
 import { assertEquals, assertRejects, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   AnalysisUnavailable,

@@ -6,7 +6,7 @@
 //   APNS_TEAM_ID  team id of the Apple developer account
 // The topic is the bundle id of the app. TestFlight builds use the production server.
 
-import type { Suggestion } from "./analyze.ts";
+import type { Suggestion } from "../_shared/analyze.ts";
 
 export interface PushMessage {
   title: string;
