@@ -14,7 +14,7 @@ enum WatchSync {
         now: Date,
         using sender: WatchContextSending
     ) {
-        let snapshot = TodaySnapshot.make(calendars: calendars, members: members, now: now)
+        let snapshot = TodaySnapshot.makeWithWeek(calendars: calendars, members: members, now: now)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         sender.send(data)
     }

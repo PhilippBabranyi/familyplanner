@@ -30,6 +30,22 @@ extension TodaySnapshot {
         )
     }
 
+    /// Today plus the six following days, so that the watch can show the week.
+    static func makeWithWeek(
+        calendars: [CalendarData],
+        members: [Member],
+        now: Date,
+        calendar: Calendar = WeekBuilder.calendar()
+    ) -> TodaySnapshot {
+        var today = make(calendars: calendars, members: members, now: now, calendar: calendar)
+        today.days = (1...6).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: now).map {
+                make(calendars: calendars, members: members, now: $0, calendar: calendar)
+            }
+        }
+        return today
+    }
+
     private static func entry(_ item: WeekItem) -> Entry {
         Entry(
             id: item.id,
