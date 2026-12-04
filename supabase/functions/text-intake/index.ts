@@ -1,0 +1,176 @@
+// Edge Function `text-intake`.
+//
+// A signed-in family member pastes a text (for example a WhatsApp message from a parents' group) into the app.
+// The function asks the AI model (the same analysis as for mails, ../_shared/analyze.ts) what there is to do and
+// saves the suggestion in `inbox_items`, where it shows up in the bell like a mail suggestion.
+//
+// Deploy with "Verify JWT" ON (the default): the caller is the app with the user's login. The function also checks
+// that the login belongs to a family member (role admin or family) and takes the family from there, never from
+// the request. The text is only passed to the model; it is not stored. The key for the model is the Supabase
+// secret ANTHROPIC_API_KEY. Nothing secret is stored in this file.
+
+import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
+
+/** The signed-in person: who they are and which family they belong to. */
+export interface Person {
+  userId: string;
+  familyId: string;
+}
+
+/** A row for `inbox_items` (no mailbox, no mail link). */
+export interface NewRow {
+  familyId: string;
+  messageId: string;
+  position: number;
+  subject: string;
+  suggestion: Suggestion;
+}
+
+/** Everything the handler needs from the database. Replaced by a fake in the tests. */
+export interface Store {
+  /** The family member behind the login token, or null if the token is not valid or the person has no access. */
+  authenticate(token: string): Promise<Person | null>;
+  /** How many suggestions from pasted text the family got since the given moment. */
+  countRecent(familyId: string, since: Date): Promise<number>;
+  loadContext(familyId: string): Promise<string>;
+  saveItems(rows: NewRow[]): Promise<number>;
+}
+
+export interface Dependencies {
+  store: Store;
+  analyze: Analyzer;
+  /** Today in Europe/Berlin as YYYY-MM-DD. */
+  today: () => string;
+  now: () => Date;
+}
+
+export const MAX_TEXT_CHARS = 4000;
+export const MAX_BODY_BYTES = 64 * 1024;
+/** Every call is one model call that costs money, so there is a limit per family and hour. */
+export const MAX_PER_HOUR = 30;
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+/** The first line of the text, short, as the title line of the suggestion. */
+export function titleLine(text: string): string {
+  const first = text.split("\n").map((line) => line.trim()).find((line) => line.length > 0) ?? "";
+  return first.slice(0, 80);
+}
+
+export async function handleRequest(req: Request, deps: Dependencies): Promise<Response> {
+  if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
+
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token) return json({ error: "unauthorized" }, 401);
+
+  const raw = await req.text();
+  if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return json({ error: "too large" }, 413);
+
+  try {
+    const person = await deps.store.authenticate(token);
+    if (!person) return json({ error: "unauthorized" }, 401);
+
+    let text: unknown;
+    try {
+      text = (JSON.parse(raw) as Record<string, unknown>)?.text;
+    } catch {
+      return json({ error: "invalid json" }, 400);
+    }
+    if (typeof text !== "string" || text.trim().length === 0) return json({ error: "text missing" }, 400);
+    if (text.length > MAX_TEXT_CHARS) return json({ error: "text too long" }, 413);
+
+    const hourAgo = new Date(deps.now().getTime() - 3600 * 1000);
+    if ((await deps.store.countRecent(person.familyId, hourAgo)) >= MAX_PER_HOUR) {
+      return json({ error: "too many requests" }, 429);
+    }
+
+    let suggestions: Suggestion[];
+    try {
+      suggestions = await deps.analyze({
+        sender: "Eingefügter Text",
+        subject: titleLine(text),
+        receivedAt: deps.now().toISOString(),
+        body: text,
+        context: await deps.store.loadContext(person.familyId),
+        today: deps.today(),
+      });
+    } catch (error) {
+      console.error("analysis failed", error instanceof Error ? error.message : "unknown error");
+      return json({ error: "analysis unavailable" }, 503);
+    }
+
+    const useful = suggestions.filter((suggestion) => suggestion.kind !== "none");
+    if (useful.length === 0) return json({ saved: 0, nothingToDo: true });
+    const messageId = `paste-${crypto.randomUUID()}`;
+    const subject = titleLine(text);
+    const saved = await deps.store.saveItems(
+      useful.map((suggestion, position) => ({ familyId: person.familyId, messageId, position, subject, suggestion })),
+    );
+    return json({ saved, nothingToDo: false });
+  } catch (error) {
+    console.error("text-intake failed", error instanceof Error ? error.message : "unknown error");
+    return json({ error: "server error" }, 500);
+  }
+}
+
+async function createStore(): Promise<Store> {
+  const { createClient } = await import("jsr:@supabase/supabase-js@2");
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+  return {
+    async authenticate(token) {
+      const { data: user, error } = await client.auth.getUser(token);
+      if (error || !user.user) return null;
+      const { data, error: memberError } = await client.from("family_members").select("family_id,role")
+        .eq("user_id", user.user.id).maybeSingle();
+      if (memberError) throw new Error(memberError.message);
+      if (!data || !["admin", "family"].includes(data.role)) return null;
+      return { userId: user.user.id, familyId: data.family_id };
+    },
+    async countRecent(familyId, since) {
+      const { count, error } = await client.from("inbox_items").select("id", { count: "exact", head: true })
+        .eq("family_id", familyId).is("mailbox_id", null).gte("created_at", since.toISOString());
+      if (error) throw new Error(error.message);
+      return count ?? 0;
+    },
+    async loadContext(familyId) {
+      const { data, error } = await client.from("mail_context").select("context").eq("family_id", familyId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data?.context ?? "";
+    },
+    async saveItems(rows) {
+      const now = new Date().toISOString();
+      const { data, error } = await client.from("inbox_items").insert(rows.map((row) => ({
+        family_id: row.familyId,
+        mailbox_id: null,
+        gmail_message_id: row.messageId,
+        gmail_thread_id: row.messageId,
+        position: row.position,
+        sender: "Eingefügter Text",
+        subject: row.subject,
+        received_at: now,
+        link: "",
+        suggestion: row.suggestion,
+        analyzed_at: now,
+      }))).select("id");
+      if (error) throw new Error(error.message);
+      return data?.length ?? 0;
+    },
+  };
+}
+
+// The tests import this file and set TEXT_INTAKE_TEST so that no server is started.
+if (!Deno.env.get("TEXT_INTAKE_TEST")) {
+  const store = await createStore();
+  const analyze = createAnthropicAnalyzer(
+    Deno.env.get("ANTHROPIC_API_KEY"),
+    Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
+  );
+  const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+  Deno.serve((req) => handleRequest(req, { store, analyze, today, now: () => new Date() }));
+}

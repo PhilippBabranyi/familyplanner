@@ -12,7 +12,7 @@
 // text is only passed to the model; the database stores the suggestion, sender, subject and a link.
 // The key for the model is the Supabase secret ANTHROPIC_API_KEY.
 
-import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "./analyze.ts";
+import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
 import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "./push.ts";
 
 export interface IntakeItem {

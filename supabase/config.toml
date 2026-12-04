@@ -13,3 +13,7 @@ verify_jwt = false
 # Called by a timer in the database, not by a Supabase user; it authenticates with the secret DIGEST_SECRET.
 [functions.daily-digest]
 verify_jwt = false
+
+# Called by the app with the signed-in user's login: the gateway checks the JWT, the function checks the family.
+[functions.text-intake]
+verify_jwt = true

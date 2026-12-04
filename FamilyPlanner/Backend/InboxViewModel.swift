@@ -5,6 +5,12 @@ import Foundation
 final class InboxViewModel: ObservableObject {
     @Published private(set) var suggestions: [InboxSuggestion] = []
     @Published private(set) var errorMessage: String?
+    /// Why the last "suggest from copied text" gave nothing, in words for the person.
+    @Published private(set) var pasteMessage: String?
+    @Published private(set) var isReadingText = false
+
+    /// The server refuses longer texts; one message is far shorter.
+    static let maxTextCharacters = 4000
 
     private let source: FamilyDataSource
     private let badge: BadgeSetting?
@@ -32,6 +38,31 @@ final class InboxViewModel: ObservableObject {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
             errorMessage = "Vorschläge konnten nicht geladen werden."
+        }
+    }
+
+    /// Sends a copied text (for example a WhatsApp message) to be read and shows the suggestion that comes back.
+    func suggest(fromText text: String?) async {
+        pasteMessage = nil
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !trimmed.isEmpty else {
+            pasteMessage = "Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp."
+            return
+        }
+        guard trimmed.count <= Self.maxTextCharacters else {
+            pasteMessage = "Der Text ist zu lang (mehr als \(Self.maxTextCharacters) Zeichen). "
+                + "Kopiere nur die eine Nachricht."
+            return
+        }
+        isReadingText = true
+        defer { isReadingText = false }
+        do {
+            switch try await source.submitText(trimmed) {
+            case .saved: await load()
+            case .nothingToDo: pasteMessage = "In dem Text steht keine Aufgabe und kein Termin."
+            }
+        } catch {
+            pasteMessage = "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."
         }
     }
 

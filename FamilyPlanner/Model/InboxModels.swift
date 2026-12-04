@@ -42,6 +42,19 @@ struct InboxSuggestion: Identifiable, Equatable {
     }
 }
 
+/// What the server says after a pasted text was analyzed.
+enum TextIntakeResult: Equatable {
+    /// This many suggestions were created.
+    case saved(Int)
+    /// The text holds nothing to do and nothing to schedule.
+    case nothingToDo
+}
+
+extension InboxSuggestion {
+    /// The sender of suggestions that come from a pasted text instead of a mail.
+    static let pastedTextSender = "Eingefügter Text"
+}
+
 /// The part of `inbox_items.suggestion` that the app reads. Unknown or unusable values are dropped.
 struct SuggestionPayload: Decodable {
     let kind: String

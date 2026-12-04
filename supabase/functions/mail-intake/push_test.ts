@@ -1,6 +1,6 @@
 // Run with: MAIL_INTAKE_TEST=1 deno test --allow-env supabase/functions/mail-intake
 import { assertEquals, assertNotEquals } from "jsr:@std/assert@1";
-import type { Suggestion } from "./analyze.ts";
+import type { Suggestion } from "../_shared/analyze.ts";
 import { buildPushMessage, createApnsJwt, createApnsSender } from "./push.ts";
 
 const task: Suggestion = {

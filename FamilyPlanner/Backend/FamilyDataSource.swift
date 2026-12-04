@@ -50,6 +50,8 @@ protocol FamilyDataSource {
     /// Open suggestions (status "new") that have something to do, newest first.
     func loadSuggestions() async throws -> [InboxSuggestion]
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws
+    /// Lets the AI read a pasted text (for example a WhatsApp message) and saves what it finds as suggestions.
+    func submitText(_ text: String) async throws -> TextIntakeResult
     /// Registers this phone for push notifications.
     func registerDevice(token: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
@@ -71,6 +73,7 @@ extension FamilyDataSource {
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
     func loadLastMailAt() async throws -> Date? { nil }
+    func submitText(_ text: String) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
     func setPickupAlarm(minutes: Int?, child: String?) async throws {}
     func currentMemberId() async throws -> String? { nil }
@@ -89,6 +92,13 @@ actor DemoDataSource: FamilyDataSource {
     private var taskSeries: [String: TaskSeriesDraft] = [:]
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.
     private(set) var calendarLoads = 0
+    /// The texts that were sent to be read, and what the pretend server answers (for the tests).
+    private(set) var submittedTexts: [String] = []
+    private var textOutcome = TextOutcome.saved
+
+    enum TextOutcome { case saved, nothingToDo, fails }
+
+    func setTextOutcome(_ outcome: TextOutcome) { textOutcome = outcome }
     private let calendarDelay: Duration?
 
     init(calendarDelay: Duration? = nil) {
@@ -230,6 +240,21 @@ actor DemoDataSource: FamilyDataSource {
 
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws {
         suggestions.removeAll { $0.id == id }
+    }
+
+    func submitText(_ text: String) async throws -> TextIntakeResult {
+        submittedTexts.append(text)
+        switch textOutcome {
+        case .fails: throw DataSourceError.unsupported
+        case .nothingToDo: return .nothingToDo
+        case .saved:
+            let line = text.split(separator: "\n").first.map(String.init) ?? text
+            suggestions.append(InboxSuggestion(
+                id: UUID().uuidString, kind: .task, title: line, summary: "", sender: InboxSuggestion.pastedTextSender,
+                subject: line
+            ))
+            return .saved(1)
+        }
     }
 
     func registerDevice(token: String) async throws {}
