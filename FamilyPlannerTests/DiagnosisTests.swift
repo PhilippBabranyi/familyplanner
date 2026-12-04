@@ -101,7 +101,10 @@ final class DiagnosisSummaryTests: XCTestCase {
     }
 
     func testWarningsAreCounted() {
-        let one = [DiagnosisLine(title: "A", value: "x", level: .warning), DiagnosisLine(title: "B", value: "y", level: .good)]
+        let one = [
+            DiagnosisLine(title: "A", value: "x", level: .warning),
+            DiagnosisLine(title: "B", value: "y", level: .good)
+        ]
         XCTAssertEqual(DiagnosisReport.summary(of: one), "1 Punkt prüfen")
         let two = one + [DiagnosisLine(title: "C", value: "z", level: .warning)]
         XCTAssertEqual(DiagnosisReport.summary(of: two), "2 Punkte prüfen")

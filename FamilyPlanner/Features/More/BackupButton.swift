@@ -15,7 +15,9 @@ struct BackupButton: View {
                 }
                 .accessibilityIdentifier("backup-share")
             } else {
-                Button(action: { Task { await make() } }) {
+                Button {
+                    Task { await make() }
+                } label: {
                     label(working ? "Backup wird erstellt …" : "Backup erstellen", systemImage: "externaldrive")
                 }
                 .buttonStyle(.plain)
