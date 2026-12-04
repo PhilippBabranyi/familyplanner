@@ -10,6 +10,8 @@ struct AlarmFields: View {
     let unavailableHint: String
 
     static let defaultMinutes = 60
+    /// 0 means: rings at the time itself.
+    static let range = 0...1440
 
     /// True if the person entered has an account, and so a phone that can ring (children have none).
     static func ringsFor(_ memberId: String?) -> Bool {
@@ -29,8 +31,8 @@ struct AlarmFields: View {
                 .disabled(!available)
                 .accessibilityIdentifier("alarm-toggle")
             if available, let current = minutes {
-                Stepper(value: Binding(get: { current }, set: { minutes = $0 }), in: 5...1440, step: 5) {
-                    Text("\(Self.text(minutes: current)) vorher")
+                Stepper(value: Binding(get: { current }, set: { minutes = $0 }), in: Self.range, step: 5) {
+                    Text(Self.label(minutes: current))
                 }
                 .accessibilityIdentifier("alarm-minutes")
             }
@@ -39,6 +41,11 @@ struct AlarmFields: View {
                  ? "Der Wecker klingelt auf dem Handy der Person, auch lautlos."
                  : unavailableHint)
         }
+    }
+
+    /// "Zur Uhrzeit" or "15 Minuten vorher".
+    static func label(minutes: Int) -> String {
+        minutes == 0 ? "Zur Uhrzeit" : "\(text(minutes: minutes)) vorher"
     }
 
     /// "60 Minuten", "2 Stunden", "1 Stunde 30 Minuten".

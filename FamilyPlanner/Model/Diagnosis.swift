@@ -29,6 +29,8 @@ struct DiagnosisReport {
     var pushRegisteredAt: Date?
     /// nil: the status could not be loaded (for example before the database was updated).
     var digest: DigestStatus?
+    /// nil: this iPhone has no alarms (they need iOS 26.1).
+    var alarm: AlarmStatus?
     var now: Date
 
     var lines: [DiagnosisLine] {
@@ -37,6 +39,7 @@ struct DiagnosisReport {
             DiagnosisLine(title: "Letzter Abgleich", value: relative(lastSync, never: "noch nicht"),
                           level: lastSync == nil ? .warning : .good),
             pushLine,
+            alarmLine,
         ]
         result.append(contentsOf: digestLines)
         return result
@@ -50,6 +53,27 @@ struct DiagnosisReport {
             return DiagnosisLine(title: "Push", value: "Dieses Gerät ist nicht angemeldet", level: .warning)
         }
         return DiagnosisLine(title: "Push", value: "Angemeldet \(relative(registered, never: ""))", level: .good)
+    }
+
+    private var alarmLine: DiagnosisLine {
+        guard let alarm else {
+            return DiagnosisLine(title: "Wecker", value: "Braucht iOS 26.1 oder neuer", level: .warning)
+        }
+        switch alarm.permission {
+        case .denied:
+            return DiagnosisLine(title: "Wecker", value: "In den iOS-Einstellungen ausgeschaltet", level: .warning)
+        case .notAsked where alarm.count == 0:
+            return DiagnosisLine(title: "Wecker", value: "Noch keiner gestellt", level: .neutral)
+        default:
+            guard alarm.count > 0, let next = alarm.next else {
+                return DiagnosisLine(title: "Wecker", value: "Erlaubt · keiner gestellt", level: .neutral)
+            }
+            return DiagnosisLine(
+                title: "Wecker",
+                value: "Erlaubt · \(alarm.count) gestellt, nächster \(relative(next, never: ""))",
+                level: .good
+            )
+        }
     }
 
     private var digestLines: [DiagnosisLine] {

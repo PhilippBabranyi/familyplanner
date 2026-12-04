@@ -25,7 +25,8 @@ final class AlarmStatusTests: XCTestCase {
 
     func testStatusCountsTheSetAlarmsAndNamesTheNextOne() async {
         let store = defaults()
-        await AlarmScheduler(center: StatusCenter(), defaults: store).sync([alarm("a", plusHours: 5), alarm("b", plusHours: 2)])
+        let scheduler = AlarmScheduler(center: StatusCenter(), defaults: store)
+        await scheduler.sync([alarm("a", plusHours: 5), alarm("b", plusHours: 2)])
         let status = AlarmScheduler.status(defaults: store, now: base)
         XCTAssertEqual(status.permission, .allowed)
         XCTAssertEqual(status.count, 2)
@@ -64,7 +65,8 @@ final class AlarmStatusTests: XCTestCase {
         }
         XCTAssertEqual(line(nil)?.level, .warning)
         XCTAssertEqual(line(AlarmStatus(permission: .denied, count: 0, next: nil))?.level, .warning)
-        XCTAssertEqual(line(AlarmStatus(permission: .allowed, count: 0, next: nil))?.value, "Erlaubt · keiner gestellt")
+        let none = line(AlarmStatus(permission: .allowed, count: 0, next: nil))
+        XCTAssertEqual(none?.value, "Erlaubt · keiner gestellt")
         let set = line(AlarmStatus(permission: .allowed, count: 2, next: base.addingTimeInterval(3600)))
         XCTAssertEqual(set?.level, .good)
         XCTAssertTrue(set?.value.hasPrefix("Erlaubt · 2 gestellt") == true)

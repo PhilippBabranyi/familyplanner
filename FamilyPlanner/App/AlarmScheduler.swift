@@ -12,6 +12,16 @@ protocol AlarmCenter {
     func cancel(id: UUID) async
 }
 
+/// What the diagnosis page says about alarms.
+struct AlarmStatus: Equatable {
+    enum Permission: String { case allowed, denied, notAsked }
+
+    var permission: Permission
+    /// Alarms that are set and still to come.
+    var count: Int
+    var next: Date?
+}
+
 /// Keeps the alarms of this phone in line with the planned list: sets new ones, removes those that are gone or
 /// changed, and leaves the rest alone. What was set is remembered in `defaults`, so that nothing is set twice.
 final class AlarmScheduler {
@@ -22,6 +32,16 @@ final class AlarmScheduler {
     }
 
     private static let storageKey = "scheduledAlarms"
+    private static let permissionKey = "alarmPermission"
+
+    /// Read from what the scheduler saved, so that the diagnosis page needs no access to the alarm system.
+    static func status(defaults: UserDefaults = .standard, now: Date = Date()) -> AlarmStatus {
+        let saved = defaults.data(forKey: storageKey)
+            .flatMap { try? JSONDecoder().decode([String: Stored].self, from: $0) } ?? [:]
+        let alarms = saved.values.map(\.fireAt).filter { $0 > now }
+        let permission = defaults.string(forKey: permissionKey).flatMap(AlarmStatus.Permission.init) ?? .notAsked
+        return AlarmStatus(permission: permission, count: alarms.count, next: alarms.min())
+    }
 
     private let center: AlarmCenter
     private let defaults: UserDefaults
@@ -54,7 +74,12 @@ final class AlarmScheduler {
         }
         let missing = wanted.values.filter { current[$0.key] == nil }
         // Without any alarm to set, the person is not asked for the permission.
-        if !missing.isEmpty, await center.requestPermission() {
+        var allowed = false
+        if !missing.isEmpty {
+            allowed = await center.requestPermission()
+            defaults.set((allowed ? AlarmStatus.Permission.allowed : .denied).rawValue, forKey: Self.permissionKey)
+        }
+        if allowed {
             for alarm in missing.sorted(by: { $0.fireAt < $1.fireAt }) {
                 let id = UUID()
                 do {
