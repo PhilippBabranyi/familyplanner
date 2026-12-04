@@ -12,6 +12,10 @@ struct TodaySnapshot: Codable, Equatable {
         let who: String?
         let isTask: Bool
         let isDone: Bool
+        /// The id of the task, to finish it from the watch. Nil for appointments.
+        var taskId: String? = nil
+        /// Which colour of the family palette the person has. Nil for everyone.
+        var colorIndex: Int? = nil
     }
 
     /// "Donnerstag, 3. Dezember".
@@ -25,6 +29,53 @@ struct TodaySnapshot: Codable, Equatable {
     let entries: [Entry]
     /// "Bargeld heute: 5,00 €", nil if nothing is needed.
     let cash: String?
+    /// True if there is a pickup today and nobody is entered to do it.
+    var pickupOpen: Bool? = nil
+}
+
+/// The colours of the family palette, shared so that phone and watch show the same colour per person.
+enum PersonColors {
+    static let hexes: [UInt32] = [0x6C9BC4, 0x7DB48A, 0xA68CC7, 0xDCBF55, 0x5BB5B0, 0xC48FB0]
+}
+
+/// A request from the watch to the phone. The watch has no login, so the phone does the saving.
+enum WatchCommand: Equatable {
+    case completeTask(id: String)
+
+    var userInfo: [String: Any] {
+        switch self {
+        case let .completeTask(id): return ["command": "completeTask", "id": id]
+        }
+    }
+
+    /// Anything that is not a known command gives nil.
+    init?(userInfo: [String: Any]) {
+        guard let name = userInfo["command"] as? String else { return nil }
+        switch name {
+        case "completeTask":
+            guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
+            self = .completeTask(id: id)
+        default:
+            return nil
+        }
+    }
+}
+
+extension TodaySnapshot {
+    /// The same list with this task shown as done, so the watch answers a tap at once.
+    func completing(taskId: String) -> TodaySnapshot {
+        TodaySnapshot(
+            dayTitle: dayTitle, madeAt: madeAt, holiday: holiday, pickup: pickup,
+            entries: entries.map { entry in
+                guard entry.taskId == taskId else { return entry }
+                return Entry(
+                    id: entry.id, time: entry.time, title: entry.title, who: entry.who, isTask: entry.isTask,
+                    isDone: true, taskId: entry.taskId, colorIndex: entry.colorIndex
+                )
+            },
+            cash: cash, pickupOpen: pickupOpen
+        )
+    }
 }
 
 extension TodaySnapshot {

@@ -20,10 +20,45 @@ enum WatchSync {
     }
 }
 
+/// Taps from the watch that the phone could not save yet (no sign-in, no network). They are kept and tried again.
+final class WatchCommandQueue {
+    private static let key = "pendingWatchCommands"
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    var pending: [WatchCommand] {
+        (defaults.array(forKey: Self.key) as? [[String: String]] ?? []).compactMap { WatchCommand(userInfo: $0) }
+    }
+
+    func add(_ command: WatchCommand) {
+        guard !pending.contains(command) else { return }
+        save(pending + [command])
+    }
+
+    /// Runs `handle` for each waiting command and keeps those for which it says false.
+    func drain(_ handle: (WatchCommand) async -> Bool) async {
+        var left: [WatchCommand] = []
+        for command in pending {
+            if await !handle(command) { left.append(command) }
+        }
+        save(left)
+    }
+
+    private func save(_ commands: [WatchCommand]) {
+        defaults.set(commands.compactMap { $0.userInfo as? [String: String] }, forKey: Self.key)
+    }
+}
+
 /// The real connection to a paired Apple Watch. Only the newest snapshot matters, so the "application context" is
 /// used: the system keeps the last one and delivers it when the watch is reachable.
 final class WatchConnection: NSObject, WatchContextSending, WCSessionDelegate {
     static let shared = WatchConnection()
+
+    /// Called on the main actor when the watch asks for something.
+    var onCommand: (@MainActor (WatchCommand) async -> Void)?
 
     private override init() {
         super.init()
@@ -40,6 +75,11 @@ final class WatchConnection: NSObject, WatchContextSending, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let command = WatchCommand(userInfo: userInfo) else { return }
+        Task { @MainActor in await onCommand?(command) }
+    }
+
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 }
