@@ -119,16 +119,8 @@ actor SupabaseDataSource: FamilyDataSource {
     func loadCalendar() async throws -> [CalendarData] {
         // These requests do not depend on each other, so they run at the same time instead of one after the other.
         // That is what makes the home screen fill quickly after the app is opened.
-        async let rowsRequest: [CalendarItemRow] = client.from("calendar_items")
-            .select(
-                "id,title,note,starts_on,at_time,weekdays,repeat_until,skip_holidays,"
-                    + "assignee,assignee_person,cash_cents,alarm_minutes"
-            )
-            .execute().value
-        async let holidaysRequest: [HolidayRow] = client.from("holidays")
-            .select("id,name,starts_on,ends_on")
-            .order("starts_on")
-            .execute().value
+        async let rowsRequest = loadCalendarRows()
+        async let holidaysRequest = loadHolidayRows()
         async let namesRequest = peopleNames()
         async let sourcesRequest = loadSources(table: "calendar_items")
         // Tasks with a date are shown in the week. If they cannot be loaded, the week still works.
