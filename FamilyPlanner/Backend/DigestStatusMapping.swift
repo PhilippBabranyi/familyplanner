@@ -39,4 +39,17 @@ extension SupabaseDataSource {
             .execute().value
         return rows.first?.makeStatus()
     }
+
+    func loadLastMailAt() async throws -> Date? {
+        struct Row: Decodable {
+            let receivedAt: String
+            enum CodingKeys: String, CodingKey { case receivedAt = "received_at" }
+        }
+        let rows: [Row] = try await client.from("inbox_items")
+            .select("received_at")
+            .order("received_at", ascending: false)
+            .limit(1)
+            .execute().value
+        return rows.first.flatMap { DigestStatusRow.parse($0.receivedAt) }
+    }
 }

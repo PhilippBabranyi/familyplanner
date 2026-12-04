@@ -1,0 +1,118 @@
+import Foundation
+
+/// A readable copy of all the family's data as one JSON file, for keeping safe. It is made on the phone from what
+/// the signed-in person can see, and it is not meant to be loaded back automatically (see docs/backup.md).
+enum FamilyBackup {
+    static let version = 1
+
+    private struct File: Encodable {
+        var app = "Familienplaner"
+        var version = FamilyBackup.version
+        var createdAt: String
+        var members: [String]
+        var calendar: [Entry]
+        var holidays: [Holiday]
+        var tasks: [TaskEntry]
+        var shopping: [ShoppingEntry]
+        var pickups: [Pickup]
+    }
+
+    private struct Entry: Encodable {
+        var title: String
+        var note: String?
+        var startsOn: String
+        var time: String
+        var weekdays: [String]
+        var repeatUntil: String?
+        var skipHolidays: Bool
+        var assignee: String?
+        var cashCents: Int?
+        var alarmMinutes: Int?
+    }
+
+    private struct Holiday: Encodable {
+        var name: String
+        var startsOn: String
+        var endsOn: String
+    }
+
+    private struct TaskEntry: Encodable {
+        var title: String
+        var assignee: String?
+        var dueOn: String?
+        var dueTime: String?
+        var status: String
+        var cashCents: Int?
+        var alarmMinutes: Int?
+    }
+
+    private struct ShoppingEntry: Encodable {
+        var name: String
+        var quantity: String
+        var group: String
+        var inBasket: Bool
+    }
+
+    private struct Pickup: Encodable {
+        var child: String
+        var weekday: String
+        var time: String
+    }
+
+    /// Reads everything and returns the file. If anything cannot be read this throws, so that nobody keeps a
+    /// backup that silently lacks a part.
+    static func make(from source: FamilyDataSource, now: Date = Date()) async throws -> Data {
+        async let calendars = source.loadCalendar()
+        async let board = source.loadTasks()
+        async let shopping = source.loadShoppingList()
+        async let members = source.loadMembers()
+        let loaded = try await calendars
+        let taskBoard = try await board
+        let shoppingList = try await shopping
+        let memberList = try await members
+        let shared = loaded.first ?? CalendarData()
+        let file = File(
+            createdAt: ISO8601DateFormatter().string(from: now),
+            members: memberList.map(\.name),
+            calendar: shared.items.map(entry),
+            holidays: shared.holidays.map { Holiday(name: $0.name, startsOn: $0.startsOn, endsOn: $0.endsOn) },
+            tasks: taskBoard.tasks.map(taskEntry),
+            shopping: shoppingList.items.map {
+                ShoppingEntry(name: $0.name, quantity: $0.quantity, group: $0.group.rawValue, inBasket: $0.isInBasket)
+            },
+            pickups: loaded.flatMap(pickups)
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(file)
+    }
+
+    static func fileName(now: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return "familienplaner-backup-\(formatter.string(from: now)).json"
+    }
+
+    private static func entry(_ item: StoredCalendarItem) -> Entry {
+        Entry(
+            title: item.title, note: item.note, startsOn: item.startsOn, time: item.time.description,
+            weekdays: item.weekdays.sorted { $0.rawValue < $1.rawValue }.map(\.shortName),
+            repeatUntil: item.repeatUntil, skipHolidays: item.skipHolidays, assignee: item.assignee,
+            cashCents: item.cashCents, alarmMinutes: item.alarmMinutes
+        )
+    }
+
+    private static func taskEntry(_ task: TaskItem) -> TaskEntry {
+        TaskEntry(
+            title: task.title, assignee: task.assignee, dueOn: task.dueOn, dueTime: task.dueTime,
+            status: task.status.databaseValue, cashCents: task.cashCents, alarmMinutes: task.alarmMinutes
+        )
+    }
+
+    private static func pickups(_ data: CalendarData) -> [Pickup] {
+        guard let child = data.child else { return [] }
+        return data.pickups.sorted { $0.key.rawValue < $1.key.rawValue }
+            .map { Pickup(child: child.name, weekday: $0.key.shortName, time: $0.value.description) }
+    }
+}

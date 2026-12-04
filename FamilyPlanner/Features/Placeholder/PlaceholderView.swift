@@ -23,6 +23,7 @@ struct PlaceholderView: View {
 
 /// "Mehr": entry point to the secondary screens. Only the way back to the start screen works for now.
 struct MoreView: View {
+    let source: FamilyDataSource
     let open: (Route) -> Void
     let signOut: () -> Void
 
@@ -36,6 +37,7 @@ struct MoreView: View {
                 .foregroundStyle(Theme.muted)
             moreButton("Einkauf", systemImage: "cart", id: "open-shopping") { open(.shopping) }
             moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }
+            BackupButton(source: source)
             moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out", action: signOut)
             Spacer()
         }

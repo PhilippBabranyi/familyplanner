@@ -31,7 +31,19 @@ struct DiagnosisReport {
     var digest: DigestStatus?
     /// nil: this iPhone has no alarms (they need iOS 26.1).
     var alarm: AlarmStatus?
+    /// When the newest mail suggestion came in (they are kept for 30 days); nil if there is none.
+    var lastMailAt: Date?
     var now: Date
+
+    /// One sentence above the lines: everything fine, or how many lines need a look.
+    static func summary(of lines: [DiagnosisLine]) -> String {
+        let warnings = lines.filter { $0.level == .warning }.count
+        switch warnings {
+        case 0: return "Alles in Ordnung"
+        case 1: return "1 Punkt prüfen"
+        default: return "\(warnings) Punkte prüfen"
+        }
+    }
 
     var lines: [DiagnosisLine] {
         var result = [
@@ -40,9 +52,19 @@ struct DiagnosisReport {
                           level: lastSync == nil ? .warning : .good),
             pushLine,
             alarmLine,
+            mailLine,
         ]
         result.append(contentsOf: digestLines)
         return result
+    }
+
+    private var mailLine: DiagnosisLine {
+        guard let lastMailAt else {
+            return DiagnosisLine(
+                title: "Letzte Mail eingegangen", value: "In den letzten 30 Tagen keine", level: .neutral
+            )
+        }
+        return DiagnosisLine(title: "Letzte Mail eingegangen", value: relative(lastMailAt, never: ""), level: .good)
     }
 
     private var pushLine: DiagnosisLine {
