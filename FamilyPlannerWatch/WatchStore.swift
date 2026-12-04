@@ -26,6 +26,13 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         WCSession.default.transferUserInfo(WatchCommand.completeTask(id: taskId).userInfo)
     }
 
+    /// Hands a dictated text to the phone, which lets the AI read it and shows the suggestion in the bell. The
+    /// request is queued by the system like a tap on a task.
+    func suggest(text: String) {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.transferUserInfo(WatchCommand.suggestFromText(text).userInfo)
+    }
+
     private func show(_ new: TodaySnapshot) {
         if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
         DispatchQueue.main.async { self.snapshot = new }

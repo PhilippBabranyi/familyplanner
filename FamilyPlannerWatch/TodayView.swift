@@ -1,92 +1,117 @@
 import SwiftUI
 
-extension Color {
-    init(hex: UInt32) {
-        self.init(
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255
-        )
-    }
-}
-
+/// Today, then a button for the week and a field to dictate something new.
 struct TodayView: View {
     @ObservedObject var store: WatchStore
 
     var body: some View {
         NavigationStack {
             if let snapshot = store.snapshot {
-                list(snapshot)
+                ScrollView {
+                    VStack(spacing: 8) {
+                        DayContent(snapshot: snapshot, store: store, canTick: true)
+                        if let days = snapshot.days, !days.isEmpty {
+                            NavigationLink {
+                                WeekOverview(days: days)
+                            } label: {
+                                Label("Woche", systemImage: "calendar")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(WatchTheme.text)
+                                    .frame(maxWidth: .infinity, minHeight: 40)
+                                    .background(WatchTheme.card, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        DictationField(store: store)
+                    }
+                }
+                .containerBackground(WatchTheme.background.gradient, for: .navigation)
             } else {
                 Text("Öffne den Familienplaner auf dem iPhone, dann erscheint hier der Tag.")
                     .font(.footnote)
+                    .foregroundStyle(WatchTheme.muted)
                     .multilineTextAlignment(.center)
                     .padding()
+                    .containerBackground(WatchTheme.background.gradient, for: .navigation)
             }
         }
     }
+}
 
-    private func list(_ snapshot: TodaySnapshot) -> some View {
-        List {
-            if let holiday = snapshot.holiday {
-                Label(holiday, systemImage: "sun.max.fill").foregroundStyle(.yellow)
-            }
-            if let pickup = snapshot.pickup {
-                pickupRow(pickup, open: snapshot.pickupOpen == true)
-            }
-            ForEach(snapshot.entries) { entry in
-                row(entry)
-            }
-            if let cash = snapshot.cash {
-                Label(cash, systemImage: "eurosign.circle.fill").foregroundStyle(.green)
-            }
-            if snapshot.entries.isEmpty && snapshot.pickup == nil && snapshot.holiday == nil {
-                Text("Heute ist nichts geplant.").foregroundStyle(.secondary)
-            }
-            if snapshot.isStale(at: Date()) {
-                let time = snapshot.madeAt.formatted(date: .omitted, time: .shortened)
-                Text("Stand von \(time). Öffne die App auf dem iPhone.")
-                    .font(.caption2).foregroundStyle(.secondary)
+/// The week: one row per following day; a tap shows the day.
+struct WeekOverview: View {
+    let days: [TodaySnapshot]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                ForEach(days, id: \.dayTitle) { day in
+                    NavigationLink {
+                        ScrollView { DayContent(snapshot: day, store: nil, canTick: false) }
+                            .containerBackground(WatchTheme.background.gradient, for: .navigation)
+                    } label: {
+                        row(day)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
-        .navigationTitle(snapshot.dayTitle)
+        .navigationTitle("Woche")
+        .containerBackground(WatchTheme.background.gradient, for: .navigation)
     }
 
-    /// Red when nobody is entered to do the pickup, like on the phone.
-    private func pickupRow(_ text: String, open: Bool) -> some View {
-        Label(text, systemImage: open ? "exclamationmark.triangle.fill" : "car.fill")
-            .foregroundStyle(open ? .red : .orange)
-    }
-
-    @ViewBuilder
-    private func row(_ entry: TodaySnapshot.Entry) -> some View {
-        if let taskId = entry.taskId, !entry.isDone {
-            Button { store.complete(taskId: taskId) } label: { content(entry) }
-        } else {
-            content(entry)
-        }
-    }
-
-    private func content(_ entry: TodaySnapshot.Entry) -> some View {
-        HStack(spacing: 8) {
-            Capsule()
-                .fill(entry.colorIndex.map { Color(hex: PersonColors.hexes[$0 % PersonColors.hexes.count]) } ?? .gray)
-                .frame(width: 4)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).strikethrough(entry.isDone).opacity(entry.isDone ? 0.5 : 1)
-                Text(detail(entry)).font(.caption2).foregroundStyle(.secondary)
-            }
+    private func row(_ day: TodaySnapshot) -> some View {
+        HStack(spacing: 10) {
+            Text(day.listTitle)
+                .font(WatchTheme.display(16))
+                .foregroundStyle(WatchTheme.text)
             Spacer(minLength: 0)
-            Image(systemName: icon(entry)).foregroundStyle(entry.isDone ? .green : .secondary)
+            Text(day.overview)
+                .font(.system(size: 12))
+                .foregroundStyle(day.pickupOpen == true ? WatchTheme.pickupOpen : WatchTheme.muted)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(WatchTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// "Sprechen …": the watch's own dictation. The phone lets the AI read it and puts a suggestion into the bell.
+struct DictationField: View {
+    @ObservedObject var store: WatchStore
+    @State private var draft = ""
+    @State private var sent = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "mic.fill").foregroundStyle(WatchTheme.accent)
+                TextField("Neues sagen", text: $draft)
+                    .submitLabel(.send)
+                    .onSubmit(send)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 40)
+            .background(WatchTheme.sageFill, in: Capsule())
+            if sent {
+                Text("Gesendet. Der Vorschlag wartet in der Glocke auf dem iPhone.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchTheme.muted)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 
-    private func icon(_ entry: TodaySnapshot.Entry) -> String {
-        if !entry.isTask { return "calendar" }
-        return entry.isDone ? "checkmark.circle.fill" : "circle"
-    }
-
-    private func detail(_ entry: TodaySnapshot.Entry) -> String {
-        [entry.time, entry.who, entry.isTask ? "Aufgabe" : nil].compactMap { $0 }.joined(separator: " · ")
+    private func send() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft = ""
+        guard !text.isEmpty else { return }
+        store.suggest(text: text)
+        sent = true
+        Task {
+            try? await Task.sleep(for: .seconds(6))
+            sent = false
+        }
     }
 }

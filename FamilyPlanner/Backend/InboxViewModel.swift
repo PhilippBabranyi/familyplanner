@@ -42,17 +42,20 @@ final class InboxViewModel: ObservableObject {
     }
 
     /// Sends a copied text (for example a WhatsApp message) to be read and shows the suggestion that comes back.
-    func suggest(fromText text: String?) async {
+    /// True if the text was dealt with (it gave suggestions, had nothing to do, or cannot be sent at all), false if
+    /// the server could not be reached and a later try makes sense.
+    @discardableResult
+    func suggest(fromText text: String?) async -> Bool {
         pasteMessage = nil
         let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !trimmed.isEmpty else {
             pasteMessage = "Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp."
-            return
+            return true
         }
         guard trimmed.count <= Self.maxTextCharacters else {
             pasteMessage = "Der Text ist zu lang (mehr als \(Self.maxTextCharacters) Zeichen). "
                 + "Kopiere nur die eine Nachricht."
-            return
+            return true
         }
         isReadingText = true
         defer { isReadingText = false }
@@ -61,8 +64,10 @@ final class InboxViewModel: ObservableObject {
             case .saved: await load()
             case .nothingToDo: pasteMessage = "In dem Text steht keine Aufgabe und kein Termin."
             }
+            return true
         } catch {
             pasteMessage = "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."
+            return false
         }
     }
 

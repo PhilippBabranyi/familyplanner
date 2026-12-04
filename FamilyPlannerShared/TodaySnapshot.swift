@@ -31,6 +31,9 @@ struct TodaySnapshot: Codable, Equatable {
     let cash: String?
     /// True if there is a pickup today and nobody is entered to do it.
     var pickupOpen: Bool? = nil
+    /// The following days (tomorrow first), for the week on the watch. Nil on a snapshot of a following day itself,
+    /// and on snapshots made before the week existed.
+    var days: [TodaySnapshot]? = nil
 }
 
 /// The colours of the family palette, shared so that phone and watch show the same colour per person.
@@ -41,10 +44,13 @@ enum PersonColors {
 /// A request from the watch to the phone. The watch has no login, so the phone does the saving.
 enum WatchCommand: Equatable {
     case completeTask(id: String)
+    /// Something dictated on the watch: the phone lets the AI read it and puts the suggestion into the bell.
+    case suggestFromText(String)
 
     var userInfo: [String: Any] {
         switch self {
         case let .completeTask(id): return ["command": "completeTask", "id": id]
+        case let .suggestFromText(text): return ["command": "suggestText", "text": text]
         }
     }
 
@@ -55,6 +61,10 @@ enum WatchCommand: Equatable {
         case "completeTask":
             guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
             self = .completeTask(id: id)
+        case "suggestText":
+            let text = (userInfo["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !text.isEmpty else { return nil }
+            self = .suggestFromText(text)
         default:
             return nil
         }
@@ -73,8 +83,26 @@ extension TodaySnapshot {
                     isDone: true, taskId: entry.taskId, colorIndex: entry.colorIndex
                 )
             },
-            cash: cash, pickupOpen: pickupOpen
+            cash: cash, pickupOpen: pickupOpen, days: days
         )
+    }
+}
+
+extension TodaySnapshot {
+    /// "Fr 4." from "Freitag, 4. Dezember", for the list of days.
+    var listTitle: String {
+        let parts = dayTitle.components(separatedBy: ", ")
+        guard parts.count == 2, let number = parts[1].split(separator: " ").first else { return dayTitle }
+        return "\(parts[0].prefix(2)) \(number)"
+    }
+
+    /// One short line on what the day holds: "2 Einträge · Abholung", or "Nichts geplant".
+    var overview: String {
+        if let holiday { return "Ferien: \(holiday)" }
+        var parts: [String] = []
+        if !entries.isEmpty { parts.append(entries.count == 1 ? "1 Eintrag" : "\(entries.count) Einträge") }
+        if pickup != nil { parts.append("Abholung") }
+        return parts.isEmpty ? "Nichts geplant" : parts.joined(separator: " · ")
     }
 }
 
