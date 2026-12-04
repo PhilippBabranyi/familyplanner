@@ -117,31 +117,40 @@ actor SupabaseDataSource: FamilyDataSource {
     // MARK: Calendar
 
     func loadCalendar() async throws -> [CalendarData] {
-        let rows: [CalendarItemRow] = try await client.from("calendar_items")
+        // These requests do not depend on each other, so they run at the same time instead of one after the other.
+        // That is what makes the home screen fill quickly after the app is opened.
+        async let rowsRequest: [CalendarItemRow] = client.from("calendar_items")
             .select(
                 "id,title,note,starts_on,at_time,weekdays,repeat_until,skip_holidays,"
                     + "assignee,assignee_person,cash_cents,alarm_minutes"
             )
             .execute().value
-        let holidayRows: [HolidayRow] = try await client.from("holidays")
+        async let holidaysRequest: [HolidayRow] = client.from("holidays")
             .select("id,name,starts_on,ends_on")
             .order("starts_on")
             .execute().value
-        let names = try await peopleNames()
-        let sources = await loadSources(table: "calendar_items")
+        async let namesRequest = peopleNames()
+        async let sourcesRequest = loadSources(table: "calendar_items")
         // Tasks with a date are shown in the week. If they cannot be loaded, the week still works.
-        let datedTasks = (try? await loadTasks().tasks.filter { $0.dueOn != nil }) ?? []
+        async let tasksRequest = try? await loadTasks().tasks.filter { $0.dueOn != nil }
+        async let cashRequest = loadCashReady()
+        async let childrenRequest = loadPickupChildren()
+
+        let rows = try await rowsRequest
+        let holidayRows = try await holidaysRequest
+        let names = try await namesRequest
+        let sources = await sourcesRequest
         let shared = CalendarData(
             items: rows.compactMap { row in
                 var item = row.makeItem(names: names)
                 item?.source = sources[row.id.uuidString]
                 return item
             },
-            datedTasks: datedTasks,
+            datedTasks: await tasksRequest ?? [],
             holidays: holidayRows.map { $0.makeHoliday() },
-            cashReady: await loadCashReady()
+            cashReady: await cashRequest
         )
-        let children = await loadPickupChildren()
+        let children = await childrenRequest
         if children.isEmpty { return [shared] }
         var result: [CalendarData] = []
         for child in children {
