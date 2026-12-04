@@ -34,7 +34,8 @@ struct RootView: View {
         }
         // A task saved or deleted in the task list shows up in the week and sets its alarm right away.
         tasksModel.afterChange = { [weak weekModel] in await weekModel?.load() }
-        // A tap on the watch finishes the task here; dictated text becomes a suggestion. If that fails (not signed in yet), it is kept for later.
+        // A tap on the watch finishes the task here; dictated text becomes a suggestion.
+        // If that fails (not signed in yet), it is kept for later.
         let queue = WatchCommandQueue()
         let badge = UNUserNotificationCenter.current()
         let inboxModel = InboxViewModel(source: dataSource, badge: badge)
