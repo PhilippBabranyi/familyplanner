@@ -84,6 +84,13 @@ actor DemoDataSource: FamilyDataSource {
     private var calendar = DemoData.calendarData
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
+    /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.
+    private(set) var calendarLoads = 0
+    private let calendarDelay: Duration?
+
+    init(calendarDelay: Duration? = nil) {
+        self.calendarDelay = calendarDelay
+    }
 
     func loadTasks() async throws -> TaskBoard { board }
 
@@ -148,7 +155,11 @@ actor DemoDataSource: FamilyDataSource {
         list.items[index].isInBasket = inBasket
     }
 
-    func loadCalendar() async throws -> [CalendarData] { [calendar] }
+    func loadCalendar() async throws -> [CalendarData] {
+        calendarLoads += 1
+        if let calendarDelay { try await Task.sleep(for: calendarDelay) }
+        return [calendar]
+    }
 
     func saveCalendarItem(_ draft: CalendarItemDraft) async throws {
         let name = DemoData.members.first { $0.id == draft.assigneeId }?.name
