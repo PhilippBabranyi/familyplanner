@@ -9,6 +9,8 @@ struct AlarmFields: View {
     let available: Bool
     let unavailableHint: String
 
+    static let settingsHint = "Wecker sind für die App ausgeschaltet. Schalte sie in den iOS-Einstellungen unter "
+        + "„Familienplaner“ ein."
     static let defaultMinutes = 60
     /// 0 means: rings at the time itself.
     static let range = 0...1440
@@ -25,8 +27,22 @@ struct AlarmFields: View {
         )
     }
 
+    @State private var blocked = AlarmScheduler.status().needsSettingsHint
+
     var body: some View {
         Section {
+            if blocked {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Self.settingsHint)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.pickupOpen)
+                    Button("iOS-Einstellungen öffnen") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .accessibilityIdentifier("alarm-open-settings")
+                }
+                .accessibilityIdentifier("alarm-settings-hint")
+            }
             Toggle("Wecker", isOn: isOn)
                 .disabled(!available)
                 .accessibilityIdentifier("alarm-toggle")

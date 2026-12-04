@@ -42,7 +42,7 @@ struct TasksView: View {
                 }
 
                 if model.board.tasks(in: filter, matching: activePerson).isEmpty && !model.isLoading {
-                    Text("Hier ist nichts mehr offen.")
+                    Text(EmptyTexts.noTasks(in: filter))
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 90)
@@ -67,6 +67,11 @@ struct TasksView: View {
             title: "Aufgabe löschen?",
             name: { $0.title },
             onDelete: { task in Task { _ = await model.delete(id: task.id) } }
+        )
+        .undoBar(
+            model.undoOffer,
+            onUndo: { Task { _ = await model.undoDelete() } },
+            onDismiss: { model.dismissUndo() }
         )
         .sheet(item: $editor) { target in
             TaskFormSheet(model: model, target: target)

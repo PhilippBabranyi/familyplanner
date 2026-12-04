@@ -75,6 +75,15 @@ struct WeekView: View {
                         .background(Theme.sage, in: Capsule())
                 }
 
+                if plan.items(on: day).isEmpty && !hasPickup(on: day) && plan.holidays[day] == nil {
+                    Text(EmptyTexts.emptyDay)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                        .accessibilityIdentifier("week-empty-day")
+                }
+
                 ForEach(plan.items(on: day)) { item in
                     WeekItemRow(item: item)
                         .contentShape(Rectangle())
@@ -117,11 +126,23 @@ struct WeekView: View {
             name: { $0.title },
             onDelete: { stored in Task { _ = await model.deleteItem(id: stored.id) } }
         )
+        .undoBar(
+            model.undoOffer,
+            onUndo: { Task { _ = await model.undoDelete() } },
+            onDismiss: { model.dismissUndo() }
+        )
         .sheet(item: $editor) { target in
             ItemFormSheet(model: model, target: target)
         }
         .sheet(isPresented: $showsPickups) {
             PickupSheet(model: model)
+        }
+    }
+
+    private func hasPickup(on day: Weekday) -> Bool {
+        model.children.contains { child in
+            let childPlan = model.shownWeekPlan(for: child.id)
+            return childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil
         }
     }
 

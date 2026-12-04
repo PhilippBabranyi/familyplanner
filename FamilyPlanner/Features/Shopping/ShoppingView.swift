@@ -27,6 +27,15 @@ struct ShoppingView: View {
 
                 addRow
 
+                if model.list.items.isEmpty {
+                    Text(EmptyTexts.emptyShopping)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                        .accessibilityIdentifier("shopping-empty")
+                }
+
                 ForEach(model.list.sections) { section in
                     Text(section.title.uppercased())
                         .font(.system(size: 12, weight: .bold))

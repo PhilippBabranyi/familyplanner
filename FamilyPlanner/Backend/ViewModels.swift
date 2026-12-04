@@ -10,6 +10,9 @@ final class TasksViewModel: ObservableObject {
     @Published private(set) var board = TaskBoard(tasks: [])
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
+    /// Title of the task that was just deleted, as long as it can still be taken back.
+    @Published var undoOffer: String?
+    var undoDraft: TaskDraft?
 
     let source: FamilyDataSource
     private let now: () -> Date
@@ -114,7 +117,10 @@ extension TasksViewModel {
     }
 
     func delete(id: String) async -> Bool {
-        await perform("Die Aufgabe konnte nicht gelöscht werden.") { try await $0.deleteTask(id: id) }
+        let removed = board.tasks.first { $0.id == id }
+        let deleted = await perform("Die Aufgabe konnte nicht gelöscht werden.") { try await $0.deleteTask(id: id) }
+        if deleted, let removed { offerUndo(of: removed) }
+        return deleted
     }
 }
 
@@ -184,6 +190,9 @@ final class WeekViewModel: ObservableObject {
     /// A day the week view should select, set by a tap on a notification and taken over by the view.
     @Published private(set) var focusedDay: Weekday?
     @Published private(set) var errorMessage: String?
+    /// Title of the entry that was just deleted, as long as it can still be taken back.
+    @Published var undoOffer: String?
+    var undoDraft: CalendarItemDraft?
 
     /// The week of today. Today's screen and the pickup logic always work on this week.
     let weekStart: Date
@@ -293,7 +302,12 @@ final class WeekViewModel: ObservableObject {
     }
 
     func deleteItem(id: String) async -> Bool {
-        await change("Der Termin konnte nicht gelöscht werden.") { try await $0.deleteCalendarItem(id: id) }
+        let removed = storedItem(id: id)
+        let deleted = await change("Der Termin konnte nicht gelöscht werden.") {
+            try await $0.deleteCalendarItem(id: id)
+        }
+        if deleted, let removed { offerUndo(of: removed) }
+        return deleted
     }
 
     /// True if the item of today has already begun.
