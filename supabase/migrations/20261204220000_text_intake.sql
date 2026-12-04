@@ -7,7 +7,7 @@
 alter table public.inbox_items alter column mailbox_id drop not null;
 
 -- The link may now be empty (nothing to open); anything else must still be a Gmail link.
-alter table public.inbox_items drop constraint inbox_items_link_check;
+alter table public.inbox_items drop constraint if exists inbox_items_link_check;
 alter table public.inbox_items
   add constraint inbox_items_link_check check (link = '' or link like 'https://mail.google.com/%');
 
