@@ -75,7 +75,7 @@ struct WeekView: View {
                         .background(Theme.sage, in: Capsule())
                 }
 
-                if plan.items(on: day).isEmpty && !hasPickup(on: day) && plan.holidays[day] == nil {
+                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     Text(EmptyTexts.emptyDay)
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.muted)
@@ -136,13 +136,6 @@ struct WeekView: View {
         }
         .sheet(isPresented: $showsPickups) {
             PickupSheet(model: model)
-        }
-    }
-
-    private func hasPickup(on day: Weekday) -> Bool {
-        model.children.contains { child in
-            let childPlan = model.shownWeekPlan(for: child.id)
-            return childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil
         }
     }
 
