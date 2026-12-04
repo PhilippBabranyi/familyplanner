@@ -73,6 +73,7 @@ extension FamilyDataSource {
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
     func loadLastMailAt() async throws -> Date? { nil }
+    func submitText(_ text: String) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
     func setPickupAlarm(minutes: Int?, child: String?) async throws {}
     func currentMemberId() async throws -> String? { nil }
