@@ -68,21 +68,11 @@ struct WeekView: View {
                 }
 
                 if let holiday = plan.holidays[day] {
-                    Text("Ferien: \(holiday) · kein Pickup")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .background(Theme.sage, in: Capsule())
+                    HolidayChip(name: holiday)
                 }
 
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
-                    Text(EmptyTexts.emptyDay)
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 90)
-                        .accessibilityIdentifier("week-empty-day")
+                    EmptyDayText()
                 }
 
                 ForEach(plan.items(on: day)) { item in
