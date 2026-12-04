@@ -146,6 +146,21 @@ Deno.test("sends the evening digest at 19:00", async () => {
   assertEquals(pushes[0].message.day, "2026-12-02");
 });
 
+Deno.test("on Sunday at 19:00 the evening push is the look at the week, and opens Monday", async () => {
+  // 2026-12-06 is a Sunday.
+  const { deps, pushes } = setup({ now: "2026-12-06T18:02:00Z", data: openPickupData });
+  assertEquals((await (await call(deps)).json()).sent, ["evening"]);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].message.title.includes("Woche"), true);
+  assertEquals(pushes[0].message.day, "2026-12-07");
+});
+
+Deno.test("on the other evenings the push still talks about tomorrow", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-05T18:02:00Z" });
+  await call(deps);
+  assertEquals(pushes[0].message.title.includes("Woche"), false);
+});
+
 // 2026-12-02 is a Wednesday: tomorrow (Thursday 12-03) has a pickup. Nobody is entered for it here.
 const openPickupData: FamilyData = {
   ...emptyData,
