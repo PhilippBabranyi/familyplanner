@@ -17,11 +17,23 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
+    /// Ticks a task off: the list changes at once and the phone is asked to save it. The request is queued by the
+    /// system, so it also arrives when the phone is out of reach for a while.
+    func complete(taskId: String) {
+        guard let current = snapshot else { return }
+        show(current.completing(taskId: taskId))
+        guard WCSession.isSupported() else { return }
+        WCSession.default.transferUserInfo(WatchCommand.completeTask(id: taskId).userInfo)
+    }
+
+    private func show(_ new: TodaySnapshot) {
+        if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
+        DispatchQueue.main.async { self.snapshot = new }
+    }
+
     private func take(_ context: [String: Any]) {
-        guard let received = TodaySnapshot.decode(context: context),
-              let data = context[TodaySnapshot.contextKey] as? Data else { return }
-        UserDefaults.standard.set(data, forKey: Self.saveKey)
-        DispatchQueue.main.async { self.snapshot = received }
+        guard let received = TodaySnapshot.decode(context: context) else { return }
+        show(received)
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {

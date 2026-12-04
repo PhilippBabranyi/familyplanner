@@ -3,14 +3,7 @@ import SwiftUI
 /// Gives every person of the family a colour of their own. The colours differ clearly from each other and
 /// leave out red and orange, which mean "open" and "changed" for the pickup.
 enum AssigneePalette {
-    static let colors: [Color] = [
-        Color(hex: 0x6C9BC4), // blue
-        Color(hex: 0x7DB48A), // green
-        Color(hex: 0xA68CC7), // purple
-        Color(hex: 0xDCBF55), // mustard
-        Color(hex: 0x5BB5B0), // teal
-        Color(hex: 0xC48FB0) // mauve
-    ]
+    static let colors: [Color] = PersonColors.hexes.map { Color(hex: $0) }
 
     /// The people of the family, in a fixed order. Everyone gets the colour at their position.
     static var roster: [String] = []

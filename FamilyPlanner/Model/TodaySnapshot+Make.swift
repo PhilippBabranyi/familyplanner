@@ -25,7 +25,8 @@ extension TodaySnapshot {
             holiday: first.holidays[day],
             pickup: plans.compactMap { pickupLine($0.data, $0.plan, day, members) }.joined(separator: "\n").nilIfEmpty,
             entries: (timed + untimed).map(entry),
-            cash: cash > 0 ? "Bargeld heute: \(formattedEuros(cents: cash))" : nil
+            cash: cash > 0 ? "Bargeld heute: \(formattedEuros(cents: cash))" : nil,
+            pickupOpen: plans.contains { $0.plan.pickupTime(on: day) != nil && $0.plan.driverByDay[day] == nil }
         )
     }
 
@@ -36,7 +37,9 @@ extension TodaySnapshot {
             title: item.title,
             who: item.assignee,
             isTask: item.taskId != nil,
-            isDone: item.isDone
+            isDone: item.isDone,
+            taskId: item.taskId,
+            colorIndex: item.assignee.map { AssigneePalette.index(for: $0) }
         )
     }
 

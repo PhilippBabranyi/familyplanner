@@ -34,9 +34,24 @@ struct RootView: View {
         }
         // A task saved or deleted in the task list shows up in the week and sets its alarm right away.
         tasksModel.afterChange = { [weak weekModel] in await weekModel?.load() }
+        // A tap on the watch finishes the task here. If that fails (not signed in yet), it is kept for later.
+        let queue = WatchCommandQueue()
+        WatchConnection.shared.onCommand = { [weak tasksModel] command in
+            queue.add(command)
+            await queue.drain { await Self.perform($0, on: tasksModel) }
+        }
         _week = StateObject(wrappedValue: weekModel)
         let badge = UNUserNotificationCenter.current()
         _inbox = StateObject(wrappedValue: InboxViewModel(source: dataSource, badge: badge))
+    }
+
+    /// Carries out a request from the watch. True if it is done and can be forgotten.
+    @MainActor
+    private static func perform(_ command: WatchCommand, on tasks: TasksViewModel?) async -> Bool {
+        guard let tasks else { return false }
+        switch command {
+        case let .completeTask(id): return await tasks.markDone(id: id)
+        }
     }
 
     var body: some View {
@@ -63,6 +78,7 @@ struct RootView: View {
             guard auth.state == .signedIn else { return }
             await week.load()
             await inbox.load()
+            await WatchCommandQueue().drain { await Self.perform($0, on: tasks) }
             await PushPermission.request()
             openSuggestionsIfRequested()
             openDayIfRequested()

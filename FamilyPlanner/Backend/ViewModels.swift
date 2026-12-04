@@ -106,6 +106,13 @@ extension TasksViewModel {
         return await perform("Die Aufgabe konnte nicht gespeichert werden.") { try await $0.saveTask(clean) }
     }
 
+    /// Finishes the task (used when it is ticked off on the watch).
+    func markDone(id: String) async -> Bool {
+        await perform("Die Änderung konnte nicht gespeichert werden.") {
+            try await $0.setTaskStatus(id: id, status: .done)
+        }
+    }
+
     func delete(id: String) async -> Bool {
         await perform("Die Aufgabe konnte nicht gelöscht werden.") { try await $0.deleteTask(id: id) }
     }
