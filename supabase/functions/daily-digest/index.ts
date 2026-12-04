@@ -1,7 +1,7 @@
 // Edge Function `daily-digest`.
 //
 // Sends the family a push with the day: in the morning (7:00 on weekdays, 8:30 at the weekend) what is on today,
-// in the evening (19:00) what is on tomorrow. A timer in the database (pg_cron) calls this function every few
+// in the evening (19:00) what is on tomorrow (on Sunday: the whole coming week). A timer in the database (pg_cron) calls this function every few
 // minutes; the function decides itself whether a slot is due and sends each slot at most once per day.
 //
 // Deploy with "Verify JWT" switched OFF. The caller proves itself with the header `x-digest-secret`, which must
@@ -28,6 +28,7 @@ import {
 } from "./digest.ts";
 import { entryPushes, type Member, type NewEntry } from "./entries.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
+import { buildWeekDigest, weekAhead } from "./week.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
@@ -109,8 +110,13 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
   if (!(await deps.store.claimSlot(familyId, clock.date, slot))) return false;
   try {
     const data = await deps.store.loadFamilyData(familyId);
+    // On Sunday evening the push looks at the whole week; tapping it opens Monday.
+    const week = slot === "evening" && clock.weekday === 7;
     const day = targetDate(slot, clock.date);
-    const message = { ...buildDigest(slot, planDay(data, day), deps.random), day };
+    const content = week
+      ? buildWeekDigest(weekAhead(data, clock.date), deps.random)
+      : buildDigest(slot, planDay(data, day), deps.random);
+    const message = { ...content, day };
     const tokens = await deps.store.loadDeviceTokens(familyId);
     if (tokens.length === 0) return true;
     const { invalid } = await deps.push(tokens, message);
