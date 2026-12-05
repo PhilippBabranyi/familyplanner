@@ -40,7 +40,7 @@ struct RootView: View {
         // command in the queue first; if it cannot be done now (not signed in, no network), it is tried again later.
         let badge = UNUserNotificationCenter.current()
         let inboxModel = InboxViewModel(source: dataSource, badge: badge)
-        WatchConnection.shared.onCommand = { [weak tasksModel] command in
+        WatchConnection.shared.onCommand = { [weak tasksModel] _ in
             let handler = WatchCommandHandler(tasks: tasksModel, inbox: inboxModel)
             await WatchCommandQueue().drain { await handler.perform($0) }
         }

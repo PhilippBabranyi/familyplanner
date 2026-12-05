@@ -198,14 +198,14 @@ final class WeekViewModel: ObservableObject {
     @Published private(set) var weekStart: Date
     /// The week the week screen currently shows; the person can leave the current week.
     @Published private(set) var shownWeekStart: Date
-    /// The day the app treats as today. It moves on by itself (see `rollOver`) when the app stays open overnight.
+    /// The day the app treats as today; `rollOver` moves it on when the app stays open overnight.
     @Published private(set) var today: Date
-    /// Tells the current time when "today" has to move on. Nil (previews, tests): today stays as given at the start.
+    /// The current time for `rollOver`. Nil (previews, tests): today stays as given.
     private let clock: (() -> Date)?
     let source: FamilyDataSource
     let calendar = WeekBuilder.calendar()
     private var running: Task<Void, Never>?
-    /// How many changes were made so far, and how many when the running load started.
+    /// Changes made so far, and how many there were when the running load started.
     private var changes = 0
     private var runningAfterChange = 0
 
@@ -218,14 +218,13 @@ final class WeekViewModel: ObservableObject {
         self.shownWeekStart = start
     }
 
-    /// Moves "today" on if the calendar day changed since the app last looked, for example because it was left open
-    /// overnight. A person who looked at the current week keeps looking at the current week.
+    /// Moves "today" on if the day changed (app left open overnight). Whoever looked at the current week still does.
     func rollOver() {
         guard let now = clock?(), !calendar.isDate(now, inSameDayAs: today) else { return }
-        let followsCurrentWeek = shownWeekStart == weekStart
+        let follows = shownWeekStart == weekStart
         today = now
         weekStart = WeekBuilder.weekStart(containing: now, calendar: calendar)
-        if followsCurrentWeek { shownWeekStart = weekStart }
+        if follows { shownWeekStart = weekStart }
     }
 
     var isShowingCurrentWeek: Bool { shownWeekStart == weekStart }
@@ -283,16 +282,8 @@ final class WeekViewModel: ObservableObject {
         calendar.component(.day, from: date(of: day))
     }
 
-    func members() async -> [Member] {
-        (try? await source.loadMembers()) ?? []
-    }
-
-    func storedItem(id: String) -> StoredCalendarItem? {
-        data.items.first { $0.id == id }
-    }
-
-    /// Loads the week. If a load is already running (the app asks from two places when it opens), this one joins
-    /// it instead of asking the server again. After a change, a new load always starts: it must not show old data.
+    /// Loads the week. A load that is already running (the app asks twice when it opens) is joined, not repeated;
+    /// after a change a new one always starts.
     func load() async {
         rollOver()
         if let running, runningAfterChange == changes {

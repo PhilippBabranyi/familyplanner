@@ -128,4 +128,12 @@ extension WeekViewModel {
         guard let id else { return nil }
         return accounts.first { $0.id == id }?.name ?? "jemand"
     }
+
+    func members() async -> [Member] {
+        (try? await source.loadMembers()) ?? []
+    }
+
+    func storedItem(id: String) -> StoredCalendarItem? {
+        data.items.first { $0.id == id }
+    }
 }
