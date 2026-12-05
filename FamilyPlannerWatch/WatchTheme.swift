@@ -24,6 +24,8 @@ enum WatchTheme {
     static let butter = Color(hex: 0xE5D8A9)
     /// A pickup nobody has taken over yet, like on the phone.
     static let pickupOpen = Color(hex: 0xC8473F)
+    /// The red as text on the light background (darker, to be readable).
+    static let pickupText = Color(hex: 0x9B2F28)
     static let pickupFill = Color(hex: 0xC8473F).opacity(0.14)
 
     /// Headline font.
