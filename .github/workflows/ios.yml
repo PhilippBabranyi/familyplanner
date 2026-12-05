@@ -38,7 +38,7 @@ jobs:
           fi
           files=$(git diff --name-only "origin/$BASE...HEAD")
           echo "$files"
-          if echo "$files" | grep -qE '^(FamilyPlanner/|FamilyPlannerTests/|FamilyPlannerUITests/|project\.yml$|\.swiftlint\.yml$|\.github/workflows/ios\.yml$)'; then
+          if echo "$files" | grep -qE '^(FamilyPlanner/|FamilyPlannerWatch/|FamilyPlannerShared/|FamilyPlannerTests/|FamilyPlannerUITests/|project\.yml$|\.swiftlint\.yml$|\.github/workflows/ios\.yml$)'; then
             echo "swift=true" >> "$GITHUB_OUTPUT"
           else
             echo "swift=false" >> "$GITHUB_OUTPUT"
