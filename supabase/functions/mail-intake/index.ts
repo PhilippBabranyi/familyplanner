@@ -13,7 +13,7 @@
 // The key for the model is the Supabase secret ANTHROPIC_API_KEY.
 
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
-import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "./push.ts";
+import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
 
 export interface IntakeItem {
   gmailMessageId: string;

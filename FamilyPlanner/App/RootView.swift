@@ -20,7 +20,9 @@ struct RootView: View {
         let tasksModel = TasksViewModel(source: dataSource)
         _tasks = StateObject(wrappedValue: tasksModel)
         _shopping = StateObject(wrappedValue: ShoppingViewModel(source: dataSource))
-        let weekModel = WeekViewModel(source: dataSource, now: now)
+        let weekModel = WeekViewModel(
+            source: dataSource, now: now, clock: dataSource is DemoDataSource ? nil : { Date() }
+        )
         // The demo (previews and UI tests) never sets real alarms and never talks to a watch.
         if !(dataSource is DemoDataSource) {
             let scheduler = SystemAlarmCenter.make().map { AlarmScheduler(center: $0) }
@@ -34,15 +36,13 @@ struct RootView: View {
         }
         // A task saved or deleted in the task list shows up in the week and sets its alarm right away.
         tasksModel.afterChange = { [weak weekModel] in await weekModel?.load() }
-        // A tap on the watch finishes the task here; dictated text becomes a suggestion.
-        // If that fails (not signed in yet), it is kept for later.
-        let queue = WatchCommandQueue()
+        // A tap on the watch finishes the task here; dictated text becomes a suggestion. The connection keeps every
+        // command in the queue first; if it cannot be done now (not signed in, no network), it is tried again later.
         let badge = UNUserNotificationCenter.current()
         let inboxModel = InboxViewModel(source: dataSource, badge: badge)
-        WatchConnection.shared.onCommand = { [weak tasksModel] command in
-            queue.add(command)
+        WatchConnection.shared.onCommand = { [weak tasksModel] _ in
             let handler = WatchCommandHandler(tasks: tasksModel, inbox: inboxModel)
-            await queue.drain { await handler.perform($0) }
+            await WatchCommandQueue().drain { await handler.perform($0) }
         }
         _week = StateObject(wrappedValue: weekModel)
         _inbox = StateObject(wrappedValue: inboxModel)
@@ -82,6 +82,9 @@ struct RootView: View {
             guard phase == .active, auth.state == .signedIn else { return }
             // Coming back to the app: show what the family entered in the meantime.
             Task {
+                // What the watch asked for while the app was closed is done first, so that the bell is up to date.
+                let handler = WatchCommandHandler(tasks: tasks, inbox: inbox)
+                await WatchCommandQueue().drain { await handler.perform($0) }
                 await week.load()
                 await tasks.load()
                 await shopping.load()

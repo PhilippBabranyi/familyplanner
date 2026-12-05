@@ -29,7 +29,7 @@ struct DayContent: View {
             if let cash = snapshot.cash {
                 Label(cash, systemImage: "eurosign.circle.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchTheme.background)
+                    .foregroundStyle(WatchTheme.text)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(WatchTheme.butter, in: Capsule())
@@ -52,7 +52,7 @@ struct DayContent: View {
             .foregroundStyle(open ? WatchTheme.pickupOpen : WatchTheme.text)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(open ? WatchTheme.pickupFill : WatchTheme.sageFill,
+            .background(open ? WatchTheme.pickupFill : WatchTheme.sageLight,
                         in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
@@ -88,6 +88,7 @@ struct DayContent: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(WatchTheme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(WatchTheme.cardEdge))
     }
 
     private func detail(_ entry: TodaySnapshot.Entry) -> String {

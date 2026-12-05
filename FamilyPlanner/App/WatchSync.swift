@@ -77,8 +77,17 @@ final class WatchConnection: NSObject, WatchContextSending, WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        Task { @MainActor in await receive(userInfo) }
+    }
+
+    /// The command is written to the queue before anything else: when the phone starts the app in the background
+    /// there is no screen yet and nobody to handle it, and it must not be lost. The queue is worked off as soon as
+    /// the app is in front and signed in.
+    @MainActor
+    func receive(_ userInfo: [String: Any], queue: WatchCommandQueue = WatchCommandQueue()) async {
         guard let command = WatchCommand(userInfo: userInfo) else { return }
-        Task { @MainActor in await onCommand?(command) }
+        queue.add(command)
+        await onCommand?(command)
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
