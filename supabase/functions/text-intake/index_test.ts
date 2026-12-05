@@ -1,6 +1,7 @@
 // Run with: TEXT_INTAKE_TEST=1 deno test --allow-env supabase/functions/text-intake
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { type Analyzer, fallbackSuggestion, type Suggestion } from "../_shared/analyze.ts";
+import type { PushMessage } from "../_shared/push.ts";
 import { type Dependencies, handleRequest, MAX_TEXT_CHARS, type NewRow, type Person, type Store } from "./index.ts";
 
 const alex: Person = { userId: "u-alex", familyId: "f1" };
@@ -9,7 +10,21 @@ const task: Suggestion = {
   summary: "Am Freitag Sportsachen mitbringen.",
 };
 
-function setup(options: { person?: Person | null; suggestions?: Suggestion[]; failAnalysis?: boolean; recent?: number } = {}) {
+function setup(
+  options: {
+    person?: Person | null;
+    suggestions?: Suggestion[];
+    failAnalysis?: boolean;
+    recent?: number;
+    phones?: string[];
+    open?: number;
+    failPush?: boolean;
+    invalid?: string[];
+  } = {},
+) {
+  const pushes: { tokens: string[]; message: PushMessage }[] = [];
+  const phonesAskedFor: string[] = [];
+  const deleted: string[] = [];
   const saved: NewRow[] = [];
   const analyzed: { body: string; context: string; today: string }[] = [];
   const tokens: string[] = [];
@@ -24,14 +39,34 @@ function setup(options: { person?: Person | null; suggestions?: Suggestion[]; fa
       saved.push(...rows);
       return Promise.resolve(rows.length);
     },
+    loadDeviceTokens: (userId) => {
+      phonesAskedFor.push(userId);
+      return Promise.resolve(options.phones ?? ["phone-of-alex"]);
+    },
+    deleteDeviceTokens: (tokens) => {
+      deleted.push(...tokens);
+      return Promise.resolve();
+    },
+    countOpenSuggestions: () => Promise.resolve(options.open ?? 3),
   };
   const analyze: Analyzer = (input) => {
     analyzed.push({ body: input.body, context: input.context, today: input.today });
     if (options.failAnalysis) return Promise.reject(new Error("api down"));
     return Promise.resolve(options.suggestions ?? [task]);
   };
-  const deps: Dependencies = { store, analyze, today: () => "2026-12-04", now: () => new Date("2026-12-04T20:00:00Z") };
-  return { deps, saved, analyzed, tokens };
+  const push = (phones: string[], message: PushMessage) => {
+    if (options.failPush) return Promise.reject(new Error("apns down"));
+    pushes.push({ tokens: phones, message });
+    return Promise.resolve({ invalid: options.invalid ?? [] });
+  };
+  const deps: Dependencies = {
+    store,
+    analyze,
+    push,
+    today: () => "2026-12-04",
+    now: () => new Date("2026-12-04T20:00:00Z"),
+  };
+  return { deps, saved, analyzed, tokens, pushes, phonesAskedFor, deleted };
 }
 
 const call = (deps: Dependencies, body: unknown, headers: Record<string, string> = { authorization: "Bearer jwt" }) =>
@@ -147,4 +182,41 @@ Deno.test("the answer never contains the secret token", async () => {
   assertEquals(tokens, ["secret-jwt-value"]);
   assertEquals((await response.text()).includes("secret-jwt-value"), false);
   assertStringIncludes(response.headers.get("content-type") ?? "", "json");
+});
+
+Deno.test("the person who sent the text gets a push on their own phones, with the number of open suggestions", async () => {
+  const { deps, pushes, phonesAskedFor } = setup({ open: 4 });
+  await call(deps, { text: "Friday sports day" });
+  assertEquals(phonesAskedFor, ["u-alex"]);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].tokens, ["phone-of-alex"]);
+  assertEquals(pushes[0].message.badge, 4);
+  assertStringIncludes(pushes[0].message.body, "Sportsachen mitbringen");
+});
+
+Deno.test("no push when the text had nothing to do", async () => {
+  const { deps, pushes } = setup({ suggestions: [fallbackSuggestion("Thanks!")] });
+  await call(deps, { text: "Thanks everyone!" });
+  assertEquals(pushes.length, 0);
+});
+
+Deno.test("no push when the sender has no phone registered", async () => {
+  const { deps, pushes } = setup({ phones: [] });
+  const response = await call(deps, { text: "Friday sports day" });
+  assertEquals(response.status, 200);
+  assertEquals(pushes.length, 0);
+});
+
+Deno.test("a failing push does not fail the request: the suggestion is saved and the answer says so", async () => {
+  const { deps, saved } = setup({ failPush: true });
+  const response = await call(deps, { text: "Friday sports day" });
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).saved, 1);
+  assertEquals(saved.length, 1);
+});
+
+Deno.test("phones that Apple no longer accepts are forgotten", async () => {
+  const { deps, deleted } = setup({ phones: ["good", "stale"], invalid: ["stale"] });
+  await call(deps, { text: "Friday sports day" });
+  assertEquals(deleted, ["stale"]);
 });

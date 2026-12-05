@@ -19,20 +19,21 @@ struct TodayView: View {
                                     .foregroundStyle(WatchTheme.text)
                                     .frame(maxWidth: .infinity, minHeight: 40)
                                     .background(WatchTheme.card, in: Capsule())
+                                    .overlay(Capsule().stroke(WatchTheme.cardEdge))
                             }
                             .buttonStyle(.plain)
                         }
                         DictationField(store: store)
                     }
                 }
-                .containerBackground(WatchTheme.background.gradient, for: .navigation)
+                .containerBackground(WatchTheme.background, for: .navigation)
             } else {
                 Text("Öffne den Familienplaner auf dem iPhone, dann erscheint hier der Tag.")
                     .font(.footnote)
                     .foregroundStyle(WatchTheme.muted)
                     .multilineTextAlignment(.center)
                     .padding()
-                    .containerBackground(WatchTheme.background.gradient, for: .navigation)
+                    .containerBackground(WatchTheme.background, for: .navigation)
             }
         }
     }
@@ -45,10 +46,14 @@ struct WeekOverview: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
+                Text("Woche")
+                    .font(WatchTheme.display(18))
+                    .foregroundStyle(WatchTheme.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(days, id: \.dayTitle) { day in
                     NavigationLink {
                         ScrollView { DayContent(snapshot: day, store: nil, canTick: false) }
-                            .containerBackground(WatchTheme.background.gradient, for: .navigation)
+                            .containerBackground(WatchTheme.background, for: .navigation)
                     } label: {
                         row(day)
                     }
@@ -56,8 +61,7 @@ struct WeekOverview: View {
                 }
             }
         }
-        .navigationTitle("Woche")
-        .containerBackground(WatchTheme.background.gradient, for: .navigation)
+        .containerBackground(WatchTheme.background, for: .navigation)
     }
 
     private func row(_ day: TodaySnapshot) -> some View {
@@ -74,6 +78,7 @@ struct WeekOverview: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(WatchTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchTheme.cardEdge))
     }
 }
 
@@ -86,14 +91,14 @@ struct DictationField: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: "mic.fill").foregroundStyle(WatchTheme.accent)
-                TextField("Neues sagen", text: $draft)
+                Image(systemName: "square.and.pencil").foregroundStyle(WatchTheme.accent)
+                TextField("Neues eintragen", text: $draft)
                     .submitLabel(.send)
                     .onSubmit(send)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 40)
-            .background(WatchTheme.sageFill, in: Capsule())
+            .background(WatchTheme.sageLight, in: Capsule())
             if sent {
                 Text("Gesendet. Der Vorschlag wartet in der Glocke auf dem iPhone.")
                     .font(.system(size: 11))

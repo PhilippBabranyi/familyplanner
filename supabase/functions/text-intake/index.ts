@@ -10,6 +10,7 @@
 // secret ANTHROPIC_API_KEY. Nothing secret is stored in this file.
 
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
+import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
 
 /** The signed-in person: who they are and which family they belong to. */
 export interface Person {
@@ -34,11 +35,17 @@ export interface Store {
   countRecent(familyId: string, since: Date): Promise<number>;
   loadContext(familyId: string): Promise<string>;
   saveItems(rows: NewRow[]): Promise<number>;
+  /** Push addresses of the phones of this one person. */
+  loadDeviceTokens(userId: string): Promise<string[]>;
+  deleteDeviceTokens(tokens: string[]): Promise<void>;
+  /** How many suggestions of the family are still open: the number on the app icon. */
+  countOpenSuggestions(familyId: string): Promise<number>;
 }
 
 export interface Dependencies {
   store: Store;
   analyze: Analyzer;
+  push: PushSender;
   /** Today in Europe/Berlin as YYYY-MM-DD. */
   today: () => string;
   now: () => Date;
@@ -57,6 +64,23 @@ function json(body: unknown, status = 200): Response {
 export function titleLine(text: string): string {
   const first = text.split("\n").map((line) => line.trim()).find((line) => line.length > 0) ?? "";
   return first.slice(0, 80);
+}
+
+/**
+ * Tells the sender's own phones that the suggestion is in the bell. The sender wrote the text, so the others are not
+ * disturbed. This matters most for the watch, which shows nothing after dictating. A failing push never fails the
+ * request.
+ */
+async function notifySender(person: Person, useful: Suggestion[], deps: Dependencies): Promise<void> {
+  try {
+    const tokens = await deps.store.loadDeviceTokens(person.userId);
+    if (tokens.length === 0) return;
+    const open = await deps.store.countOpenSuggestions(person.familyId);
+    const { invalid } = await deps.push(tokens, buildPushMessage(useful, Math.max(open, useful.length)));
+    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+  } catch (error) {
+    console.error("notify failed", error instanceof Error ? error.message : "unknown error");
+  }
 }
 
 export async function handleRequest(req: Request, deps: Dependencies): Promise<Response> {
@@ -109,6 +133,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     const saved = await deps.store.saveItems(
       useful.map((suggestion, position) => ({ familyId: person.familyId, messageId, position, subject, suggestion })),
     );
+    await notifySender(person, useful, deps);
     return json({ saved, nothingToDo: false });
   } catch (error) {
     console.error("text-intake failed", error instanceof Error ? error.message : "unknown error");
@@ -143,6 +168,21 @@ async function createStore(): Promise<Store> {
       if (error) throw new Error(error.message);
       return data?.context ?? "";
     },
+    async loadDeviceTokens(userId) {
+      const { data, error } = await client.from("device_tokens").select("token").eq("user_id", userId);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => row.token as string);
+    },
+    async deleteDeviceTokens(tokens) {
+      const { error } = await client.from("device_tokens").delete().in("token", tokens);
+      if (error) throw new Error(error.message);
+    },
+    async countOpenSuggestions(familyId) {
+      const { count, error } = await client.from("inbox_items").select("id", { count: "exact", head: true })
+        .eq("family_id", familyId).eq("status", "new").neq("suggestion->>kind", "none");
+      if (error) throw new Error(error.message);
+      return count ?? 0;
+    },
     async saveItems(rows) {
       const now = new Date().toISOString();
       const { data, error } = await client.from("inbox_items").insert(rows.map((row) => ({
@@ -172,5 +212,13 @@ if (!Deno.env.get("TEXT_INTAKE_TEST")) {
     Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
   );
   const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
-  Deno.serve((req) => handleRequest(req, { store, analyze, today, now: () => new Date() }));
+  const keyPem = Deno.env.get("APNS_KEY_P8");
+  const keyId = Deno.env.get("APNS_KEY_ID");
+  const teamId = Deno.env.get("APNS_TEAM_ID");
+  const apns: ApnsConfig | null = keyPem && keyId && teamId
+    ? { keyPem, keyId, teamId, topic: Deno.env.get("APNS_TOPIC") ?? "de.babranyi.familyplanner" }
+    : null;
+  if (!apns) console.error("push is off: APNS_KEY_P8, APNS_KEY_ID or APNS_TEAM_ID is not set");
+  const push = createApnsSender(apns);
+  Deno.serve((req) => handleRequest(req, { store, analyze, push, today, now: () => new Date() }));
 }
