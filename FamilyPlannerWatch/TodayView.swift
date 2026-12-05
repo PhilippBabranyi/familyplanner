@@ -23,7 +23,7 @@ struct TodayView: View {
                         .foregroundStyle(WatchTheme.muted)
                         .multilineTextAlignment(.center)
                         .padding()
-                        .containerBackground(WatchTheme.background, for: .navigation)
+                        .containerBackground(WatchTheme.screen, for: .navigation)
                 }
             }
             .navigationDestination(for: WatchRoute.self) { route in

@@ -28,6 +28,18 @@ enum WatchTheme {
     static let pickupText = Color(hex: 0x9B2F28)
     static let pickupFill = Color(hex: 0xC8473F).opacity(0.14)
 
+    /// The background of a screen: cream, with a dark green band at the very top. The time of the watch is drawn by the
+    /// system in white there, and white on cream cannot be read.
+    static let screen = LinearGradient(
+        stops: [
+            .init(color: accent, location: 0),
+            .init(color: accent, location: 0.06),
+            .init(color: background, location: 0.2),
+            .init(color: background, location: 1)
+        ],
+        startPoint: .top, endPoint: .bottom
+    )
+
     /// Headline font.
     static func display(_ size: CGFloat) -> Font {
         .system(size: size, weight: .semibold)

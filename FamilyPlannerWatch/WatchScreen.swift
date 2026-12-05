@@ -21,7 +21,7 @@ struct WatchScreen<Content: View>: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BottomBar(store: store, leading: leading)
         }
-        .containerBackground(WatchTheme.background, for: .navigation)
+        .containerBackground(WatchTheme.screen, for: .navigation)
     }
 }
 
@@ -51,8 +51,8 @@ struct BottomBar: View {
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, 10)
-        .padding(.bottom, 2)
+        .padding(.top, 8)
+        .padding(.bottom, 0)
         .background(
             LinearGradient(colors: [WatchTheme.background.opacity(0), WatchTheme.background],
                            startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35))
@@ -70,9 +70,9 @@ struct BottomBar: View {
     private func roundButton(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(WatchTheme.text)
-                .frame(width: 46, height: 46)
+                .frame(width: 36, height: 36)
                 .background(WatchTheme.card, in: Circle())
                 .overlay(Circle().stroke(WatchTheme.cardEdge))
         }
@@ -86,22 +86,22 @@ struct BottomBar: View {
                 Text("Neu eintragen")
             }
             .textFieldStyle(.plain)
-            .font(.system(size: 15, weight: .semibold))
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(WatchTheme.background)
             .submitLabel(.send)
             .onSubmit(send)
-            .padding(.leading, 38)
-            .padding(.trailing, 34)
+            .padding(.leading, 28)
+            .padding(.trailing, 26)
             HStack {
-                Image(systemName: "pencil").font(.system(size: 15, weight: .semibold))
+                Image(systemName: "pencil").font(.system(size: 12, weight: .semibold))
                 Spacer()
-                Image(systemName: "mic.fill").font(.system(size: 15, weight: .semibold))
+                Image(systemName: "mic.fill").font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(WatchTheme.background)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 11)
             .allowsHitTesting(false)
         }
-        .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46)
+        .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36)
         .background(WatchTheme.accent, in: Capsule())
         .contentShape(Capsule())
     }
