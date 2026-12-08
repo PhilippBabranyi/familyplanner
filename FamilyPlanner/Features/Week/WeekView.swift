@@ -86,6 +86,11 @@ struct WeekView: View {
                         )
                         .contextMenu {
                             Button("Bearbeiten") { edit(item) }
+                            if item.taskId == nil, item.sourceId != nil {
+                                Button(item.cancelled ? "Findet doch statt" : "Ausgefallen") {
+                                    Task { _ = await model.setCancelled(item, cancelled: !item.cancelled) }
+                                }
+                            }
                             if item.taskId == nil {
                                 Button("Löschen", role: .destructive) { askToDelete(item) }
                             }

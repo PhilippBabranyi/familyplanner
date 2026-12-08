@@ -343,9 +343,9 @@ async function createStore(): Promise<Store> {
       return (data ?? []).map((row) => row.id as string);
     },
     async loadFamilyData(familyId) {
-      const [items, holidays, tasks, accounts, people] = await Promise.all([
+      const [items, holidays, tasks, accounts, people, cancellations] = await Promise.all([
         client.from("calendar_items")
-          .select("title,starts_on,at_time,weekdays,repeat_until,skip_holidays,assignee,assignee_person,cash_cents")
+          .select("id,title,starts_on,at_time,weekdays,repeat_until,skip_holidays,assignee,assignee_person,cash_cents")
           .eq("family_id", familyId),
         client.from("holidays").select("name,starts_on,ends_on").eq("family_id", familyId),
         client.from("tasks")
@@ -353,8 +353,15 @@ async function createStore(): Promise<Store> {
           .eq("family_id", familyId).neq("status", "done").not("due_on", "is", null),
         client.from("family_members").select("user_id,display_name").eq("family_id", familyId),
         client.from("household_people").select("id,display_name,has_pickup").eq("family_id", familyId),
+        client.from("calendar_cancellations").select("item_id,on_date").eq("family_id", familyId),
       ]);
       for (const result of [items, holidays, tasks, accounts]) fail(result.error);
+      // The cancelled days are an extra that needs its migration: without it nothing is cancelled.
+      const cancelledOn = new Map<string, string[]>();
+      for (const row of cancellations.error ? [] : cancellations.data ?? []) {
+        const id = row.item_id as string;
+        cancelledOn.set(id, [...(cancelledOn.get(id) ?? []), row.on_date as string]);
+      }
       const names = new Map<string, string>();
       for (const row of accounts.data ?? []) names.set(row.user_id as string, row.display_name as string);
       for (const row of people.data ?? []) names.set(row.id as string, row.display_name as string);
@@ -376,6 +383,7 @@ async function createStore(): Promise<Store> {
           skipHolidays: Boolean(row.skip_holidays),
           assignee: nameOf(row.assignee as string | null, row.assignee_person as string | null),
           cashCents: (row.cash_cents as number | null) ?? null,
+          cancelledOn: cancelledOn.get(row.id as string) ?? [],
         })),
         holidays: (holidays.data ?? []).map((row) => ({
           name: row.name as string,

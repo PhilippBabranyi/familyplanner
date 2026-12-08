@@ -16,6 +16,8 @@ struct TodaySnapshot: Codable, Equatable {
         var taskId: String? = nil
         /// Which colour of the family palette the person has. Nil for everyone.
         var colorIndex: Int? = nil
+        /// True for an appointment that is marked as cancelled ("ausgefallen"). Nil: not cancelled.
+        var cancelled: Bool? = nil
     }
 
     /// "Donnerstag, 3. Dezember".

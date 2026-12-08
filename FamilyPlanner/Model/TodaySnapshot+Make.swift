@@ -55,7 +55,8 @@ extension TodaySnapshot {
             isTask: item.taskId != nil,
             isDone: item.isDone,
             taskId: item.taskId,
-            colorIndex: item.assignee.map { AssigneePalette.index(for: $0) }
+            colorIndex: item.assignee.map { AssigneePalette.index(for: $0) },
+            cancelled: item.cancelled ? true : nil
         )
     }
 

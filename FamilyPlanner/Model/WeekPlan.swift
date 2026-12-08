@@ -24,6 +24,8 @@ struct WeekItem: Identifiable {
     var dayText: String?
     /// True once the cash for this entry is at hand.
     var cashReady = false
+    /// True if the event is marked as cancelled for this day. It stays in the list, crossed out.
+    var cancelled = false
     /// Who the entry is for (member id) and the alarm that was set for that person.
     var assigneeId: String?
     var alarmMinutes: Int?
@@ -77,7 +79,7 @@ struct WeekPlan {
     /// Cash needed on a single day, in cents.
     func cashNeededCents(on day: Weekday) -> Int {
         items(on: day).reduce(0) { total, item in
-            if case let .cash(cents)? = item.tag { return total + cents }
+            if case let .cash(cents)? = item.tag, !item.cancelled { return total + cents }
             return total
         }
     }
@@ -105,7 +107,7 @@ struct WeekPlan {
     var cashEntries: [CashEntry] {
         Weekday.allCases.flatMap { day in
             items(on: day).compactMap { item in
-                guard case let .cash(cents)? = item.tag, cents > 0 else { return nil }
+                guard case let .cash(cents)? = item.tag, cents > 0, !item.cancelled else { return nil }
                 return CashEntry(
                     id: item.id, day: day, title: item.title, cents: cents,
                     sourceId: item.sourceId ?? item.taskId, dayText: item.dayText, isReady: item.cashReady

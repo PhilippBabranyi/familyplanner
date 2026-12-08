@@ -66,6 +66,7 @@ enum WeekBuilder {
                     sourceId: item.id,
                     dayText: dayText,
                     cashReady: data.cashReady.contains("\(item.id)-\(dayText)"),
+                    cancelled: data.cancelled.contains("\(item.id)-\(dayText)"),
                     assigneeId: item.assigneeId,
                     alarmMinutes: item.alarmMinutes
                 ))

@@ -20,6 +20,8 @@ export interface CalendarItem {
   skipHolidays: boolean;
   assignee: string | null;
   cashCents: number | null;
+  /** Days (`yyyy-MM-dd`) on which this appointment is marked as cancelled ("ausgefallen"). */
+  cancelledOn?: string[];
 }
 
 export interface Holiday {
@@ -176,6 +178,7 @@ function hhmm(time: string): string {
 }
 
 function occurs(item: CalendarItem, date: string, weekday: number, inHoliday: boolean): boolean {
+  if (item.cancelledOn?.includes(date)) return false;
   if (item.weekdays.length === 0) return item.startsOn === date;
   if (!item.weekdays.includes(weekday) || item.startsOn > date) return false;
   if (item.repeatUntil && date > item.repeatUntil) return false;
