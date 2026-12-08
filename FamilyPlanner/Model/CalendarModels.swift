@@ -89,6 +89,8 @@ struct CalendarData {
     var pickupNoteOverrides: [String: String] = [:]
     /// Entries whose cash is already at hand, as `<item id>-<yyyy-MM-dd>` (the id of the week entry).
     var cashReady: Set<String> = []
+    /// Entries that are cancelled ("ausgefallen"), as `<item id>-<yyyy-MM-dd>`: they stay visible, marked.
+    var cancelled: Set<String> = []
     /// Minutes before the pickup at which the person who picks up gets an alarm. Nil: no alarm.
     var pickupAlarmMinutes: Int?
     /// The child this pickup data belongs to. Nil while no child has a pickup yet.

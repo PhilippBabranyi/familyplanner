@@ -101,8 +101,8 @@ struct DayContent: View {
                 Text(entry.title)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(WatchTheme.text)
-                    .strikethrough(entry.isDone)
-                    .opacity(entry.isDone ? 0.5 : 1)
+                    .strikethrough(entry.isDone || entry.cancelled == true)
+                    .opacity(entry.isDone || entry.cancelled == true ? 0.5 : 1)
                 Text(detail(entry)).font(.system(size: 12)).foregroundStyle(WatchTheme.muted)
             }
             Spacer(minLength: 0)
@@ -119,6 +119,7 @@ struct DayContent: View {
     }
 
     private func detail(_ entry: TodaySnapshot.Entry) -> String {
-        [entry.time, entry.who, entry.isTask ? "Aufgabe" : nil].compactMap { $0 }.joined(separator: " · ")
+        [entry.cancelled == true ? "Ausgefallen" : nil, entry.time, entry.who, entry.isTask ? "Aufgabe" : nil]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 }

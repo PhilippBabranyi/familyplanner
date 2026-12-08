@@ -124,6 +124,22 @@ Deno.test("series skip holidays, and there is no pickup on a holiday", () => {
   assertEquals(plan.items, []);
 });
 
+Deno.test("a cancelled appointment is not in the digest, and neither is its cash", () => {
+  const cancelled: FamilyData = {
+    ...data,
+    items: data.items.map((item) => item.title === "Zahnarzt" ? { ...item, cancelledOn: ["2026-12-03"] } : item),
+  };
+  const plan = planDay(cancelled, "2026-12-03");
+  assertEquals(plan.items.map((i) => i.title), ["Ballet"]);
+  assertEquals(plan.cashCents, 500);
+});
+
+Deno.test("only the cancelled day of a series drops out", () => {
+  const cancelled: FamilyData = { ...data, items: [{ ...data.items[0], cancelledOn: ["2026-12-03"] }] };
+  assertEquals(planDay(cancelled, "2026-12-03").items, []);
+  assertEquals(planDay(cancelled, "2026-12-17").items.map((i) => i.title), ["Ballet"]);
+});
+
 Deno.test("a series ends after its last day", () => {
   const ended: FamilyData = { ...data, items: [{ ...data.items[0], repeatUntil: "2026-11-30" }] };
   assertEquals(planDay(ended, "2026-12-03").items, []);

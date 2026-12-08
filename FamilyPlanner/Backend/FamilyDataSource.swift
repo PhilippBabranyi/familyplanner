@@ -60,6 +60,8 @@ protocol FamilyDataSource {
     func loadLastMailAt() async throws -> Date?
     /// Marks the cash of an entry on a day as at hand (or takes the mark away).
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws
+    /// Marks an appointment on one day as cancelled (or takes the mark away). Other days of a series stay.
+    func setCancelled(itemId: String, day: String, cancelled: Bool) async throws
 
     // People
     func loadMembers() async throws -> [Member]
@@ -75,6 +77,7 @@ extension FamilyDataSource {
     func loadLastMailAt() async throws -> Date? { nil }
     func submitText(_ text: String) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
+    func setCancelled(itemId: String, day: String, cancelled: Bool) async throws {}
     func setPickupAlarm(minutes: Int?, child: String?) async throws {}
     func currentMemberId() async throws -> String? { nil }
     func loadTaskSeries(id: String) async throws -> TaskSeriesDraft? { nil }
@@ -262,6 +265,11 @@ actor DemoDataSource: FamilyDataSource {
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {
         let key = "\(sourceId)-\(day)"
         if ready { calendar.cashReady.insert(key) } else { calendar.cashReady.remove(key) }
+    }
+
+    func setCancelled(itemId: String, day: String, cancelled: Bool) async throws {
+        let key = "\(itemId)-\(day)"
+        if cancelled { calendar.cancelled.insert(key) } else { calendar.cancelled.remove(key) }
     }
 
     func loadMembers() async throws -> [Member] { DemoData.members }

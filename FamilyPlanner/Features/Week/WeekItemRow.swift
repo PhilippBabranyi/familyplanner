@@ -16,16 +16,23 @@ struct WeekItemRow: View {
                 HStack(spacing: 6) {
                     Text(item.title)
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(item.isDone ? Theme.muted : Theme.text)
-                        .strikethrough(item.isDone)
-                    if item.ringsAlarm { AlarmBadge() }
+                        .foregroundStyle(item.isDone || item.cancelled ? Theme.muted : Theme.text)
+                        .strikethrough(item.isDone || item.cancelled)
+                    if item.ringsAlarm, !item.cancelled { AlarmBadge() }
                 }
                 if let note = item.note {
                     Text(note)
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                 }
-                if let label = tagLabel {
+                if item.cancelled {
+                    Text("Ausgefallen")
+                        .font(.system(size: 11, weight: .bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(Theme.muted.opacity(0.18), in: Capsule())
+                        .foregroundStyle(Theme.muted)
+                } else if let label = tagLabel {
                     Text(label.text)
                         .font(.system(size: 11, weight: .bold))
                         .padding(.horizontal, 10)
@@ -44,6 +51,7 @@ struct WeekItemRow: View {
         .frame(minHeight: 60)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .shadow(color: Theme.shadow.opacity(0.5), radius: 5, x: 0, y: 2)
+        .opacity(item.cancelled ? 0.6 : 1)
     }
 
     /// The time, or for a task a check mark (with the time if it has one).

@@ -62,6 +62,7 @@ enum AlarmPlanner {
             let date = WeekBuilder.date(of: day, weekStart: weekStart, calendar: calendar)
             for item in plan.items(on: day) {
                 guard let minutes = item.alarmMinutes, item.assigneeId == memberId, item.hasTime, !item.isDone,
+                      !item.cancelled,
                       let fire = fireDate(on: date, at: item.time, minutes: minutes, calendar: calendar)
                 else { continue }
                 result.append(PlannedAlarm(key: item.id, fireAt: fire, title: "\(item.title) um \(item.time)"))
