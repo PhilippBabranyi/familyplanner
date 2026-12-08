@@ -21,6 +21,8 @@ struct WatchScreen<Content: View>: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BottomBar(store: store, leading: leading)
         }
+        // The system keeps a free strip at the bottom; without this the bar floated above it.
+        .ignoresSafeArea(.container, edges: .bottom)
         .containerBackground(WatchTheme.screen, for: .navigation)
     }
 }
@@ -31,7 +33,6 @@ struct WatchScreen<Content: View>: View {
 struct BottomBar: View {
     @ObservedObject var store: WatchStore
     let leading: BarLeading
-    @State private var draft = ""
     @State private var sent = false
 
     var body: some View {
@@ -52,7 +53,7 @@ struct BottomBar: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 8)
-        .padding(.bottom, 0)
+        .padding(.bottom, 4)
         .background(
             LinearGradient(colors: [WatchTheme.background.opacity(0), WatchTheme.background],
                            startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35))
@@ -80,35 +81,31 @@ struct BottomBar: View {
         .accessibilityLabel(label)
     }
 
+    /// `TextFieldLink` opens the system input (dictation, Scribble, keyboard) straight from a tap and lets us draw
+    /// the button ourselves. A normal `TextField` put a light rectangle on top of the pill.
     private var pill: some View {
-        ZStack {
-            TextField(text: $draft, prompt: Text("Neu eintragen").foregroundStyle(WatchTheme.background)) {
-                Text("Neu eintragen")
-            }
-            .textFieldStyle(.plain)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(WatchTheme.background)
-            .submitLabel(.send)
-            .onSubmit(send)
-            .padding(.leading, 28)
-            .padding(.trailing, 26)
-            HStack {
+        TextFieldLink(prompt: Text("Neu eintragen")) {
+            HStack(spacing: 6) {
                 Image(systemName: "pencil").font(.system(size: 12, weight: .semibold))
-                Spacer()
+                Text("Neu eintragen")
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
                 Image(systemName: "mic.fill").font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(WatchTheme.background)
             .padding(.horizontal, 11)
-            .allowsHitTesting(false)
+            .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36)
+            .background(WatchTheme.accent, in: Capsule())
+        } onSubmit: { text in
+            send(text)
         }
-        .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36)
-        .background(WatchTheme.accent, in: Capsule())
-        .contentShape(Capsule())
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
     }
 
-    private func send() {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        draft = ""
+    private func send(_ typed: String) {
+        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         store.suggest(text: text)
         sent = true
