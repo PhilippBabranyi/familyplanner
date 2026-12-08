@@ -79,7 +79,7 @@ struct WeekPlan {
     /// Cash needed on a single day, in cents.
     func cashNeededCents(on day: Weekday) -> Int {
         items(on: day).reduce(0) { total, item in
-            if case let .cash(cents)? = item.tag { return total + cents }
+            if case let .cash(cents)? = item.tag, !item.cancelled { return total + cents }
             return total
         }
     }
