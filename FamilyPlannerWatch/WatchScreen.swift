@@ -51,9 +51,10 @@ struct BottomBar: View {
                 pill
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        // Inset from the rounded display corners so neither the round button nor the pill gets clipped.
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
         .background(
             LinearGradient(colors: [WatchTheme.background.opacity(0), WatchTheme.background],
                            startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.35))
