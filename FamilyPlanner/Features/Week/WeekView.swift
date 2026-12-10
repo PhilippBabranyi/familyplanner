@@ -8,6 +8,9 @@ struct WeekView: View {
     @State private var selectedDay: Weekday?
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
+    @State private var showsAddChoice = false
+    @State private var absenceDate: Date?
+    @State var people: [Member] = []
     @State private var deleting: StoredCalendarItem?
     @State private var swipeClaim = SwipeClaim()
 
@@ -71,6 +74,12 @@ struct WeekView: View {
                     HolidayChip(name: holiday)
                 }
 
+                ForEach(plan.absences[day] ?? []) { absence in
+                    AbsenceChip(title: absence.title, names: names(of: absence)) {
+                        Task { _ = await model.deleteAbsence(id: absence.id) }
+                    }
+                }
+
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     EmptyDayText()
                 }
@@ -120,9 +129,13 @@ struct WeekView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .accessibilityIdentifier("screen-week")
-        .addButton(identifier: "add-item") {
-            editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day))
-        }
+        .addButton(identifier: "add-item") { showsAddChoice = true }
+        .modifier(AddChoice(
+            model: model, isPresented: $showsAddChoice, absenceDate: $absenceDate,
+            addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day)) },
+            date: model.shownDate(of: day)
+        ))
+        .task { people = await model.members() }
         .confirmDelete(
             $deleting,
             title: deleting?.isSeries == true ? "Ganze Serie löschen?" : "Termin löschen?",
@@ -277,6 +290,11 @@ struct WeekView: View {
 }
 
 /// What the item form is opened for: an existing item, or nothing for a new one.
+struct AbsenceTarget: Identifiable {
+    let date: Date
+    var id: Date { date }
+}
+
 struct ItemEditorTarget: Identifiable {
     let id = UUID()
     let item: StoredCalendarItem?

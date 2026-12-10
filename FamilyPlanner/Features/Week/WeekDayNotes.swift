@@ -14,6 +14,25 @@ struct HolidayChip: View {
     }
 }
 
+/// "Urlaub: Alex, Sam", shown on a day inside an absence. A long press offers to delete the absence.
+struct AbsenceChip: View {
+    let title: String
+    let names: String
+    let onDelete: () -> Void
+
+    var body: some View {
+        Text(names.isEmpty ? title : "\(title): \(names)")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Theme.butter, in: Capsule())
+            .contextMenu {
+                Button("Abwesenheit löschen", systemImage: "trash", role: .destructive, action: onDelete)
+            }
+    }
+}
+
 /// What a day without any entry says.
 struct EmptyDayText: View {
     var body: some View {
@@ -23,5 +42,14 @@ struct EmptyDayText: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 90)
             .accessibilityIdentifier("week-empty-day")
+    }
+}
+
+extension WeekView {
+    /// "Alex, Sam", or empty for the whole family.
+    func names(of absence: Absence) -> String {
+        absence.people
+            .compactMap { id in people.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name }
+            .sorted().joined(separator: ", ")
     }
 }

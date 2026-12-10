@@ -65,7 +65,8 @@ enum AbsencePlanner {
     /// The appointments that fall into the absence and belong to one of the people (all of them for the whole
     /// family). Appointments that are already cancelled are left out.
     static func affected(by draft: AbsenceDraft, in data: CalendarData, calendar: Calendar) -> [AffectedAppointment] {
-        guard draft.isValid, let first = WeekBuilder.date(fromISO: draft.startsOn, calendar: calendar) else { return [] }
+        guard draft.isValid, let first = WeekBuilder.date(fromISO: draft.startsOn, calendar: calendar)
+        else { return [] }
         var result: [AffectedAppointment] = []
         let absence = draft.absence
         for offset in 0..<maxDays {
