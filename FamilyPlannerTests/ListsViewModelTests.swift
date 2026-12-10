@@ -16,7 +16,8 @@ final class ListsViewModelTests: XCTestCase {
 
     func testAnItemCanBeAddedTickedAndTheTickSurvivesReloading() async throws {
         let model = model()
-        let list = try XCTUnwrap(await model.create(name: "Packing"))
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
         let added = await model.add(
             CustomListItemDraft(name: "Sunscreen", quantity: "2", section: "Pharmacy"), to: list
         )
@@ -30,7 +31,8 @@ final class ListsViewModelTests: XCTestCase {
 
     func testAnItemWithoutNameIsNotAdded() async throws {
         let model = model()
-        let list = try XCTUnwrap(await model.create(name: "Packing"))
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
         let added = await model.add(CustomListItemDraft(name: "  "), to: list)
         XCTAssertFalse(added)
         XCTAssertTrue(model.content.items.isEmpty)
@@ -38,10 +40,12 @@ final class ListsViewModelTests: XCTestCase {
 
     func testACopyHasTheSameItemsButNothingTickedAndTheOriginalStaysUntouched() async throws {
         let model = model()
-        let list = try XCTUnwrap(await model.create(name: "Summer 2026"))
+        let made = await model.create(name: "Summer 2026")
+        let list = try XCTUnwrap(made)
         await model.add(CustomListItemDraft(name: "Passport", section: "Documents"), to: list)
         await model.toggle(model.content.items[0])
-        let copy = try XCTUnwrap(await model.duplicate(list, as: "Summer 2027"))
+        let made = await model.duplicate(list, as: "Summer 2027")
+        let copy = try XCTUnwrap(made)
         await model.open(copy)
         XCTAssertEqual(model.content.items.map(\.name), ["Passport"])
         XCTAssertEqual(model.content.items[0].section, "Documents")
@@ -52,7 +56,8 @@ final class ListsViewModelTests: XCTestCase {
 
     func testDeletingAListRemovesItFromTheOverview() async throws {
         let model = model()
-        let list = try XCTUnwrap(await model.create(name: "Party"))
+        let made = await model.create(name: "Party")
+        let list = try XCTUnwrap(made)
         let deleted = await model.delete(list)
         XCTAssertTrue(deleted)
         XCTAssertTrue(model.lists.isEmpty)
@@ -62,7 +67,8 @@ final class ListsViewModelTests: XCTestCase {
 
     func testDeletingAnItemRemovesIt() async throws {
         let model = model()
-        let list = try XCTUnwrap(await model.create(name: "Party"))
+        let made = await model.create(name: "Party")
+        let list = try XCTUnwrap(made)
         await model.add(CustomListItemDraft(name: "Balloons"), to: list)
         await model.remove(model.content.items[0])
         await model.open(list)
