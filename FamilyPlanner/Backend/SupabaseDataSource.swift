@@ -129,6 +129,7 @@ actor SupabaseDataSource: FamilyDataSource {
         async let tasksRequest = try? await loadTasks().tasks.filter { $0.dueOn != nil }
         async let cashRequest = loadCashReady()
         async let cancelledRequest = loadCancelled()
+        async let absencesRequest = loadAbsences()
         async let childrenRequest = loadPickupChildren()
 
         let rows = try await rowsRequest
@@ -144,7 +145,8 @@ actor SupabaseDataSource: FamilyDataSource {
             datedTasks: await tasksRequest ?? [],
             holidays: holidayRows.map { $0.makeHoliday() },
             cashReady: await cashRequest,
-            cancelled: await cancelledRequest
+            cancelled: await cancelledRequest,
+            absences: await absencesRequest
         )
         let children = await childrenRequest
         if children.isEmpty { return [shared] }

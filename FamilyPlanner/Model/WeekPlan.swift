@@ -53,6 +53,8 @@ struct WeekPlan {
     var bringByDay: [Weekday: String] = [:]
     /// Days of this week whose note was set for that single day.
     var bringChangedDays: Set<Weekday> = []
+    /// The absences that include a weekday of this week (shown as a note; the child's pickup is already removed).
+    var absences: [Weekday: [Absence]] = [:]
 
     /// The mark of a day's pickup, nil if there is no pickup (and no change) on that day.
     func pickupMark(on day: Weekday) -> PickupMark? {
