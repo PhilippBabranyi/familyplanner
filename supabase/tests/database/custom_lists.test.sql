@@ -6,7 +6,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
   ('00000000-0000-0000-0000-0000000000a2', 'sam@example.test'),
   ('00000000-0000-0000-0000-0000000000a3', 'helper@example.test'),
-  ('00000000-0000-0000-0000-0000000000a4', 'stranger@example.test');
+  ('00000000-0000-0000-0000-0000000000a4', 'stranger@example.test'),
+  ('00000000-0000-0000-0000-0000000000a5', 'both@example.test');
 
 insert into public.families (id, name) values
   ('00000000-0000-0000-0000-0000000000f1', 'Test Family'),
@@ -16,7 +17,9 @@ insert into public.family_members (family_id, user_id, display_name, role) value
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'Alex', 'admin'),
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a2', 'Sam', 'family'),
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a3', 'Helper', 'guest'),
-  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a4', 'Stranger', 'admin');
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a4', 'Stranger', 'admin'),
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a5', 'Both', 'family'),
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a5', 'Both', 'family');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 set local role authenticated;
@@ -32,11 +35,14 @@ select lives_ok(
             'T-shirts', 'Clothes', '5', 'person:test-grandma')$$,
   'a family member can add an item with section, quantity and person'
 );
+-- Even a person who belongs to both families cannot put an item of one family into the list of the other.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a5","role":"authenticated"}', true);
 select throws_ok(
   $$insert into public.custom_list_items (family_id, list_id, name)
     values ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c1', 'Sneaky')$$,
   '23503', null, 'an item cannot name another family than its list'
 );
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 select throws_ok(
   $$insert into public.custom_list_items (family_id, list_id, name)
     values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', '   ')$$,

@@ -56,9 +56,10 @@ struct ListsView: View {
         .scrollIndicators(.hidden)
         .refreshable { await model.load() }
         .task { await model.load() }
-        .confirmDelete($toDelete, title: "Liste löschen?", name: { "\($0.name) mit allen Einträgen" }) { list in
-            Task { await model.delete(list) }
-        }
+        .confirmDelete(
+            $toDelete, title: "Liste löschen?", name: { "\($0.name) mit allen Einträgen" },
+            onDelete: { list in Task { await model.delete(list) } }
+        )
         .alert("Liste kopieren", isPresented: Binding(get: { toCopy != nil }, set: { if !$0 { toCopy = nil } })) {
             TextField("Name der Kopie", text: $copyName)
             Button("Kopieren") {
