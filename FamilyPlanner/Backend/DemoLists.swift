@@ -1,0 +1,38 @@
+import Foundation
+
+extension DemoDataSource {
+    func loadLists() async throws -> [CustomList] { customLists }
+
+    func createList(name: String) async throws -> CustomList {
+        let list = CustomList(id: UUID().uuidString, name: name)
+        customLists.append(list)
+        return list
+    }
+
+    func deleteList(id: String) async throws {
+        customLists.removeAll { $0.id == id }
+        customItems[id] = nil
+    }
+
+    func loadListItems(listId: String) async throws -> [CustomListItem] { customItems[listId] ?? [] }
+
+    func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
+        let item = CustomListItem(
+            id: UUID().uuidString, name: draft.name, quantity: draft.quantity, note: draft.note,
+            section: draft.section, assigneeId: draft.assigneeId
+        )
+        customItems[listId, default: []].append(item)
+        return item
+    }
+
+    func setListItemDone(id: String, done: Bool) async throws {
+        for (listId, items) in customItems {
+            guard let index = items.firstIndex(where: { $0.id == id }) else { continue }
+            customItems[listId]?[index].isDone = done
+        }
+    }
+
+    func deleteListItem(id: String) async throws {
+        for listId in customItems.keys { customItems[listId]?.removeAll { $0.id == id } }
+    }
+}

@@ -6,6 +6,7 @@ struct RootView: View {
     let dataSource: FamilyDataSource
     @StateObject private var tasks: TasksViewModel
     @StateObject private var shopping: ShoppingViewModel
+    @StateObject private var lists: ListsViewModel
     @StateObject private var week: WeekViewModel
     @StateObject private var inbox: InboxViewModel
     @State private var route: Route = .start
@@ -20,6 +21,7 @@ struct RootView: View {
         let tasksModel = TasksViewModel(source: dataSource)
         _tasks = StateObject(wrappedValue: tasksModel)
         _shopping = StateObject(wrappedValue: ShoppingViewModel(source: dataSource))
+        _lists = StateObject(wrappedValue: ListsViewModel(source: dataSource))
         let weekModel = WeekViewModel(
             source: dataSource, now: now, clock: dataSource is DemoDataSource ? nil : { Date() }
         )
@@ -196,6 +198,8 @@ struct RootView: View {
             TasksView(model: tasks)
         case .shopping:
             ShoppingView(model: shopping)
+        case .lists:
+            ListsView(model: lists, back: { route = .more })
         case .more:
             MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
         case .diagnosis:
