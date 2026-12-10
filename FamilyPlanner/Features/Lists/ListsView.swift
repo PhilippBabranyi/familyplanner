@@ -1,0 +1,129 @@
+import SwiftUI
+
+/// "Mehr > Listen": the family's free-form lists (packing list, ...). A tap opens a list.
+struct ListsView: View {
+    @ObservedObject var model: ListsViewModel
+    let back: () -> Void
+    @State private var draft = ""
+    @State private var openList: CustomList?
+    @State private var toDelete: CustomList?
+    @State private var toCopy: CustomList?
+    @State private var copyName = ""
+
+    var body: some View {
+        if let list = openList {
+            ListDetailView(model: model, list: list) {
+                openList = nil
+            }
+        } else {
+            overview
+        }
+    }
+
+    private var overview: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Button(action: back) {
+                    Label("Mehr", systemImage: "chevron.left")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+                .accessibilityIdentifier("lists-back")
+                Text("Listen")
+                    .font(Theme.display(36))
+                    .foregroundStyle(Theme.text)
+                if let message = model.errorMessage {
+                    ErrorBanner(message: message)
+                }
+                addRow
+                if model.lists.isEmpty {
+                    Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Packliste.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                        .accessibilityIdentifier("lists-empty")
+                }
+                ForEach(model.lists) { list in
+                    row(list)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 24)
+            .padding(.bottom, 110)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.hidden)
+        .refreshable { await model.load() }
+        .task { await model.load() }
+        .confirmDelete($toDelete, title: "Liste löschen?", name: { "\($0.name) mit allen Einträgen" }) { list in
+            Task { await model.delete(list) }
+        }
+        .alert("Liste kopieren", isPresented: Binding(get: { toCopy != nil }, set: { if !$0 { toCopy = nil } })) {
+            TextField("Name der Kopie", text: $copyName)
+            Button("Kopieren") {
+                if let list = toCopy { Task { openList = await model.duplicate(list, as: copyName) } }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Alle Einträge werden übernommen, ohne Haken.")
+        }
+    }
+
+    private var addRow: some View {
+        HStack(spacing: 10) {
+            TextField("Neue Liste", text: $draft)
+                .font(.system(size: 15))
+                .submitLabel(.done)
+                .onSubmit(create)
+                .padding(.horizontal, 20)
+                .frame(height: 52)
+                .background(Theme.surface, in: Capsule())
+                .accessibilityIdentifier("lists-input")
+            Button(action: create) {
+                Image(systemName: "plus")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Theme.surface)
+                    .frame(width: 52, height: 52)
+                    .background(Theme.accent, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Liste anlegen")
+            .accessibilityIdentifier("lists-add")
+        }
+    }
+
+    private func row(_ list: CustomList) -> some View {
+        Button {
+            openList = list
+        } label: {
+            HStack {
+                Text(list.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .padding(.horizontal, 20)
+            .frame(minHeight: 52)
+            .background(Theme.surface, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Kopieren (als Vorlage)", systemImage: "doc.on.doc") {
+                copyName = "\(list.name) (Kopie)"
+                toCopy = list
+            }
+            Button("Löschen", systemImage: "trash", role: .destructive) { toDelete = list }
+        }
+        .accessibilityIdentifier("list-\(list.id)")
+    }
+
+    private func create() {
+        let name = draft
+        draft = ""
+        Task { openList = await model.create(name: name) }
+    }
+}

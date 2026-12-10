@@ -1,0 +1,119 @@
+import Foundation
+
+/// The free-form lists: the overview and the items of the list that is open.
+@MainActor
+final class ListsViewModel: ObservableObject {
+    @Published private(set) var lists: [CustomList] = []
+    @Published private(set) var content = CustomListContent(items: [])
+    @Published private(set) var members: [Member] = []
+    @Published private(set) var errorMessage: String?
+
+    private let source: FamilyDataSource
+
+    init(source: FamilyDataSource) {
+        self.source = source
+    }
+
+    func load() async {
+        do {
+            lists = try await source.loadLists()
+            members = (try? await source.loadMembers()) ?? members
+            errorMessage = nil
+        } catch {
+            if isCancellation(error) { return }
+            errorMessage = "Die Listen konnten nicht geladen werden."
+        }
+    }
+
+    func open(_ list: CustomList) async {
+        content = CustomListContent(items: [])
+        do {
+            content = CustomListContent(items: try await source.loadListItems(listId: list.id))
+            errorMessage = nil
+        } catch {
+            if isCancellation(error) { return }
+            errorMessage = "Die Liste konnte nicht geladen werden."
+        }
+    }
+
+    @discardableResult
+    func create(name: String) async -> CustomList? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        do {
+            let list = try await source.createList(name: trimmed)
+            lists.append(list)
+            errorMessage = nil
+            return list
+        } catch {
+            errorMessage = "Die Liste konnte nicht angelegt werden."
+            return nil
+        }
+    }
+
+    @discardableResult
+    func delete(_ list: CustomList) async -> Bool {
+        do {
+            try await source.deleteList(id: list.id)
+            lists.removeAll { $0.id == list.id }
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Die Liste konnte nicht gelöscht werden."
+            return false
+        }
+    }
+
+    @discardableResult
+    func add(_ draft: CustomListItemDraft, to list: CustomList) async -> Bool {
+        guard let cleaned = draft.cleaned else { return false }
+        do {
+            content.items.append(try await source.addListItem(listId: list.id, draft: cleaned))
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Der Eintrag konnte nicht hinzugefügt werden."
+            return false
+        }
+    }
+
+    func toggle(_ item: CustomListItem) async {
+        guard let index = content.items.firstIndex(where: { $0.id == item.id }) else { return }
+        let previous = content
+        content.items[index].isDone.toggle()
+        do {
+            try await source.setListItemDone(id: item.id, done: content.items[index].isDone)
+            errorMessage = nil
+        } catch {
+            content = previous
+            errorMessage = "Die Änderung konnte nicht gespeichert werden."
+        }
+    }
+
+    func remove(_ item: CustomListItem) async {
+        let previous = content
+        content.items.removeAll { $0.id == item.id }
+        do {
+            try await source.deleteListItem(id: item.id)
+            errorMessage = nil
+        } catch {
+            content = previous
+            errorMessage = "Der Eintrag konnte nicht gelöscht werden."
+        }
+    }
+
+    /// A new list with the same items, none of them ticked off. Returns the new list.
+    func duplicate(_ list: CustomList, as name: String) async -> CustomList? {
+        do {
+            let drafts = CustomListContent(items: try await source.loadListItems(listId: list.id)).templateCopy
+            guard let copy = await create(name: name) else { return nil }
+            for draft in drafts { _ = try await source.addListItem(listId: copy.id, draft: draft) }
+            errorMessage = nil
+            return copy
+        } catch {
+            errorMessage = "Die Liste konnte nicht kopiert werden."
+            await load()
+            return nil
+        }
+    }
+}

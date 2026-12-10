@@ -1,0 +1,70 @@
+-- Tests for free-form lists (pgTAP). All people and data are invented.
+begin;
+select plan(10);
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
+  ('00000000-0000-0000-0000-0000000000a2', 'sam@example.test'),
+  ('00000000-0000-0000-0000-0000000000a3', 'helper@example.test'),
+  ('00000000-0000-0000-0000-0000000000a4', 'stranger@example.test');
+
+insert into public.families (id, name) values
+  ('00000000-0000-0000-0000-0000000000f1', 'Test Family'),
+  ('00000000-0000-0000-0000-0000000000f2', 'Other Family');
+
+insert into public.family_members (family_id, user_id, display_name, role) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a1', 'Alex', 'admin'),
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a2', 'Sam', 'family'),
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000a3', 'Helper', 'guest'),
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000a4', 'Stranger', 'admin');
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+set local role authenticated;
+
+select lives_ok(
+  $$insert into public.custom_lists (id, family_id, name)
+    values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1', 'Packing list')$$,
+  'a family member can create a list'
+);
+select lives_ok(
+  $$insert into public.custom_list_items (family_id, list_id, name, section, quantity, assignee)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1',
+            'T-shirts', 'Clothes', '5', 'person:test-grandma')$$,
+  'a family member can add an item with section, quantity and person'
+);
+select throws_ok(
+  $$insert into public.custom_list_items (family_id, list_id, name)
+    values ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c1', 'Sneaky')$$,
+  '23503', null, 'an item cannot name another family than its list'
+);
+select throws_ok(
+  $$insert into public.custom_list_items (family_id, list_id, name)
+    values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', '   ')$$,
+  '23514', null, 'an item needs a name'
+);
+select lives_ok(
+  $$update public.custom_list_items set done = true where name = 'T-shirts'$$,
+  'an item can be ticked off'
+);
+select throws_ok(
+  $$insert into public.custom_lists (family_id, name)
+    values ('00000000-0000-0000-0000-0000000000f2', 'Not mine')$$,
+  '42501', null, 'nobody can create a list in another family'
+);
+
+-- Alex sees both, and deleting the list takes its items along.
+select is((select count(*)::int from public.custom_list_items), 1, 'a family member sees the items');
+delete from public.custom_lists where id = '00000000-0000-0000-0000-0000000000c1';
+select is((select count(*)::int from public.custom_list_items), 0, 'deleting a list deletes its items');
+
+-- A guest sees nothing and cannot create.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+select is((select count(*)::int from public.custom_lists), 0, 'a guest sees no lists');
+select throws_ok(
+  $$insert into public.custom_lists (family_id, name)
+    values ('00000000-0000-0000-0000-0000000000f1', 'Guest list')$$,
+  '42501', null, 'a guest cannot create a list'
+);
+
+select * from finish();
+rollback;
