@@ -8,8 +8,6 @@ struct WeekView: View {
     @State private var selectedDay: Weekday?
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
-    @State private var showsAddChoice = false
-    @State private var absenceDate: Date?
     @State private var deleting: StoredCalendarItem?
     @State private var swipeClaim = SwipeClaim()
 
@@ -120,12 +118,9 @@ struct WeekView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .accessibilityIdentifier("screen-week")
-        .addButton(identifier: "add-item") { showsAddChoice = true }
-        .modifier(AddChoice(
-            model: model, isPresented: $showsAddChoice, absenceDate: $absenceDate,
-            addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day)) },
-            date: model.shownDate(of: day)
-        ))
+        .addChoice(model: model, date: model.shownDate(of: day)) {
+            editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day))
+        }
         .confirmDelete(
             $deleting,
             title: deleting?.isSeries == true ? "Ganze Serie löschen?" : "Termin löschen?",

@@ -1,15 +1,22 @@
 import SwiftUI
 
-/// The plus button of the week: an appointment, or a time away (holiday, trip).
+extension View {
+    /// The plus button of the week: an appointment, or a time away (holiday, trip).
+    func addChoice(model: WeekViewModel, date: Date, addAppointment: @escaping () -> Void) -> some View {
+        modifier(AddChoice(model: model, date: date, addAppointment: addAppointment))
+    }
+}
+
 struct AddChoice: ViewModifier {
     @ObservedObject var model: WeekViewModel
-    @Binding var isPresented: Bool
-    @Binding var absenceDate: Date?
-    let addAppointment: () -> Void
     let date: Date
+    let addAppointment: () -> Void
+    @State private var isPresented = false
+    @State private var absenceDate: Date?
 
     func body(content: Content) -> some View {
         content
+            .addButton(identifier: "add-item") { isPresented = true }
             .confirmationDialog("Hinzufügen", isPresented: $isPresented) {
                 Button("Termin", action: addAppointment)
                     .accessibilityIdentifier("add-appointment")
