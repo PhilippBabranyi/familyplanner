@@ -42,19 +42,13 @@ enum WeekBuilder {
         var overrideByDay: [Weekday: PickupOverride] = [:]
         var bringByDay: [Weekday: String] = [:]
         var bringChangedDays: Set<Weekday> = []
-        var absencesByDay: [Weekday: [Absence]] = [:]
-        var childAwayDays: Set<Weekday> = []
-        let childMemberId = data.child.map { Member.personPrefix + $0.id }
+        let (absencesByDay, childAwayDays) = absences(in: data, weekStart: weekStart, calendar: calendar)
         for day in Weekday.allCases {
             let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
             let holiday = data.holidays.first { $0.contains(dayText) }
             if let holiday { holidayNames[day] = holiday.name }
-            let absent = data.absences.filter { $0.contains(dayText) }
-            if !absent.isEmpty { absencesByDay[day] = absent }
             // A child that is away has no pickup, like on a holiday.
-            let childAway = absent.contains { $0.covers(childMemberId) } && childMemberId != nil
-            if childAway { childAwayDays.insert(day) }
-            let noPickup = holiday != nil || childAway
+            let noPickup = holiday != nil || childAwayDays.contains(day)
             if !noPickup, let driver = data.pickupDrivers[dayText] { driverByDay[day] = driver }
             if !noPickup, let change = data.pickupOverrides[dayText] { overrideByDay[day] = change }
             if let bring = PickupNotes.bring(
@@ -90,6 +84,24 @@ enum WeekBuilder {
             overrideByDay: overrideByDay, bringByDay: bringByDay, bringChangedDays: bringChangedDays,
             absences: absencesByDay
         )
+    }
+
+    /// The absences of each day of the week, and the days on which the child of this data is away.
+    private static func absences(
+        in data: CalendarData,
+        weekStart: Date,
+        calendar: Calendar
+    ) -> ([Weekday: [Absence]], Set<Weekday>) {
+        var byDay: [Weekday: [Absence]] = [:]
+        var childAway: Set<Weekday> = []
+        let childMemberId = data.child.map { Member.personPrefix + $0.id }
+        for day in Weekday.allCases {
+            let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
+            let absent = data.absences.filter { $0.contains(dayText) }
+            if !absent.isEmpty { byDay[day] = absent }
+            if childMemberId != nil, absent.contains(where: { $0.covers(childMemberId) }) { childAway.insert(day) }
+        }
+        return (byDay, childAway)
     }
 
     /// The tasks with a due date in this week, as entries of their day.

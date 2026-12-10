@@ -172,10 +172,6 @@ actor SupabaseDataSource: FamilyDataSource {
         }
     }
 
-    func deleteCalendarItem(id: String) async throws {
-        try await client.from("calendar_items").delete().eq("id", value: id).execute()
-    }
-
     func setPickupTimes(_ times: [Weekday: TimeOfDay], child: String?) async throws {
         let familyId = try await familyId()
         let person = try await pickupChildId(child)

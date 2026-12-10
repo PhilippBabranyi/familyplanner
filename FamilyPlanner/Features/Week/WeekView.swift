@@ -10,7 +10,6 @@ struct WeekView: View {
     @State private var showsPickups = false
     @State private var showsAddChoice = false
     @State private var absenceDate: Date?
-    @State var people: [Member] = []
     @State private var deleting: StoredCalendarItem?
     @State private var swipeClaim = SwipeClaim()
 
@@ -70,15 +69,7 @@ struct WeekView: View {
                     }
                 }
 
-                if let holiday = plan.holidays[day] {
-                    HolidayChip(name: holiday)
-                }
-
-                ForEach(plan.absences[day] ?? []) { absence in
-                    AbsenceChip(title: absence.title, names: names(of: absence)) {
-                        Task { _ = await model.deleteAbsence(id: absence.id) }
-                    }
-                }
+                DayChips(model: model, plan: plan, day: day)
 
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     EmptyDayText()
@@ -135,7 +126,6 @@ struct WeekView: View {
             addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day)) },
             date: model.shownDate(of: day)
         ))
-        .task { people = await model.members() }
         .confirmDelete(
             $deleting,
             title: deleting?.isSeries == true ? "Ganze Serie löschen?" : "Termin löschen?",

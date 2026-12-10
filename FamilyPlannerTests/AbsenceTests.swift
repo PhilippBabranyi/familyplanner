@@ -19,8 +19,8 @@ final class AbsenceTests: XCTestCase {
         )
     }
 
-    private func draft(_ from: String, _ to: String, people: Set<String> = []) -> AbsenceDraft {
-        AbsenceDraft(label: "Urlaub", startsOn: from, endsOn: to, people: people)
+    private func draft(_ first: String, _ last: String, people: Set<String> = []) -> AbsenceDraft {
+        AbsenceDraft(label: "Urlaub", startsOn: first, endsOn: last, people: people)
     }
 
     private var kim: PickupChild { PickupChild(id: "KIM", name: "Kim") }

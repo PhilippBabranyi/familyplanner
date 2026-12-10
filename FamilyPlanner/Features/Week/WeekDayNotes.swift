@@ -45,9 +45,29 @@ struct EmptyDayText: View {
     }
 }
 
-extension WeekView {
+/// The notes of a day: the holiday and the absences (a long press on an absence deletes it).
+struct DayChips: View {
+    @ObservedObject var model: WeekViewModel
+    let plan: WeekPlan
+    let day: Weekday
+    @State private var people: [Member] = []
+
+    var body: some View {
+        Group {
+            if let holiday = plan.holidays[day] {
+                HolidayChip(name: holiday)
+            }
+            ForEach(plan.absences[day] ?? []) { absence in
+                AbsenceChip(title: absence.title, names: names(of: absence)) {
+                    Task { _ = await model.deleteAbsence(id: absence.id) }
+                }
+            }
+        }
+        .task { people = await model.members() }
+    }
+
     /// "Alex, Sam", or empty for the whole family.
-    func names(of absence: Absence) -> String {
+    private func names(of absence: Absence) -> String {
         absence.people
             .compactMap { id in people.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name }
             .sorted().joined(separator: ", ")
