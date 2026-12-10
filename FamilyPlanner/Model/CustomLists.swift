@@ -1,0 +1,89 @@
+import Foundation
+
+/// A free-form list of the family, e.g. a packing list. Its items are loaded separately.
+struct CustomList: Identifiable, Equatable {
+    let id: String
+    var name: String
+}
+
+struct CustomListItem: Identifiable, Equatable {
+    let id: String
+    var name: String
+    var quantity = ""
+    var note = ""
+    /// Heading the item is shown under, e.g. "Kleidung". Empty: no heading.
+    var section = ""
+    /// The id of the person it is for (as `Member.id`), nil: nobody in particular.
+    var assigneeId: String?
+    var isDone = false
+}
+
+/// What the form of a new item delivers.
+struct CustomListItemDraft: Equatable {
+    var name = ""
+    var quantity = ""
+    var note = ""
+    var section = ""
+    var assigneeId: String?
+
+    /// The draft with all texts trimmed, or nil if the name is blank.
+    var cleaned: CustomListItemDraft? {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { return nil }
+        func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return CustomListItemDraft(
+            name: trimmedName, quantity: trimmed(quantity), note: trimmed(note),
+            section: trimmed(section), assigneeId: assigneeId
+        )
+    }
+}
+
+/// The items of one list, ready to show.
+struct CustomListContent: Equatable {
+    struct Section: Identifiable, Equatable {
+        let title: String
+        let items: [CustomListItem]
+
+        var id: String { title }
+    }
+
+    static let generalTitle = "Allgemein"
+
+    var items: [CustomListItem]
+
+    /// Items without a heading come first, then the headings in the order they were created. Within a section the
+    /// open items come first, finished ones sink to the bottom.
+    var sections: [Section] {
+        var titles: [String] = []
+        for item in items where !titles.contains(item.section) { titles.append(item.section) }
+        titles = titles.filter(\.isEmpty) + titles.filter { !$0.isEmpty }
+        return titles.map { title in
+            let inSection = items.filter { $0.section == title }
+            let ordered = inSection.filter { !$0.isDone } + inSection.filter(\.isDone)
+            return Section(title: title.isEmpty ? Self.generalTitle : title, items: ordered)
+        }
+    }
+
+    var doneCount: Int { items.filter(\.isDone).count }
+
+    /// "14 von 32 erledigt", nil for an empty list.
+    var progressText: String? {
+        items.isEmpty ? nil : "\(doneCount) von \(items.count) erledigt"
+    }
+
+    /// The headings already used, to offer them again when adding an item.
+    var sectionTitles: [String] {
+        var titles: [String] = []
+        for item in items where !item.section.isEmpty && !titles.contains(item.section) { titles.append(item.section) }
+        return titles
+    }
+
+    /// The items of a copy of this list: everything as before, nothing ticked off.
+    var templateCopy: [CustomListItemDraft] {
+        items.map {
+            CustomListItemDraft(
+                name: $0.name, quantity: $0.quantity, note: $0.note, section: $0.section, assigneeId: $0.assigneeId
+            )
+        }
+    }
+}

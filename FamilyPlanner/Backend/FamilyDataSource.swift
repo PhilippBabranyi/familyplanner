@@ -63,6 +63,16 @@ protocol FamilyDataSource {
     /// Marks an appointment on one day as cancelled (or takes the mark away). Other days of a series stay.
     func setCancelled(itemId: String, day: String, cancelled: Bool) async throws
 
+    // Free-form lists (packing list, ...)
+    func loadLists() async throws -> [CustomList]
+    func createList(name: String) async throws -> CustomList
+    /// Deletes the list with all its items.
+    func deleteList(id: String) async throws
+    func loadListItems(listId: String) async throws -> [CustomListItem]
+    func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem
+    func setListItemDone(id: String, done: Bool) async throws
+    func deleteListItem(id: String) async throws
+
     // People
     func loadMembers() async throws -> [Member]
     /// Display name of the signed-in person, if known.
@@ -84,6 +94,16 @@ extension FamilyDataSource {
     func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {}
     func deleteTaskSeries(id: String) async throws {}
     func archiveDoneTasks() async throws {}
+    // Sources without lists (tests) have none.
+    func loadLists() async throws -> [CustomList] { [] }
+    func createList(name: String) async throws -> CustomList { throw DataSourceError.unsupported }
+    func deleteList(id: String) async throws { throw DataSourceError.unsupported }
+    func loadListItems(listId: String) async throws -> [CustomListItem] { [] }
+    func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
+        throw DataSourceError.unsupported
+    }
+    func setListItemDone(id: String, done: Bool) async throws { throw DataSourceError.unsupported }
+    func deleteListItem(id: String) async throws { throw DataSourceError.unsupported }
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.
@@ -93,6 +113,9 @@ actor DemoDataSource: FamilyDataSource {
     private var calendar = DemoData.calendarData
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
+    // The free-form lists; their methods are in DemoLists.swift.
+    var customLists: [CustomList] = []
+    var customItems: [String: [CustomListItem]] = [:]
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.
     private(set) var calendarLoads = 0
     /// The texts that were sent to be read, and what the pretend server answers (for the tests).
