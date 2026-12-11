@@ -106,3 +106,21 @@ Deno.test("the number on the icon is sent only when the message has one", async 
   assertEquals((bodies[0].aps as Record<string, unknown>).badge, 1);
   assertEquals("badge" in (bodies[1].aps as Record<string, unknown>), false);
 });
+
+Deno.test("a silent message only changes the number on the icon: no banner and no sound", async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const impl = ((_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return Promise.resolve(new Response("", { status: 200 }));
+  }) as unknown as typeof fetch;
+  const config = {
+    keyPem: await testKeyPem(), keyId: "KEY1234567", teamId: "TEAM123456",
+    topic: "de.example.app", host: "https://apns.example.test",
+  };
+  const send = createApnsSender(config, impl);
+  await send(["t"], { title: "", body: "", badge: 2, silent: true });
+  await send(["t"], { title: "", body: "", badge: 0, silent: true });
+  assertEquals(bodies[0], { aps: { badge: 2 } });
+  assertEquals(bodies[1], { aps: { badge: 0 } }, "zero clears the number");
+});
+

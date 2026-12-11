@@ -83,6 +83,9 @@ actor SupabaseDataSource: FamilyDataSource {
             .update(["status": decision.databaseValue])
             .eq("id", value: id)
             .execute()
+        // The other phones show the number of open suggestions on the app icon; tell them the new number. A
+        // failure here is not important, the number is corrected the next time the app is opened.
+        do { try await client.functions.invoke("badge-sync") } catch {}
     }
 
     func registerDevice(token: String) async throws {

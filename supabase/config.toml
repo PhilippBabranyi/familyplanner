@@ -17,3 +17,8 @@ verify_jwt = false
 # Called by the app with the signed-in user's login: the gateway checks the JWT, the function checks the family.
 [functions.text-intake]
 verify_jwt = true
+
+# Called by the app after it answered a suggestion, with the signed-in user's login; sets the number on the icon of
+# all phones of the family.
+[functions.badge-sync]
+verify_jwt = true

@@ -50,9 +50,11 @@ jobs:
         env:
           MAIL_INTAKE_TEST: "1"
           TEXT_INTAKE_TEST: "1"
+          BADGE_SYNC_TEST: "1"
           DIGEST_TEST: "1"
         run: |
           deno test --allow-env supabase/functions/_shared
           deno test --allow-env supabase/functions/mail-intake
           deno test --allow-env supabase/functions/text-intake
+          deno test --allow-env supabase/functions/badge-sync
           deno test --allow-env supabase/functions/daily-digest

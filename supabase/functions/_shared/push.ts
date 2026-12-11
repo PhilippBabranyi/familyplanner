@@ -13,6 +13,8 @@ export interface PushMessage {
   body: string;
   /** The number on the app icon. Left out: the number stays as it is. The app clears it when it is opened. */
   badge?: number;
+  /** Only change the number on the app icon: no banner, no sound. `title` and `body` are then not used. */
+  silent?: boolean;
 }
 
 /** Sends one message to all tokens and returns the tokens that Apple no longer accepts. */
@@ -118,11 +120,13 @@ export function createApnsSender(
     }
     const host = config.host ?? "https://api.push.apple.com";
     const body = JSON.stringify({
-      aps: {
-        alert: { title: message.title, body: message.body },
-        sound: "default",
-        ...(message.badge === undefined ? {} : { badge: message.badge }),
-      },
+      aps: message.silent
+        ? { badge: message.badge ?? 0 }
+        : {
+          alert: { title: message.title, body: message.body },
+          sound: "default",
+          ...(message.badge === undefined ? {} : { badge: message.badge }),
+        },
     });
     const invalid: string[] = [];
     for (const token of tokens) {
