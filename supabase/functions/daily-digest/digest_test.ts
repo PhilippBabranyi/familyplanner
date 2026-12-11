@@ -347,8 +347,8 @@ const away = (people: string[], startsOn = "2026-12-01", endsOn = "2026-12-05"):
 });
 /** Thursday 3 December: Sam is entered for Kim's pickup at 16:20, and there is a note to take along. */
 const withAbsences = (absences: Absence[]): FamilyData => ({ ...data, absences });
-const thursday = "2026-12-03";
-const kimOn = (family: FamilyData) => planDay(family, thursday).children[0];
+const day = "2026-12-03";
+const kimOn = (family: FamilyData) => planDay(family, day).children[0];
 
 Deno.test("an absence changes nothing for people who are not away", () => {
   const plan = kimOn(withAbsences([away(["u-alex"])]));
@@ -363,7 +363,7 @@ Deno.test("when the driver is away the pickup counts as open and the push says w
   const plan = kimOn(family);
   assertEquals(plan.pickupDriver, null);
   assertEquals(plan.pickupDriverAway, "Sam");
-  const body = buildDigest("morning", planDay(family, thursday), () => 0).body;
+  const body = buildDigest("morning", planDay(family, day), () => 0).body;
   assertStringIncludes(body, "Pickup Kim 16:20: Sam ist abwesend, noch niemand eingetragen");
   assertEquals(body.includes("(Sam)"), false, "nobody is told that Sam picks up");
 });
@@ -373,8 +373,8 @@ Deno.test("the id of the away driver is matched without caring about upper and l
 });
 
 Deno.test("an absence counts on its first and last day, not before or after", () => {
-  assertEquals(kimOn(withAbsences([away(["u-sam"], thursday, thursday)])).pickupDriverAway, "Sam");
-  assertEquals(kimOn(withAbsences([away(["u-sam"], "2026-11-28", thursday)])).pickupDriverAway, "Sam");
+  assertEquals(kimOn(withAbsences([away(["u-sam"], day, day)])).pickupDriverAway, "Sam");
+  assertEquals(kimOn(withAbsences([away(["u-sam"], "2026-11-28", day)])).pickupDriverAway, "Sam");
   assertEquals(kimOn(withAbsences([away(["u-sam"], "2026-12-04", "2026-12-06")])).pickupDriver, "Sam");
   assertEquals(kimOn(withAbsences([away(["u-sam"], "2026-11-28", "2026-12-02")])).pickupDriver, "Sam");
 });
@@ -384,7 +384,7 @@ Deno.test("when the child is away there is no pickup and nothing to take along",
   assertEquals(plan.pickup, null);
   assertEquals(plan.pickupDriver, null);
   assertEquals(plan.bring, null);
-  const body = buildDigest("morning", planDay(withAbsences([away(["person:c-kim"])]), thursday), () => 0).body;
+  const body = buildDigest("morning", planDay(withAbsences([away(["person:c-kim"])]), day), () => 0).body;
   assertEquals(body.includes("Pickup Kim"), false);
 });
 
@@ -395,7 +395,7 @@ Deno.test("when the whole family is away there is no pickup either", () => {
 });
 
 Deno.test("an away driver gets no reminder to leave, somebody else still does", () => {
-  const at: Clock = { date: thursday, weekday: 4, minutes: 15 * 60 + 40 };
+  const at = thursday(15, 40);
   assertEquals(pickupReminders(withAbsences([away(["u-sam"])]), at), []);
   assertEquals(pickupReminders(withAbsences([away(["u-alex"])]), at).length, 1);
   assertEquals(pickupReminders(data, at)[0].driverId, "u-sam");
@@ -403,6 +403,6 @@ Deno.test("an away driver gets no reminder to leave, somebody else still does", 
 
 Deno.test("the evening push and the week look treat an away driver as an open pickup", () => {
   const family = withAbsences([away(["u-sam"])]);
-  assertEquals(buildDigest("evening", planDay(family, thursday), () => 0).badge, 1);
-  assertStringIncludes(buildWeekDigest([planDay(family, thursday)], () => 0).body, "Noch niemand eingetragen: Do");
+  assertEquals(buildDigest("evening", planDay(family, day), () => 0).badge, 1);
+  assertStringIncludes(buildWeekDigest([planDay(family, day)], () => 0).body, "Noch niemand eingetragen: Do");
 });
