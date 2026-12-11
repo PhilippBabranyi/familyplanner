@@ -74,6 +74,7 @@ protocol FamilyDataSource {
     func deleteList(id: String) async throws
     func loadListItems(listId: String) async throws -> [CustomListItem]
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem
+    func updateListItem(id: String, draft: CustomListItemDraft) async throws
     func setListItemDone(id: String, done: Bool) async throws
     func deleteListItem(id: String) async throws
 
@@ -108,6 +109,7 @@ extension FamilyDataSource {
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
         throw DataSourceError.unsupported
     }
+    func updateListItem(id: String, draft: CustomListItemDraft) async throws { throw DataSourceError.unsupported }
     func setListItemDone(id: String, done: Bool) async throws { throw DataSourceError.unsupported }
     func deleteListItem(id: String) async throws { throw DataSourceError.unsupported }
 }

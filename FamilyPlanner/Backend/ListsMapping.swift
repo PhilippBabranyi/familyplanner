@@ -25,6 +25,26 @@ struct CustomListItemRow: Decodable {
     }
 }
 
+struct CustomListItemChange: Encodable {
+    let name: String
+    let quantity: String
+    let note: String
+    let section: String
+    let assignee: String?
+
+    // The assignee is written even when empty, so that "nobody" can be set again.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(quantity, forKey: .quantity)
+        try container.encode(note, forKey: .note)
+        try container.encode(section, forKey: .section)
+        try container.encode(assignee, forKey: .assignee)
+    }
+
+    enum CodingKeys: String, CodingKey { case name, quantity, note, section, assignee }
+}
+
 struct NewCustomListRow: Encodable {
     let familyId: UUID
     let name: String
@@ -85,6 +105,14 @@ extension SupabaseDataSource {
         let row: CustomListItemRow = try await client.from("custom_list_items")
             .insert(write).select(CustomListItemRow.columns).single().execute().value
         return row.makeItem()
+    }
+
+    func updateListItem(id: String, draft: CustomListItemDraft) async throws {
+        let change = CustomListItemChange(
+            name: draft.name, quantity: draft.quantity, note: draft.note, section: draft.section,
+            assignee: draft.assigneeId
+        )
+        try await client.from("custom_list_items").update(change).eq("id", value: id).execute()
     }
 
     func setListItemDone(id: String, done: Bool) async throws {
