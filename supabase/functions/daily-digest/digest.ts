@@ -30,6 +30,16 @@ export interface Holiday {
   endsOn: string;
 }
 
+/**
+ * A time away. `people` holds the ids as the app stores them: the account id of a family member, or
+ * `person:<id>` for a child. Empty means the whole family.
+ */
+export interface Absence {
+  startsOn: string;
+  endsOn: string;
+  people: string[];
+}
+
 export interface OpenTask {
   title: string;
   assignee: string | null;
@@ -69,6 +79,8 @@ export interface FamilyData {
   children: ChildData[];
   items: CalendarItem[];
   holidays: Holiday[];
+  /** Times away. An extra that needs its migration: missing means no absences. */
+  absences?: Absence[];
   /** Tasks that are not done and have a due date. */
   tasks: OpenTask[];
 }
@@ -83,6 +95,8 @@ export interface ChildDay {
   pickupDriver: string | null;
   /** What to take along that day, or null. */
   bring: string | null;
+  /** Name of the entered driver if that person is away that day (then `pickupDriver` is null: nobody can go). */
+  pickupDriverAway?: string;
 }
 
 export interface DayPlan {
@@ -210,16 +224,30 @@ export function pickupLabel(child: ChildData): string {
   return `Pickup ${child.name}`;
 }
 
-export function planChild(child: ChildData, date: string, inHoliday: boolean): ChildDay {
+/** True if somebody is away on that day: an absence includes the day and names them (or the whole family). */
+export function isAway(absences: Absence[], date: string, who: string): boolean {
+  const key = who.toLowerCase();
+  return absences.some((absence) =>
+    absence.startsOn <= date && date <= absence.endsOn &&
+    (absence.people.length === 0 || absence.people.some((person) => person.toLowerCase() === key))
+  );
+}
+
+export function planChild(child: ChildData, date: string, inHoliday: boolean, absences: Absence[] = []): ChildDay {
+  // A child that is away has no pickup, like on a holiday.
+  const noPickup = inHoliday || isAway(absences, date, `person:${child.id}`);
   const changed = date in child.pickupOverrides;
   const regular = child.pickups[isoWeekday(date)] ?? null;
-  const pickup = inHoliday ? null : changed ? child.pickupOverrides[date] : regular;
+  const pickup = noPickup ? null : changed ? child.pickupOverrides[date] : regular;
+  const driver = pickup ? child.pickupDrivers[date] : undefined;
+  const driverAway = driver !== undefined && isAway(absences, date, driver.id);
   return {
     childId: child.id,
     label: pickupLabel(child),
     pickup: pickup ? hhmm(pickup) : null,
-    pickupDriver: pickup ? child.pickupDrivers[date]?.name ?? null : null,
-    bring: bringNote(child, date, inHoliday),
+    pickupDriver: driver && !driverAway ? driver.name : null,
+    bring: bringNote(child, date, noPickup),
+    ...(driver && driverAway ? { pickupDriverAway: driver.name } : {}),
   };
 }
 
@@ -235,7 +263,7 @@ export function planDay(data: FamilyData, date: string): DayPlan {
   const cash = [...items, ...due].reduce((sum, entry) => sum + (entry.cashCents ?? 0), 0);
   return {
     date,
-    children: data.children.map((child) => planChild(child, date, holiday !== null)),
+    children: data.children.map((child) => planChild(child, date, holiday !== null, data.absences ?? [])),
     holiday: holiday?.name ?? null,
     items: items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee })),
     tasksDue: due.map((t) => ({ title: t.title, time: t.dueTime ? hhmm(t.dueTime) : null, assignee: t.assignee })),
@@ -280,6 +308,8 @@ export function buildDigest(
     lines.push(
       child.pickupDriver
         ? `${child.label} ${child.pickup} (${child.pickupDriver})`
+        : child.pickupDriverAway
+        ? `🚗 ${child.label} ${child.pickup}: ${child.pickupDriverAway} ist abwesend, noch niemand eingetragen`
         : `🚗 ${child.label} ${child.pickup}: noch niemand eingetragen`,
     );
   }
@@ -331,7 +361,7 @@ export function pickupReminders(data: FamilyData, clock: Clock): PickupReminder[
   for (const child of data.children) {
     const day = plan.children.find((entry) => entry.childId === child.id);
     const driver = child.pickupDrivers[clock.date];
-    if (!day?.pickup || !driver) continue;
+    if (!day?.pickup || !driver || day.pickupDriverAway) continue;
     const [hours, minutes] = day.pickup.split(":").map(Number);
     const pickupAt = hours * 60 + minutes;
     const lead = child.pickupRemind[clock.weekday] ?? Object.values(child.pickupRemind)[0] ?? 30;
