@@ -102,8 +102,8 @@ final class UniformGestureTests: XCTestCase {
         var edit = AbsenceDraft(saved)
         edit.endsOn = "2026-12-30"
         edit.label = "Skiurlaub"
-        let ok = await model.saveAbsence(edit, decisions: [:])
-        XCTAssertTrue(ok)
+        let changed = await model.saveAbsence(edit, decisions: [:])
+        XCTAssertTrue(changed)
         XCTAssertEqual(model.data.absences.count, 1)
         XCTAssertEqual(model.data.absences.first?.id, saved.id)
         XCTAssertEqual(model.data.absences.first?.endsOn, "2026-12-30")
