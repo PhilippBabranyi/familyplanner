@@ -7,6 +7,8 @@ final class ListsViewModel: ObservableObject {
     @Published private(set) var content = CustomListContent(items: [])
     @Published private(set) var members: [Member] = []
     @Published private(set) var errorMessage: String?
+    /// A short confirmation of the last action ("3 Aufgaben angelegt"), cleared when a list is opened.
+    @Published private(set) var notice: String?
 
     private let source: FamilyDataSource
 
@@ -27,6 +29,7 @@ final class ListsViewModel: ObservableObject {
 
     func open(_ list: CustomList) async {
         content = CustomListContent(items: [])
+        notice = nil
         do {
             content = CustomListContent(items: try await source.loadListItems(listId: list.id))
             errorMessage = nil
@@ -136,6 +139,28 @@ final class ListsViewModel: ObservableObject {
             content = previous
             errorMessage = "Der Eintrag konnte nicht gelöscht werden."
         }
+    }
+
+    /// Makes a task of every open item of the open list. Returns how many were made.
+    @discardableResult
+    func makeTasks() async -> Int {
+        var made = 0
+        let drafts = content.openTaskDrafts
+        guard !drafts.isEmpty else { return 0 }
+        for draft in drafts {
+            do {
+                try await source.saveTask(draft)
+                made += 1
+            } catch {
+                errorMessage = made == 0
+                    ? "Die Aufgaben konnten nicht angelegt werden."
+                    : "Nur \(made) Aufgaben wurden angelegt."
+                return made
+            }
+        }
+        errorMessage = nil
+        notice = made == 1 ? "1 Aufgabe angelegt." : "\(made) Aufgaben angelegt."
+        return made
     }
 
     /// A new list with the same items, none of them ticked off. Returns the new list.
