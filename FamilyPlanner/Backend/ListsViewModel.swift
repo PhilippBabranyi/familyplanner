@@ -77,6 +77,23 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// Saves the changes of an item; whether it is ticked off stays.
+    @discardableResult
+    func update(_ item: CustomListItem, with draft: CustomListItemDraft) async -> Bool {
+        guard let cleaned = draft.cleaned, let index = content.items.firstIndex(where: { $0.id == item.id }) else {
+            return false
+        }
+        do {
+            try await source.updateListItem(id: item.id, draft: cleaned)
+            content.items[index].apply(cleaned)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Die Änderung konnte nicht gespeichert werden."
+            return false
+        }
+    }
+
     func toggle(_ item: CustomListItem) async {
         guard let index = content.items.firstIndex(where: { $0.id == item.id }) else { return }
         let previous = content

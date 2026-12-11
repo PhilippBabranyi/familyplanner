@@ -5,7 +5,9 @@ struct ListDetailView: View {
     @ObservedObject var model: ListsViewModel
     let list: CustomList
     let close: () -> Void
-    @State private var showForm = false
+    @State private var target: ListItemTarget?
+    @State private var deleting: CustomListItem?
+    @State private var swipeClaim = SwipeClaim()
 
     var body: some View {
         ScrollView {
@@ -49,13 +51,15 @@ struct ListDetailView: View {
                         .padding(.horizontal, 8)
                         .padding(.top, 6)
                     ForEach(section.items) { item in
-                        ListItemRow(item: item, assignee: assigneeName(item)) {
-                            Task { await model.toggle(item) }
-                        }
+                        ListItemRow(
+                            item: item, assignee: assigneeName(item),
+                            toggle: { Task { await model.toggle(item) } },
+                            edit: { target = ListItemTarget(item: item) }
+                        )
+                        .swipeToDelete(claim: swipeClaim, onDelete: { deleting = item })
                         .contextMenu {
-                            Button("Löschen", systemImage: "trash", role: .destructive) {
-                                Task { await model.remove(item) }
-                            }
+                            Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
+                            Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
                         }
                     }
                 }
@@ -68,16 +72,23 @@ struct ListDetailView: View {
         .scrollIndicators(.hidden)
         .refreshable { await model.open(list) }
         .task { await model.open(list) }
-        .sheet(isPresented: $showForm) {
-            ListItemForm(sections: model.content.sectionTitles, members: model.members) { draft in
-                await model.add(draft, to: list)
+        .sheet(item: $target) { target in
+            ListItemForm(
+                existing: target.item, sections: model.content.sectionTitles, members: model.members
+            ) { draft in
+                if let item = target.item { return await model.update(item, with: draft) }
+                return await model.add(draft, to: list)
             }
         }
+        .confirmDelete(
+            $deleting, title: "Eintrag löschen?", name: { $0.name },
+            onDelete: { item in Task { await model.remove(item) } }
+        )
     }
 
     private var addButton: some View {
         Button {
-            showForm = true
+            target = ListItemTarget(item: nil)
         } label: {
             Label("Eintrag hinzufügen", systemImage: "plus")
                 .font(.system(size: 15, weight: .semibold))
@@ -99,13 +110,21 @@ private struct ListItemRow: View {
     let item: CustomListItem
     let assignee: String?
     let toggle: () -> Void
+    let edit: () -> Void
 
     var body: some View {
-        Button(action: toggle) {
-            HStack(spacing: 12) {
+        HStack(spacing: 12) {
+            Button(action: toggle) {
                 Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 26))
                     .foregroundStyle(item.isDone ? Theme.accent : Theme.seed)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.isDone ? "Als offen markieren" : "Abhaken")
+            .accessibilityIdentifier("list-tick-\(item.id)")
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
                         .font(.system(size: 15))
@@ -127,12 +146,14 @@ private struct ListItemRow: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(minHeight: 52)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: edit)
         }
-        .buttonStyle(.plain)
+        .padding(.leading, 8)
+        .padding(.trailing, 16)
+        .padding(.vertical, 4)
+        .frame(minHeight: 52)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .accessibilityIdentifier("list-item-\(item.id)")
     }
 }

@@ -74,4 +74,32 @@ final class ListsViewModelTests: XCTestCase {
         await model.open(list)
         XCTAssertTrue(model.content.items.isEmpty)
     }
+
+    func testAnItemCanBeChangedLaterAndKeepsItsTick() async throws {
+        let model = model()
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
+        await model.add(CustomListItemDraft(name: "Shirt", quantity: "2"), to: list)
+        await model.toggle(model.content.items[0])
+        let changed = await model.update(
+            model.content.items[0],
+            with: CustomListItemDraft(name: " T-shirt ", quantity: "5", note: "thin", section: "Clothes")
+        )
+        XCTAssertTrue(changed)
+        await model.open(list)
+        let item = model.content.items[0]
+        XCTAssertEqual([item.name, item.quantity, item.note, item.section], ["T-shirt", "5", "thin", "Clothes"])
+        XCTAssertTrue(item.isDone, "changing an item does not untick it")
+    }
+
+    func testAnItemCannotBeChangedToAnEmptyName() async throws {
+        let model = model()
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
+        await model.add(CustomListItemDraft(name: "Shirt"), to: list)
+        let changed = await model.update(model.content.items[0], with: CustomListItemDraft(name: "  "))
+        XCTAssertFalse(changed)
+        await model.open(list)
+        XCTAssertEqual(model.content.items[0].name, "Shirt")
+    }
 }

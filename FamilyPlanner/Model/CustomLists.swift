@@ -18,6 +18,21 @@ struct CustomListItem: Identifiable, Equatable {
     var isDone = false
 }
 
+extension CustomListItem {
+    /// Takes over what the form delivers. Whether the item is ticked off stays as it is.
+    mutating func apply(_ draft: CustomListItemDraft) {
+        name = draft.name
+        quantity = draft.quantity
+        note = draft.note
+        section = draft.section
+        assigneeId = draft.assigneeId
+    }
+
+    var draft: CustomListItemDraft {
+        CustomListItemDraft(name: name, quantity: quantity, note: note, section: section, assigneeId: assigneeId)
+    }
+}
+
 /// What the form of a new item delivers.
 struct CustomListItemDraft: Equatable {
     var name = ""

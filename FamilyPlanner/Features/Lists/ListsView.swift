@@ -9,6 +9,7 @@ struct ListsView: View {
     @State private var toDelete: CustomList?
     @State private var toCopy: CustomList?
     @State private var copyName = ""
+    @State private var swipeClaim = SwipeClaim()
 
     var body: some View {
         if let list = openList {
@@ -112,6 +113,7 @@ struct ListsView: View {
             .background(Theme.surface, in: Capsule())
         }
         .buttonStyle(.plain)
+        .swipeToDelete(claim: swipeClaim, onDelete: { toDelete = list })
         .contextMenu {
             Button("Kopieren (als Vorlage)", systemImage: "doc.on.doc") {
                 copyName = "\(list.name) (Kopie)"

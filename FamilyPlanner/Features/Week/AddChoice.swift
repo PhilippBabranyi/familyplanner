@@ -11,18 +11,24 @@ struct AddChoice: ViewModifier {
     @ObservedObject var model: WeekViewModel
     let date: Date
     let addAppointment: () -> Void
-    @State private var isPresented = false
     @State private var absenceDate: Date?
 
     func body(content: Content) -> some View {
         content
-            .addButton(identifier: "add-item") { isPresented = true }
-            .confirmationDialog("Hinzufügen", isPresented: $isPresented) {
-                Button("Termin", action: addAppointment)
-                    .accessibilityIdentifier("add-appointment")
-                Button("Urlaub / Abwesenheit") { absenceDate = date }
-                    .accessibilityIdentifier("add-absence")
-                Button("Abbrechen", role: .cancel) {}
+            .overlay(alignment: .bottomTrailing) {
+                // A menu on the button itself, so that it opens right there and not at the top of the screen.
+                Menu {
+                    Button("Termin", systemImage: "calendar", action: addAppointment)
+                        .accessibilityIdentifier("add-appointment")
+                    Button("Urlaub / Abwesenheit", systemImage: "airplane") { absenceDate = date }
+                        .accessibilityIdentifier("add-absence")
+                } label: {
+                    AddButtonLabel()
+                }
+                .accessibilityLabel("Neu")
+                .accessibilityIdentifier("add-item")
+                .padding(.trailing, 20)
+                .padding(.bottom, 96)
             }
             .sheet(item: Binding(
                 get: { absenceDate.map { AbsenceTarget(date: $0) } },

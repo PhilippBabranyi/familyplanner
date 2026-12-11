@@ -1,15 +1,34 @@
 import SwiftUI
 
-/// Sheet for a new list item: name, amount, note, heading and the person it is for.
+/// Which item the form edits; `item` is nil for a new one.
+struct ListItemTarget: Identifiable {
+    let id = UUID()
+    let item: CustomListItem?
+}
+
+/// Sheet for a list item: name, amount, note, heading and the person it is for.
 struct ListItemForm: View {
     @Environment(\.dismiss) private var dismiss
+    /// The item to change, nil for a new one.
+    var existing: CustomListItem?
     /// The headings of the list so far, offered as a quick choice.
     let sections: [String]
     let members: [Member]
     let onSave: (CustomListItemDraft) async -> Bool
 
-    @State private var draft = CustomListItemDraft()
+    @State private var draft: CustomListItemDraft
     @State private var isSaving = false
+
+    init(
+        existing: CustomListItem? = nil, sections: [String], members: [Member],
+        onSave: @escaping (CustomListItemDraft) async -> Bool
+    ) {
+        self.existing = existing
+        self.sections = sections
+        self.members = members
+        self.onSave = onSave
+        _draft = State(initialValue: existing?.draft ?? CustomListItemDraft())
+    }
 
     var body: some View {
         NavigationStack {
@@ -38,12 +57,12 @@ struct ListItemForm: View {
                     }
                 }
             }
-            .navigationTitle("Neuer Eintrag")
+            .navigationTitle(existing == nil ? "Neuer Eintrag" : "Eintrag bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Hinzufügen") { save() }
+                    Button(existing == nil ? "Hinzufügen" : "Sichern") { save() }
                         .disabled(draft.cleaned == nil || isSaving)
                         .accessibilityIdentifier("list-form-save")
                 }

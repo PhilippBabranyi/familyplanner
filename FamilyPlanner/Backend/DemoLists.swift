@@ -25,6 +25,13 @@ extension DemoDataSource {
         return item
     }
 
+    func updateListItem(id: String, draft: CustomListItemDraft) async throws {
+        for (listId, items) in customItems {
+            guard let index = items.firstIndex(where: { $0.id == id }) else { continue }
+            customItems[listId]?[index].apply(draft)
+        }
+    }
+
     func setListItemDone(id: String, done: Bool) async throws {
         for (listId, items) in customItems {
             guard let index = items.firstIndex(where: { $0.id == id }) else { continue }
