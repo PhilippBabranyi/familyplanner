@@ -4,6 +4,9 @@ import SwiftUI
 struct ShoppingView: View {
     @ObservedObject var model: ShoppingViewModel
     @State private var draft = ""
+    @State private var editing: ShoppingEditTarget?
+    @State private var deleting: ShoppingItem?
+    @State private var swipeClaim = SwipeClaim()
 
     var body: some View {
         ScrollView {
@@ -45,6 +48,11 @@ struct ShoppingView: View {
                         .padding(.top, 6)
                     ForEach(section.items) { item in
                         ShoppingRow(item: item) { Task { await model.toggle(item.id) } }
+                            .swipeToDelete(claim: swipeClaim, onDelete: { deleting = item })
+                            .contextMenu {
+                                Button("Bearbeiten", systemImage: "pencil") { editing = ShoppingEditTarget(item: item) }
+                                Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
+                            }
                     }
                 }
             }
@@ -56,6 +64,13 @@ struct ShoppingView: View {
         .scrollIndicators(.hidden)
         .refreshable { await model.load() }
         .task { await model.load() }
+        .sheet(item: $editing) { target in
+            ShoppingItemForm(item: target.item) { draft in await model.update(target.item, with: draft) }
+        }
+        .confirmDelete(
+            $deleting, title: "Artikel löschen?", name: { $0.name },
+            onDelete: { item in Task { await model.delete(item) } }
+        )
     }
 
     private var addRow: some View {

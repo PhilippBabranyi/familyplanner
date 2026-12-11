@@ -9,6 +9,11 @@ extension DemoDataSource {
         return list
     }
 
+    func renameList(id: String, name: String) async throws {
+        guard let index = customLists.firstIndex(where: { $0.id == id }) else { return }
+        customLists[index].name = name
+    }
+
     func deleteList(id: String) async throws {
         customLists.removeAll { $0.id == id }
         customItems[id] = nil

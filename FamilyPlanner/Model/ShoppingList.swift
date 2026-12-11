@@ -17,6 +17,32 @@ struct ShoppingItem: Identifiable {
     var label: String?
 }
 
+/// What the shopping form delivers for an item.
+struct ShoppingItemDraft: Equatable {
+    var name: String
+    var quantity: String
+    var group: ShoppingGroup
+
+    init(name: String = "", quantity: String = "", group: ShoppingGroup = .other) {
+        self.name = name
+        self.quantity = quantity
+        self.group = group
+    }
+
+    init(_ item: ShoppingItem) {
+        self.init(name: item.name, quantity: item.quantity, group: item.group)
+    }
+
+    /// The same with surrounding blanks removed; the name must not be empty.
+    var cleaned: ShoppingItemDraft? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return ShoppingItemDraft(
+            name: trimmed, quantity: quantity.trimmingCharacters(in: .whitespacesAndNewlines), group: group
+        )
+    }
+}
+
 struct ShoppingList {
     struct Section: Identifiable {
         let title: String
@@ -61,5 +87,17 @@ struct ShoppingList {
         guard !trimmed.isEmpty else { return false }
         items.append(ShoppingItem(id: UUID().uuidString, name: trimmed, group: .other))
         return true
+    }
+
+    /// Changes name, amount and category of an item; the basket state stays.
+    mutating func apply(_ draft: ShoppingItemDraft, to id: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].name = draft.name
+        items[index].quantity = draft.quantity
+        items[index].group = draft.group
+    }
+
+    mutating func remove(_ id: String) {
+        items.removeAll { $0.id == id }
     }
 }

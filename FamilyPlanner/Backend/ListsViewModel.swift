@@ -51,6 +51,25 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// Gives the list a new name. An empty name is refused.
+    @discardableResult
+    func rename(_ list: CustomList, to name: String) async -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            errorMessage = "Die Liste braucht einen Namen."
+            return false
+        }
+        do {
+            try await source.renameList(id: list.id, name: trimmed)
+            if let index = lists.firstIndex(where: { $0.id == list.id }) { lists[index].name = trimmed }
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Die Liste konnte nicht umbenannt werden."
+            return false
+        }
+    }
+
     @discardableResult
     func delete(_ list: CustomList) async -> Bool {
         do {

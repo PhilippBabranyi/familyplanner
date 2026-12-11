@@ -14,11 +14,14 @@ struct AbsenceFormSheet: View {
     @State private var decisions: [String: AbsenceDecision] = [:]
     @State private var isSaving = false
 
-    init(model: WeekViewModel, defaultDate: Date) {
+    /// `existing` is the absence to change; nil makes a new one on `defaultDate`.
+    init(model: WeekViewModel, defaultDate: Date, existing: Absence? = nil) {
         self.model = model
         self.defaultDate = defaultDate
         let day = FormDates.iso(defaultDate)
-        _draft = State(initialValue: AbsenceDraft(label: "Urlaub", startsOn: day, endsOn: day))
+        _draft = State(initialValue: existing.map(AbsenceDraft.init)
+            ?? AbsenceDraft(label: "Urlaub", startsOn: day, endsOn: day))
+        _wholeFamily = State(initialValue: existing?.people.isEmpty ?? true)
     }
 
     var body: some View {
@@ -31,7 +34,7 @@ struct AbsenceFormSheet: View {
                 }
             }
             .softFormStyle()
-            .navigationTitle(affected == nil ? "Abwesenheit" : "Was passiert mit den Terminen?")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -47,6 +50,11 @@ struct AbsenceFormSheet: View {
             }
         }
         .task { members = await model.members() }
+    }
+
+    private var title: String {
+        if affected != nil { return "Was passiert mit den Terminen?" }
+        return draft.id == nil ? "Abwesenheit" : "Abwesenheit bearbeiten"
     }
 
     private var canContinue: Bool {
