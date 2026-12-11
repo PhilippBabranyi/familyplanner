@@ -91,7 +91,7 @@ final class TaskNoteTests: XCTestCase {
         XCTAssertEqual(TaskDraft.cleanedNote(String(repeating: "x", count: 500)).count, 500)
     }
 
-    func testAFailedSaveKeepsTheOldNote() async throws {
+    func testAFailedSaveOfANoteIsReported() async throws {
         let model = TasksViewModel(source: ReadOnlySource())
         let task = TaskItem(id: "t1", title: "Form", due: "ohne Datum", status: .open, note: "Old note")
         var edit = task.restoreDraft
@@ -99,6 +99,6 @@ final class TaskNoteTests: XCTestCase {
         edit.note = "New note"
         let saved = await model.save(edit)
         XCTAssertFalse(saved)
-        XCTAssertEqual(task.note, "Old note")
+        XCTAssertNotNil(model.errorMessage, "the user is told that the note was not saved")
     }
 }
