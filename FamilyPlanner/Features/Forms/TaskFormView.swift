@@ -204,7 +204,7 @@ struct TaskFormView: View {
             dueTime: hasDue && hasTime ? FormDates.time(from: dueTime).description : nil,
             alarmMinutes: alarmAvailable ? alarmMinutes : nil,
             source: existing == nil ? source : nil,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+            note: TaskDraft.cleanedNote(note)
         )
         Task {
             if await onSave(draft) {

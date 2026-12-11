@@ -15,7 +15,7 @@ actor SupabaseDataSource: FamilyDataSource {
     private var cachedFamilyId: UUID?
     /// True once the tasks were read with their note, i.e. the database has that column. Until then the note is
     /// neither read nor written, so that tasks keep working before the database change was run.
-    private var taskNotesAvailable = false
+    var taskNotesAvailable = false
 
     init(client: SupabaseClient) {
         self.client = client
@@ -32,16 +32,6 @@ actor SupabaseDataSource: FamilyDataSource {
             item.source = sources[item.id]
             return item
         })
-    }
-
-    private func loadTaskRows() async throws -> [TaskRow] {
-        if let rows: [TaskRow] = try? await client.from("tasks")
-            .select(TaskRow.columnsWithNote).order("created_at").execute().value {
-            taskNotesAvailable = true
-            return rows
-        }
-        taskNotesAvailable = false
-        return try await client.from("tasks").select(TaskRow.columns).order("created_at").execute().value
     }
 
     func setTaskStatus(id: String, status: TaskStatus) async throws {

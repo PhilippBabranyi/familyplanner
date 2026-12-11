@@ -82,4 +82,23 @@ final class TaskNoteTests: XCTestCase {
         let row = try JSONDecoder().decode(TaskRow.self, from: Data(json.utf8))
         XCTAssertEqual(row.makeItem(names: PeopleNames()).note, "")
     }
+
+    func testANoteIsCleanedBeforeSaving() {
+        XCTAssertEqual(TaskDraft.cleanedNote("  Bring a pen \n"), "Bring a pen")
+        XCTAssertEqual(TaskDraft.cleanedNote(" \n "), "", "only blanks means no note")
+        XCTAssertEqual(TaskDraft.cleanedNote(String(repeating: "x", count: 600)).count, 500,
+                       "a long note is cut to what the database accepts instead of failing to save")
+        XCTAssertEqual(TaskDraft.cleanedNote(String(repeating: "x", count: 500)).count, 500)
+    }
+
+    func testAFailedSaveKeepsTheOldNote() async throws {
+        let model = TasksViewModel(source: ReadOnlySource())
+        let task = TaskItem(id: "t1", title: "Form", due: "ohne Datum", status: .open, note: "Old note")
+        var edit = task.restoreDraft
+        edit.id = task.id
+        edit.note = "New note"
+        let saved = await model.save(edit)
+        XCTAssertFalse(saved)
+        XCTAssertEqual(task.note, "Old note")
+    }
 }
