@@ -42,7 +42,6 @@ enum WeekBuilder {
         var overrideByDay: [Weekday: PickupOverride] = [:]
         var bringByDay: [Weekday: String] = [:]
         var bringChangedDays: Set<Weekday> = []
-        var driverAwayDays: Set<Weekday> = []
         let (absencesByDay, childAwayDays) = absences(in: data, weekStart: weekStart, calendar: calendar)
         for day in Weekday.allCases {
             let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
@@ -50,12 +49,7 @@ enum WeekBuilder {
             if let holiday { holidayNames[day] = holiday.name }
             // A child that is away has no pickup, like on a holiday.
             let noPickup = holiday != nil || childAwayDays.contains(day)
-            if !noPickup, let driver = data.pickupDrivers[dayText] {
-                driverByDay[day] = driver
-                if data.absences.contains(where: { $0.contains(dayText) && $0.covers(driver) }) {
-                    driverAwayDays.insert(day)
-                }
-            }
+            if !noPickup, let driver = data.pickupDrivers[dayText] { driverByDay[day] = driver }
             if !noPickup, let change = data.pickupOverrides[dayText] { overrideByDay[day] = change }
             if let bring = PickupNotes.bring(
                 on: dayText, weekday: day, notes: data.pickupNotes, overrides: data.pickupNoteOverrides,
@@ -88,8 +82,22 @@ enum WeekBuilder {
         return WeekPlan(
             pickup: schedule, itemsByDay: withTasks, holidays: holidayNames, driverByDay: driverByDay,
             overrideByDay: overrideByDay, bringByDay: bringByDay, bringChangedDays: bringChangedDays,
-            absences: absencesByDay, driverAwayDays: driverAwayDays
+            absences: absencesByDay,
+            driverAwayDays: awayDrivers(driverByDay, data: data, weekStart: weekStart, calendar: calendar)
         )
+    }
+
+    /// The days on which the entered driver is away (an absence on that day names that person).
+    private static func awayDrivers(
+        _ drivers: [Weekday: String],
+        data: CalendarData,
+        weekStart: Date,
+        calendar: Calendar
+    ) -> Set<Weekday> {
+        Set(drivers.compactMap { day, driver in
+            let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
+            return data.absences.contains { $0.contains(dayText) && $0.covers(driver) } ? day : nil
+        })
     }
 
     /// The absences of each day of the week, and the days on which the child of this data is away.

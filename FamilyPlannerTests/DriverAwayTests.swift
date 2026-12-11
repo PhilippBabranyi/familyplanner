@@ -7,12 +7,24 @@ final class DriverAwayTests: XCTestCase {
     private let calendar = WeekBuilder.calendar()
     private let kim = PickupChild(id: "KIM", name: "Kim")
 
+    private struct Trip {
+        let first: String
+        let last: String
+        let people: Set<String>
+
+        init(_ first: String, _ last: String, _ people: Set<String>) {
+            self.first = first
+            self.last = last
+            self.people = people
+        }
+    }
+
     /// Wednesday 25 November 2026 with a pickup at 15:20 and `driver` entered for it.
-    private func data(driver: String?, away: [(String, String, Set<String>)] = []) -> CalendarData {
+    private func data(driver: String?, away: [Trip] = []) -> CalendarData {
         var data = CalendarData(pickups: [.wednesday: .at(15, 20)], child: kim)
         if let driver { data.pickupDrivers["2026-11-25"] = driver }
         data.absences = away.enumerated().map { index, trip in
-            Absence(id: "a\(index)", label: "Trip", startsOn: trip.0, endsOn: trip.1, people: trip.2)
+            Absence(id: "a\(index)", label: "Trip", startsOn: trip.first, endsOn: trip.last, people: trip.people)
         }
         return data
     }
@@ -25,7 +37,7 @@ final class DriverAwayTests: XCTestCase {
     }
 
     func testAnAwayDriverMakesThePickupOpenAgain() {
-        let result = plan(data(driver: "alex", away: [("2026-11-24", "2026-11-26", ["alex"])]))
+        let result = plan(data(driver: "alex", away: [Trip("2026-11-24", "2026-11-26", ["alex"])]))
         XCTAssertEqual(result.pickupMark(on: .wednesday), .open)
         XCTAssertNil(result.availableDriver(on: .wednesday))
         XCTAssertEqual(result.driverByDay[.wednesday], "alex", "who was entered is still known, to say who is away")
@@ -33,33 +45,33 @@ final class DriverAwayTests: XCTestCase {
     }
 
     func testADriverWhoIsNotAwayStaysTheDriver() {
-        let result = plan(data(driver: "alex", away: [("2026-11-24", "2026-11-26", ["sam"])]))
+        let result = plan(data(driver: "alex", away: [Trip("2026-11-24", "2026-11-26", ["sam"])]))
         XCTAssertEqual(result.pickupMark(on: .wednesday), .assigned)
         XCTAssertEqual(result.availableDriver(on: .wednesday), "alex")
         XCTAssertTrue(result.driverAwayDays.isEmpty)
     }
 
     func testAnAbsenceOnOtherDaysChangesNothing() {
-        let before = plan(data(driver: "alex", away: [("2026-11-26", "2026-11-30", ["alex"])]))
+        let before = plan(data(driver: "alex", away: [Trip("2026-11-26", "2026-11-30", ["alex"])]))
         XCTAssertEqual(before.pickupMark(on: .wednesday), .assigned)
-        let after = plan(data(driver: "alex", away: [("2026-11-20", "2026-11-24", ["alex"])]))
+        let after = plan(data(driver: "alex", away: [Trip("2026-11-20", "2026-11-24", ["alex"])]))
         XCTAssertEqual(after.pickupMark(on: .wednesday), .assigned)
     }
 
     func testTheFirstAndTheLastDayOfTheAbsenceCount() {
-        XCTAssertEqual(plan(data(driver: "alex", away: [("2026-11-25", "2026-11-25", ["alex"])]))
+        XCTAssertEqual(plan(data(driver: "alex", away: [Trip("2026-11-25", "2026-11-25", ["alex"])]))
             .pickupMark(on: .wednesday), .open, "a single day is enough")
-        XCTAssertEqual(plan(data(driver: "alex", away: [("2026-11-20", "2026-11-25", ["alex"])]))
+        XCTAssertEqual(plan(data(driver: "alex", away: [Trip("2026-11-20", "2026-11-25", ["alex"])]))
             .pickupMark(on: .wednesday), .open, "the last day counts")
     }
 
     func testTheCaseOfTheIdDoesNotMatter() {
-        let result = plan(data(driver: "ALEX-1", away: [("2026-11-25", "2026-11-25", ["alex-1"])]))
+        let result = plan(data(driver: "ALEX-1", away: [Trip("2026-11-25", "2026-11-25", ["alex-1"])]))
         XCTAssertEqual(result.pickupMark(on: .wednesday), .open)
     }
 
     func testWhenTheWholeFamilyIsAwayThereIsNoPickupAtAll() {
-        let result = plan(data(driver: "alex", away: [("2026-11-24", "2026-11-26", [])]))
+        let result = plan(data(driver: "alex", away: [Trip("2026-11-24", "2026-11-26", [])]))
         XCTAssertNil(result.pickupMark(on: .wednesday), "the child is away too, so nothing is open")
     }
 
@@ -69,7 +81,7 @@ final class DriverAwayTests: XCTestCase {
     }
 
     func testTheAwayDriverGetsNoAlarmButSomeoneElseDoes() {
-        var trip = data(driver: "alex", away: [("2026-11-25", "2026-11-25", ["alex"])])
+        var trip = data(driver: "alex", away: [Trip("2026-11-25", "2026-11-25", ["alex"])])
         trip.pickupAlarmMinutes = 45
         let now = WeekBuilder.date(fromISO: "2026-11-24", calendar: calendar) ?? Date()
         XCTAssertTrue(AlarmPlanner.alarms(for: "alex", calendars: [trip], now: now, calendar: calendar).isEmpty)
