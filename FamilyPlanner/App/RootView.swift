@@ -199,7 +199,7 @@ struct RootView: View {
         case .shopping:
             ShoppingView(model: shopping)
         case .lists:
-            ListsView(model: lists, back: { route = .more })
+            ListsView(model: lists)
         case .more:
             MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
         case .diagnosis:

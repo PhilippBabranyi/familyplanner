@@ -40,9 +40,8 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["task-save"].tap()
         XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
 
-        app.buttons["tab-more"].tap()
-        XCTAssertTrue(app.buttons["open-shopping"].waitForExistence(timeout: 5))
-        app.buttons["open-shopping"].tap()
+        XCTAssertTrue(app.buttons["tab-shopping"].waitForExistence(timeout: 5))
+        app.buttons["tab-shopping"].tap()
         XCTAssertTrue(app.buttons["item-tomatoes"].waitForExistence(timeout: 5))
         app.buttons["item-tomatoes"].tap()
         capture("06-shopping")
