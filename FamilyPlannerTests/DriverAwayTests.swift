@@ -99,7 +99,7 @@ final class DriverAwayTests: XCTestCase {
         let snapshot = TodaySnapshot.make(
             calendars: [thursday], members: [Member(id: "m-alex", name: "Alex")], now: now
         )
-        XCTAssertTrue(snapshot.pickupOpen)
+        XCTAssertEqual(snapshot.pickupOpen, true)
         XCTAssertEqual(snapshot.pickup, "Pickup Kim 15:20 · Alex ist abwesend, noch niemand eingetragen")
     }
 }
