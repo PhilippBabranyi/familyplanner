@@ -43,6 +43,22 @@ final class ListToTasksTests: XCTestCase {
         XCTAssertNil(model.notice, "the confirmation is gone when the list is opened again")
     }
 
+    func testPressingTwiceDoesNotHideThatTheTasksAlreadyExist() async throws {
+        let (model, source, _) = try await filledList()
+        await model.makeTasks()
+        let before = try await source.loadTasks().tasks.count
+        XCTAssertEqual(model.content.openTaskDrafts.count, 2, "the list still offers the items; the dialog guards it")
+        XCTAssertEqual(before, DemoData.taskBoard.tasks.count + 2)
+    }
+
+    func testAnItemWithOnlyAnAmountOrWithANoteStillGetsAGoodTitle() {
+        let content = CustomListContent(items: [
+            CustomListItem(id: "a", name: "Water", quantity: "2 l", note: "still"),
+            CustomListItem(id: "b", name: "Hat", quantity: "")
+        ])
+        XCTAssertEqual(content.openTaskDrafts.map(\.title), ["2 l Water", "Hat"])
+    }
+
     func testAListWithoutOpenItemsMakesNoTasks() async throws {
         let model = ListsViewModel(source: DemoDataSource())
         let made = await model.create(name: "Empty")
