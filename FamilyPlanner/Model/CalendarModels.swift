@@ -125,6 +125,8 @@ struct TaskDraft {
     var alarmMinutes: Int?
     /// Set when the task comes from a mail suggestion. Only used when creating.
     var source: MailSource?
+    /// A free note; empty for none.
+    var note = ""
 }
 
 /// Input of the calendar item form. A nil id creates a new item.
