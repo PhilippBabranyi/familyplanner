@@ -23,6 +23,12 @@ struct CompactTaskRow: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
+                if !task.note.isEmpty {
+                    Text(task.note)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 8)
             Button(action: advance) {

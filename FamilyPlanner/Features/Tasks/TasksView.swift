@@ -163,6 +163,13 @@ private struct TaskCard: View {
                 .font(Theme.display(21))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if !task.note.isEmpty {
+                Text(task.note)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("task-note-\(task.id)")
+            }
             HStack {
                 Text(detailText)
                     .font(.system(size: 14, weight: .semibold))

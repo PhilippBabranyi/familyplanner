@@ -20,6 +20,7 @@ struct TaskFormView: View {
     @State private var hasTime: Bool
     @State private var dueTime: Date
     @State private var cash: String
+    @State private var note: String
     @State private var alarmMinutes: Int?
     @State private var isSaving = false
     @State private var repeats = false
@@ -43,6 +44,7 @@ struct TaskFormView: View {
         // A suggestion from a mail fills the form of a new task; an existing task always wins.
         _title = State(initialValue: existing?.title ?? prefill?.title ?? "")
         _assigneeId = State(initialValue: existing?.assigneeId ?? prefill?.assigneeId)
+        _note = State(initialValue: existing?.note ?? prefill?.note ?? "")
         _cash = State(initialValue: FormDates.text(fromCents: existing?.cashCents ?? prefill?.cashCents))
         let date = FormDates.date(fromISO: existing?.dueOn ?? prefill?.dueOn)
         _hasDue = State(initialValue: date != nil)
@@ -60,6 +62,9 @@ struct TaskFormView: View {
                     TextField("Was ist zu tun?", text: $title)
                         .accessibilityIdentifier("task-title")
                     PersonPicker(title: "Wer", noneLabel: "Niemand", members: members, selection: $assigneeId)
+                    TextField("Notiz (z. B. Formular mitbringen)", text: $note, axis: .vertical)
+                        .lineLimit(1...4)
+                        .accessibilityIdentifier("task-note")
                 }
                 if existing == nil && series != nil {
                     Section {
@@ -198,7 +203,8 @@ struct TaskFormView: View {
             cashCents: FormDates.cents(from: cash),
             dueTime: hasDue && hasTime ? FormDates.time(from: dueTime).description : nil,
             alarmMinutes: alarmAvailable ? alarmMinutes : nil,
-            source: existing == nil ? source : nil
+            source: existing == nil ? source : nil,
+            note: TaskDraft.cleanedNote(note)
         )
         Task {
             if await onSave(draft) {

@@ -125,6 +125,16 @@ struct TaskDraft {
     var alarmMinutes: Int?
     /// Set when the task comes from a mail suggestion. Only used when creating.
     var source: MailSource?
+    /// A free note; empty for none.
+    var note = ""
+
+    /// The longest note the database accepts.
+    static let noteLimit = 500
+
+    /// A note as it is saved: without surrounding blanks and not longer than `noteLimit`.
+    static func cleanedNote(_ text: String) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(noteLimit))
+    }
 }
 
 /// Input of the calendar item form. A nil id creates a new item.

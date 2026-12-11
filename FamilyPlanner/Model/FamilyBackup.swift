@@ -44,6 +44,7 @@ enum FamilyBackup {
         var status: String
         var cashCents: Int?
         var alarmMinutes: Int?
+        var note: String?
     }
 
     private struct ShoppingEntry: Encodable {
@@ -106,7 +107,8 @@ enum FamilyBackup {
     private static func taskEntry(_ task: TaskItem) -> TaskEntry {
         TaskEntry(
             title: task.title, assignee: task.assignee, dueOn: task.dueOn, dueTime: task.dueTime,
-            status: task.status.databaseValue, cashCents: task.cashCents, alarmMinutes: task.alarmMinutes
+            status: task.status.databaseValue, cashCents: task.cashCents, alarmMinutes: task.alarmMinutes,
+            note: task.note.isEmpty ? nil : task.note
         )
     }
 

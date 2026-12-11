@@ -64,9 +64,11 @@ struct TaskRow: Decodable {
     let alarmMinutes: Int?
     let doneAt: String?
     let archivedAt: String?
+    /// Missing when the database does not have the column yet.
+    var note: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, assignee, status
+        case id, title, assignee, status, note
         case doneAt = "done_at"
         case archivedAt = "archived_at"
         case seriesId = "series_id"
@@ -164,6 +166,8 @@ extension TaskRow {
     /// The columns the app reads from `tasks`.
     static let columns = "id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id,"
         + "alarm_minutes,done_at,archived_at"
+    /// With the note, once the database has that column.
+    static let columnsWithNote = columns + ",note"
 
     func makeItem(names: PeopleNames) -> TaskItem {
         TaskItem(
@@ -179,7 +183,8 @@ extension TaskRow {
             seriesId: seriesId?.uuidString,
             alarmMinutes: alarmMinutes,
             doneAt: doneAt.flatMap(DatabaseDates.parse),
-            archived: archivedAt != nil
+            archived: archivedAt != nil,
+            note: note ?? ""
         )
     }
 }
@@ -272,11 +277,13 @@ struct TaskWrite: Encodable {
     let cashCents: Int?
     var alarmMinutes: Int?
     var source: MailSource?
+    /// Nil leaves the column alone (used while the database does not have it yet).
+    var note: String?
 
     enum CodingKeys: String, CodingKey {
         case familyId = "family_id"
         case alarmMinutes = "alarm_minutes"
-        case title, assignee
+        case title, assignee, note
         case assigneePerson = "assignee_person"
         case dueOn = "due_on"
         case dueTime = "due_time"
@@ -295,6 +302,7 @@ struct TaskWrite: Encodable {
         try container.encode(dueOn == nil ? nil : dueTime, forKey: .dueTime)
         try container.encode(cashCents, forKey: .cashCents)
         try container.encode(alarmMinutes, forKey: .alarmMinutes)
+        if let note { try container.encode(note, forKey: .note) }
         if familyId != nil, let source { try SourceColumns(source: source).encode(to: encoder) }
     }
 }

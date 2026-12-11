@@ -164,11 +164,13 @@ actor DemoDataSource: FamilyDataSource {
             board.tasks[index].alarmMinutes = draft.alarmMinutes
             board.tasks[index].due = due
             board.tasks[index].cashCents = draft.cashCents
+            board.tasks[index].note = draft.note
         } else {
             board.tasks.append(TaskItem(
                 id: UUID().uuidString, title: draft.title, assignee: name, assigneeId: draft.assigneeId,
                 dueOn: draft.dueOn, dueTime: draft.dueOn == nil ? nil : draft.dueTime, due: due, status: .open,
-                cashCents: draft.cashCents, source: draft.source, alarmMinutes: draft.alarmMinutes
+                cashCents: draft.cashCents, source: draft.source, alarmMinutes: draft.alarmMinutes,
+                note: draft.note
             ))
         }
     }

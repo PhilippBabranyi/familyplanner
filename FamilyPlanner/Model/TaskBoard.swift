@@ -56,12 +56,14 @@ struct TaskItem: Identifiable {
     var doneAt: Date?
     /// True once the task was archived by hand.
     var archived = false
+    /// A free note ("bring the form"); empty for none.
+    var note = ""
 
     /// The task as a new entry, to put it back after it was deleted by mistake.
     var restoreDraft: TaskDraft {
         TaskDraft(
             id: nil, title: title, assigneeId: assigneeId, dueOn: dueOn, cashCents: cashCents, dueTime: dueTime,
-            alarmMinutes: alarmMinutes, source: source
+            alarmMinutes: alarmMinutes, source: source, note: note
         )
     }
 }

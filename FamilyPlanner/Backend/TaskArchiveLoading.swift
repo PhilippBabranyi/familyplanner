@@ -19,3 +19,15 @@ extension SupabaseDataSource {
             .execute()
     }
 }
+
+extension SupabaseDataSource {
+    func loadTaskRows() async throws -> [TaskRow] {
+        if let rows: [TaskRow] = try? await client.from("tasks")
+            .select(TaskRow.columnsWithNote).order("created_at").execute().value {
+            taskNotesAvailable = true
+            return rows
+        }
+        taskNotesAvailable = false
+        return try await client.from("tasks").select(TaskRow.columns).order("created_at").execute().value
+    }
+}

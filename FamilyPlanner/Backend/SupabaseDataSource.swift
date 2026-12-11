@@ -13,6 +13,9 @@ enum DataSourceError: Error {
 actor SupabaseDataSource: FamilyDataSource {
     let client: SupabaseClient
     private var cachedFamilyId: UUID?
+    /// True once the tasks were read with their note, i.e. the database has that column. Until then the note is
+    /// neither read nor written, so that tasks keep working before the database change was run.
+    var taskNotesAvailable = false
 
     init(client: SupabaseClient) {
         self.client = client
@@ -21,10 +24,7 @@ actor SupabaseDataSource: FamilyDataSource {
     // MARK: Tasks
 
     func loadTasks() async throws -> TaskBoard {
-        let rows: [TaskRow] = try await client.from("tasks")
-            .select(TaskRow.columns)
-            .order("created_at")
-            .execute().value
+        let rows = try await loadTaskRows()
         let names = try await peopleNames()
         let sources = await loadSources(table: "tasks")
         return TaskBoard(tasks: rows.map {
@@ -48,7 +48,7 @@ actor SupabaseDataSource: FamilyDataSource {
             let write = TaskWrite(
                 familyId: nil, title: draft.title, assignee: columns.member, assigneePerson: columns.person,
                 dueOn: draft.dueOn, dueTime: draft.dueTime, cashCents: draft.cashCents,
-                alarmMinutes: draft.alarmMinutes
+                alarmMinutes: draft.alarmMinutes, note: taskNotesAvailable ? draft.note : nil
             )
             try await client.from("tasks").update(write).eq("id", value: id).execute()
         } else {
@@ -57,7 +57,7 @@ actor SupabaseDataSource: FamilyDataSource {
                 familyId: try await familyId(), title: draft.title,
                 assignee: columns.member, assigneePerson: columns.person,
                 dueOn: draft.dueOn, dueTime: draft.dueTime, cashCents: draft.cashCents,
-                alarmMinutes: draft.alarmMinutes, source: draft.source
+                alarmMinutes: draft.alarmMinutes, source: draft.source, note: taskNotesAvailable ? draft.note : nil
             )
             try await client.from("tasks").insert(write).execute()
         }
