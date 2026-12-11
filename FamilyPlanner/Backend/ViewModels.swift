@@ -125,54 +125,6 @@ extension TasksViewModel {
 }
 
 @MainActor
-final class ShoppingViewModel: ObservableObject {
-    @Published private(set) var list = ShoppingList(items: [])
-    @Published private(set) var errorMessage: String?
-
-    private let source: FamilyDataSource
-
-    init(source: FamilyDataSource) {
-        self.source = source
-    }
-
-    func load() async {
-        do {
-            list = try await source.loadShoppingList()
-            errorMessage = nil
-        } catch {
-            // A request that was cancelled (the view went away, a newer load started) is not an error.
-            if isCancellation(error) { return }
-            errorMessage = "Einkaufsliste konnte nicht geladen werden."
-        }
-    }
-
-    func toggle(_ id: String) async {
-        guard let item = list.items.first(where: { $0.id == id }) else { return }
-        let previous = list
-        list.toggle(id)
-        do {
-            try await source.setInBasket(id: id, inBasket: !item.isInBasket)
-            errorMessage = nil
-        } catch {
-            list = previous
-            errorMessage = "Die Änderung konnte nicht gespeichert werden."
-        }
-    }
-
-    func add(name: String) async {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        do {
-            let item = try await source.addShoppingItem(name: trimmed)
-            list.items.append(item)
-            errorMessage = nil
-        } catch {
-            errorMessage = "Der Artikel konnte nicht hinzugefügt werden."
-        }
-    }
-}
-
-@MainActor
 final class WeekViewModel: ObservableObject {
     /// One entry per child with a pickup; the items and holidays are the same in all of them.
     @Published private(set) var calendars = [CalendarData()]

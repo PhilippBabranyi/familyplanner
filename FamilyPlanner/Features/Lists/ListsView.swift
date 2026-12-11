@@ -7,6 +7,8 @@ struct ListsView: View {
     @State private var openList: CustomList?
     @State private var toDelete: CustomList?
     @State private var toCopy: CustomList?
+    @State private var toRename: CustomList?
+    @State private var renameName = ""
     @State private var copyName = ""
     @State private var swipeClaim = SwipeClaim()
 
@@ -54,6 +56,13 @@ struct ListsView: View {
             $toDelete, title: "Liste löschen?", name: { "\($0.name) mit allen Einträgen" },
             onDelete: { list in Task { await model.delete(list) } }
         )
+        .alert("Liste umbenennen", isPresented: Binding(get: { toRename != nil }, set: { if !$0 { toRename = nil } })) {
+            TextField("Name", text: $renameName)
+            Button("Sichern") {
+                if let list = toRename { Task { await model.rename(list, to: renameName) } }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        }
         .alert("Liste kopieren", isPresented: Binding(get: { toCopy != nil }, set: { if !$0 { toCopy = nil } })) {
             TextField("Name der Kopie", text: $copyName)
             Button("Kopieren") {
@@ -108,6 +117,10 @@ struct ListsView: View {
         .buttonStyle(.plain)
         .swipeToDelete(claim: swipeClaim, onDelete: { toDelete = list })
         .contextMenu {
+            Button("Bearbeiten", systemImage: "pencil") {
+                renameName = list.name
+                toRename = list
+            }
             Button("Kopieren (als Vorlage)", systemImage: "doc.on.doc") {
                 copyName = "\(list.name) (Kopie)"
                 toCopy = list

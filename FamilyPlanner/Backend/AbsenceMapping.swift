@@ -47,7 +47,11 @@ extension SupabaseDataSource {
             familyId: try await familyId(), label: draft.label, startsOn: draft.startsOn, endsOn: draft.endsOn,
             people: draft.people.sorted()
         )
-        try await client.from("absences").insert(write).execute()
+        if let id = draft.id {
+            try await client.from("absences").update(write).eq("id", value: id).execute()
+        } else {
+            try await client.from("absences").insert(write).execute()
+        }
     }
 
     func deleteAbsence(id: String) async throws {

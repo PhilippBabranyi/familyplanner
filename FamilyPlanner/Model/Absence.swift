@@ -26,6 +26,8 @@ struct Absence: Identifiable, Equatable {
 
 /// What the absence form delivers.
 struct AbsenceDraft: Equatable {
+    /// The absence that is changed; nil for a new one.
+    var id: String?
     var label = ""
     var startsOn: String
     var endsOn: String
@@ -33,8 +35,23 @@ struct AbsenceDraft: Equatable {
 
     var isValid: Bool { startsOn <= endsOn }
 
+    init(id: String? = nil, label: String = "", startsOn: String, endsOn: String, people: Set<String> = []) {
+        self.id = id
+        self.label = label
+        self.startsOn = startsOn
+        self.endsOn = endsOn
+        self.people = people
+    }
+
+    init(_ absence: Absence) {
+        self.init(
+            id: absence.id, label: absence.label, startsOn: absence.startsOn, endsOn: absence.endsOn,
+            people: absence.people
+        )
+    }
+
     var absence: Absence {
-        Absence(id: "draft", label: label, startsOn: startsOn, endsOn: endsOn, people: people)
+        Absence(id: id ?? "draft", label: label, startsOn: startsOn, endsOn: endsOn, people: people)
     }
 }
 

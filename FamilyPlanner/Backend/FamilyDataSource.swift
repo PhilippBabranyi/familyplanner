@@ -19,6 +19,8 @@ protocol FamilyDataSource {
     func loadShoppingList() async throws -> ShoppingList
     func addShoppingItem(name: String) async throws -> ShoppingItem
     func setInBasket(id: String, inBasket: Bool) async throws
+    func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws
+    func deleteShoppingItem(id: String) async throws
 
     // Week, today, pickups, holidays
     /// One entry per child with a pickup (the items and holidays are the same in all of them). With no child set up
@@ -72,6 +74,7 @@ protocol FamilyDataSource {
     func createList(name: String) async throws -> CustomList
     /// Deletes the list with all its items.
     func deleteList(id: String) async throws
+    func renameList(id: String, name: String) async throws
     func loadListItems(listId: String) async throws -> [CustomListItem]
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem
     func updateListItem(id: String, draft: CustomListItemDraft) async throws
@@ -105,6 +108,9 @@ extension FamilyDataSource {
     func loadLists() async throws -> [CustomList] { [] }
     func createList(name: String) async throws -> CustomList { throw DataSourceError.unsupported }
     func deleteList(id: String) async throws { throw DataSourceError.unsupported }
+    func renameList(id: String, name: String) async throws { throw DataSourceError.unsupported }
+    func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws { throw DataSourceError.unsupported }
+    func deleteShoppingItem(id: String) async throws { throw DataSourceError.unsupported }
     func loadListItems(listId: String) async throws -> [CustomListItem] { [] }
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
         throw DataSourceError.unsupported
@@ -200,6 +206,14 @@ actor DemoDataSource: FamilyDataSource {
     func setInBasket(id: String, inBasket: Bool) async throws {
         guard let index = list.items.firstIndex(where: { $0.id == id }) else { return }
         list.items[index].isInBasket = inBasket
+    }
+
+    func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws {
+        list.apply(draft, to: id)
+    }
+
+    func deleteShoppingItem(id: String) async throws {
+        list.remove(id)
     }
 
     func loadCalendar() async throws -> [CalendarData] {
@@ -304,8 +318,9 @@ actor DemoDataSource: FamilyDataSource {
     }
 
     func saveAbsence(_ draft: AbsenceDraft) async throws {
+        calendar.absences.removeAll { $0.id == draft.id }
         calendar.absences.append(Absence(
-            id: UUID().uuidString, label: draft.label, startsOn: draft.startsOn, endsOn: draft.endsOn,
+            id: draft.id ?? UUID().uuidString, label: draft.label, startsOn: draft.startsOn, endsOn: draft.endsOn,
             people: draft.people
         ))
     }

@@ -14,10 +14,11 @@ struct HolidayChip: View {
     }
 }
 
-/// "Urlaub: Alex, Sam", shown on a day inside an absence. A long press offers to delete the absence.
+/// "Urlaub: Alex, Sam", shown on a day inside an absence. A tap or a long press offers to change or delete it.
 struct AbsenceChip: View {
     let title: String
     let names: String
+    let onEdit: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
@@ -27,9 +28,12 @@ struct AbsenceChip: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .background(Theme.butter, in: Capsule())
+            .onTapGesture(perform: onEdit)
             .contextMenu {
-                Button("Abwesenheit löschen", systemImage: "trash", role: .destructive, action: onDelete)
+                Button("Bearbeiten", systemImage: "pencil", action: onEdit)
+                Button("Löschen", systemImage: "trash", role: .destructive, action: onDelete)
             }
+            .accessibilityIdentifier("absence-chip")
     }
 }
 
@@ -51,6 +55,8 @@ struct DayChips: View {
     let plan: WeekPlan
     let day: Weekday
     @State private var people: [Member] = []
+    @State private var editing: Absence?
+    @State private var deleting: Absence?
 
     var body: some View {
         Group {
@@ -58,12 +64,22 @@ struct DayChips: View {
                 HolidayChip(name: holiday)
             }
             ForEach(plan.absences[day] ?? []) { absence in
-                AbsenceChip(title: absence.title, names: names(of: absence)) {
-                    Task { _ = await model.deleteAbsence(id: absence.id) }
-                }
+                AbsenceChip(
+                    title: absence.title, names: names(of: absence),
+                    onEdit: { editing = absence }, onDelete: { deleting = absence }
+                )
             }
         }
         .task { people = await model.members() }
+        .sheet(item: $editing) { absence in
+            AbsenceFormSheet(
+                model: model, defaultDate: FormDates.date(fromISO: absence.startsOn) ?? Date(), existing: absence
+            )
+        }
+        .confirmDelete(
+            $deleting, title: "Abwesenheit löschen?", name: { $0.title },
+            onDelete: { absence in Task { _ = await model.deleteAbsence(id: absence.id) } }
+        )
     }
 
     /// "Alex, Sam", or empty for the whole family.
