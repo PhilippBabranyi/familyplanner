@@ -67,9 +67,7 @@ struct WeekView: View {
                     }
                 }
 
-                if let holiday = plan.holidays[day] {
-                    HolidayChip(name: holiday)
-                }
+                DayChips(model: model, plan: plan, day: day)
 
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     EmptyDayText()
@@ -120,7 +118,7 @@ struct WeekView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .accessibilityIdentifier("screen-week")
-        .addButton(identifier: "add-item") {
+        .addChoice(model: model, date: model.shownDate(of: day)) {
             editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day))
         }
         .confirmDelete(
@@ -277,6 +275,11 @@ struct WeekView: View {
 }
 
 /// What the item form is opened for: an existing item, or nothing for a new one.
+struct AbsenceTarget: Identifiable {
+    let date: Date
+    var id: Date { date }
+}
+
 struct ItemEditorTarget: Identifiable {
     let id = UUID()
     let item: StoredCalendarItem?

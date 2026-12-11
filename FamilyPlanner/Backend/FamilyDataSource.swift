@@ -63,6 +63,10 @@ protocol FamilyDataSource {
     /// Marks an appointment on one day as cancelled (or takes the mark away). Other days of a series stay.
     func setCancelled(itemId: String, day: String, cancelled: Bool) async throws
 
+    // Absences (holiday trips)
+    func saveAbsence(_ draft: AbsenceDraft) async throws
+    func deleteAbsence(id: String) async throws
+
     // Free-form lists (packing list, ...)
     func loadLists() async throws -> [CustomList]
     func createList(name: String) async throws -> CustomList
@@ -94,6 +98,8 @@ extension FamilyDataSource {
     func saveTaskSeries(_ draft: TaskSeriesDraft) async throws {}
     func deleteTaskSeries(id: String) async throws {}
     func archiveDoneTasks() async throws {}
+    func saveAbsence(_ draft: AbsenceDraft) async throws { throw DataSourceError.unsupported }
+    func deleteAbsence(id: String) async throws { throw DataSourceError.unsupported }
     // Sources without lists (tests) have none.
     func loadLists() async throws -> [CustomList] { [] }
     func createList(name: String) async throws -> CustomList { throw DataSourceError.unsupported }
@@ -293,6 +299,17 @@ actor DemoDataSource: FamilyDataSource {
     func setCancelled(itemId: String, day: String, cancelled: Bool) async throws {
         let key = "\(itemId)-\(day)"
         if cancelled { calendar.cancelled.insert(key) } else { calendar.cancelled.remove(key) }
+    }
+
+    func saveAbsence(_ draft: AbsenceDraft) async throws {
+        calendar.absences.append(Absence(
+            id: UUID().uuidString, label: draft.label, startsOn: draft.startsOn, endsOn: draft.endsOn,
+            people: draft.people
+        ))
+    }
+
+    func deleteAbsence(id: String) async throws {
+        calendar.absences.removeAll { $0.id == id }
     }
 
     func loadMembers() async throws -> [Member] { DemoData.members }

@@ -2,6 +2,10 @@ import Foundation
 import Supabase
 
 extension SupabaseDataSource {
+    func deleteCalendarItem(id: String) async throws {
+        try await client.from("calendar_items").delete().eq("id", value: id).execute()
+    }
+
     func loadCalendarRows() async throws -> [CalendarItemRow] {
         try await client.from("calendar_items")
             .select(
