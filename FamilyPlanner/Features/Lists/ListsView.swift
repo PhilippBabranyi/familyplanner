@@ -98,23 +98,22 @@ struct ListsView: View {
     }
 
     private func row(_ list: CustomList) -> some View {
-        Button {
-            openList = list
-        } label: {
-            HStack {
-                Text(list.name)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
-            }
-            .padding(.horizontal, 20)
-            .frame(minHeight: 52)
-            .background(Theme.surface, in: Capsule())
+        // A tap gesture, not a Button: a Button would also fire when the finger lifts after a swipe.
+        HStack {
+            Text(list.name)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
+        .frame(minHeight: 52)
+        .background(Theme.surface, in: Capsule())
+        .contentShape(Capsule())
+        .onTapGesture { openList = list }
+        .accessibilityAddTraits(.isButton)
         .swipeToDelete(claim: swipeClaim, onDelete: { toDelete = list })
         .contextMenu {
             Button("Bearbeiten", systemImage: "pencil") {

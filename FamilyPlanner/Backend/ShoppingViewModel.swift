@@ -7,6 +7,8 @@ final class ShoppingViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let source: FamilyDataSource
+    /// Articles that were deleted here. An answer that was asked for before the deletion must not bring them back.
+    private var deletedIds: Set<String> = []
 
     init(source: FamilyDataSource) {
         self.source = source
@@ -14,7 +16,9 @@ final class ShoppingViewModel: ObservableObject {
 
     func load() async {
         do {
-            list = try await source.loadShoppingList()
+            var loaded = try await source.loadShoppingList()
+            loaded.items.removeAll { deletedIds.contains($0.id) }
+            list = loaded
             errorMessage = nil
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
@@ -72,11 +76,13 @@ final class ShoppingViewModel: ObservableObject {
     func delete(_ item: ShoppingItem) async -> Bool {
         let previous = list
         list.remove(item.id)
+        deletedIds.insert(item.id)
         do {
             try await source.deleteShoppingItem(id: item.id)
             errorMessage = nil
             return true
         } catch {
+            deletedIds.remove(item.id)
             list = previous
             errorMessage = "Der Artikel konnte nicht gelöscht werden."
             return false

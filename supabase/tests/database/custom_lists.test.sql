@@ -1,6 +1,6 @@
 -- Tests for free-form lists (pgTAP). All people and data are invented.
 begin;
-select plan(10);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -57,6 +57,17 @@ select throws_ok(
     values ('00000000-0000-0000-0000-0000000000f2', 'Not mine')$$,
   '42501', null, 'nobody can create a list in another family'
 );
+
+-- A single item can be deleted, and it is really gone (not only hidden).
+insert into public.custom_list_items (id, list_id, family_id, name)
+select '00000000-0000-0000-0000-0000000000d9', list_id, family_id, 'Extra'
+from public.custom_list_items limit 1;
+delete from public.custom_list_items where id = '00000000-0000-0000-0000-0000000000d9';
+select is(
+  (select count(*)::int from public.custom_list_items where id = '00000000-0000-0000-0000-0000000000d9'),
+  0, 'a single item can be deleted'
+);
+select is((select count(*)::int from public.custom_list_items), 1, 'deleting one item leaves the others');
 
 -- Alex sees both, and deleting the list takes its items along.
 select is((select count(*)::int from public.custom_list_items), 1, 'a family member sees the items');

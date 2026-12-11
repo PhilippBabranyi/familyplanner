@@ -140,9 +140,13 @@ actor DemoDataSource: FamilyDataSource {
 
     func setTextOutcome(_ outcome: TextOutcome) { textOutcome = outcome }
     private let calendarDelay: Duration?
+    /// A pause after a read of the shopping list or of list items has taken its snapshot: it behaves like a slow
+    /// network answer that was asked for before a later change (for the tests).
+    private let readDelay: Duration?
 
-    init(calendarDelay: Duration? = nil) {
+    init(calendarDelay: Duration? = nil, readDelay: Duration? = nil) {
         self.calendarDelay = calendarDelay
+        self.readDelay = readDelay
     }
 
     func loadTasks() async throws -> TaskBoard { board }
@@ -197,7 +201,15 @@ actor DemoDataSource: FamilyDataSource {
         taskSeries[id] = nil
     }
 
-    func loadShoppingList() async throws -> ShoppingList { list }
+    func loadShoppingList() async throws -> ShoppingList {
+        let snapshot = list
+        try await pauseForSlowRead()
+        return snapshot
+    }
+
+    func pauseForSlowRead() async throws {
+        if let readDelay { try await Task.sleep(for: readDelay) }
+    }
 
     func addShoppingItem(name: String) async throws -> ShoppingItem {
         let item = ShoppingItem(id: UUID().uuidString, name: name, group: .other)
