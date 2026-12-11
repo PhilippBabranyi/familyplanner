@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       function:
-        description: "Function to deploy (mail-intake, daily-digest, text-intake) or 'all'"
+        description: "Function to deploy (mail-intake, daily-digest, text-intake, badge-sync) or 'all'"
         required: true
         default: all
         type: choice
-        options: [all, mail-intake, daily-digest, text-intake]
+        options: [all, mail-intake, daily-digest, text-intake, badge-sync]
 
 permissions:
   contents: read
