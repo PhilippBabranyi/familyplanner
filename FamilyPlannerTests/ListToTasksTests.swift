@@ -1,0 +1,72 @@
+import XCTest
+@testable import FamilyPlanner
+
+/// "My packing list is a template. With one tap the open items become tasks for the people they are for;
+/// what is already ticked off is not repeated, and the list stays."
+@MainActor
+final class ListToTasksTests: XCTestCase {
+    private func filledList() async throws -> (ListsViewModel, DemoDataSource, CustomList) {
+        let source = DemoDataSource()
+        let model = ListsViewModel(source: source)
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
+        _ = await model.add(CustomListItemDraft(name: "Socks", quantity: "3x", assigneeId: "alex"), to: list)
+        _ = await model.add(CustomListItemDraft(name: "Passports"), to: list)
+        _ = await model.add(CustomListItemDraft(name: "Sunscreen"), to: list)
+        await model.toggle(model.content.items[2])
+        return (model, source, list)
+    }
+
+    func testOnlyOpenItemsBecomeTasksWithAmountInTheTitle() async throws {
+        let (model, _, _) = try await filledList()
+        let titles = model.content.openTaskDrafts.map(\.title)
+        XCTAssertEqual(titles, ["3x Socks", "Passports"], "the ticked sunscreen is not repeated")
+    }
+
+    func testTheTaskIsForThePersonTheItemIsFor() async throws {
+        let (model, _, _) = try await filledList()
+        let drafts = model.content.openTaskDrafts
+        XCTAssertEqual(drafts.first?.assigneeId, "alex")
+        XCTAssertNil(drafts.last?.assigneeId)
+    }
+
+    func testTheTasksAreReallyCreatedAndTheListStays() async throws {
+        let (model, source, list) = try await filledList()
+        let made = await model.makeTasks()
+        XCTAssertEqual(made, 2)
+        XCTAssertEqual(model.notice, "2 Aufgaben angelegt.")
+        let board = try await source.loadTasks()
+        XCTAssertNotNil(board.tasks.first { $0.title == "3x Socks" && $0.assigneeId == "alex" })
+        XCTAssertNotNil(board.tasks.first { $0.title == "Passports" })
+        await model.open(list)
+        XCTAssertEqual(model.content.items.count, 3, "the list itself is not changed")
+        XCTAssertNil(model.notice, "the confirmation is gone when the list is opened again")
+    }
+
+    func testAListWithoutOpenItemsMakesNoTasks() async throws {
+        let model = ListsViewModel(source: DemoDataSource())
+        let made = await model.create(name: "Empty")
+        let list = try XCTUnwrap(made)
+        await model.open(list)
+        let count = await model.makeTasks()
+        XCTAssertEqual(count, 0)
+        XCTAssertTrue(model.content.openTaskDrafts.isEmpty)
+    }
+
+    func testWhenSavingFailsTheUserIsToldAndNoTaskIsClaimed() async throws {
+        let model = ListsViewModel(source: ReadOnlySource())
+        await model.open(CustomList(id: "any", name: "Packing"))
+        XCTAssertEqual(model.content.openTaskDrafts.count, 1)
+        let count = await model.makeTasks()
+        XCTAssertEqual(count, 0)
+        XCTAssertNil(model.notice, "no success message when nothing was saved")
+        XCTAssertEqual(model.errorMessage, "Die Aufgaben konnten nicht angelegt werden.")
+    }
+}
+
+/// A source whose list has one open item but which refuses to save anything.
+extension ReadOnlySource {
+    func loadListItems(listId: String) async throws -> [CustomListItem] {
+        [CustomListItem(id: "i1", name: "Socks")]
+    }
+}

@@ -7,6 +7,7 @@ struct ListDetailView: View {
     let close: () -> Void
     @State private var target: ListItemTarget?
     @State private var deleting: CustomListItem?
+    @State private var askToMakeTasks = false
     @State private var swipeClaim = SwipeClaim()
 
     var body: some View {
@@ -35,7 +36,19 @@ struct ListDetailView: View {
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
+                if let notice = model.notice {
+                    Text(notice)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Theme.sage, in: Capsule())
+                        .accessibilityIdentifier("list-notice")
+                }
                 addButton
+                if !model.content.openTaskDrafts.isEmpty {
+                    makeTasksButton
+                }
                 if model.content.items.isEmpty {
                     Text("Noch keine Einträge.")
                         .font(.system(size: 15))
@@ -80,6 +93,14 @@ struct ListDetailView: View {
                 return await model.add(draft, to: list)
             }
         }
+        .confirmationDialog(
+            "Als Aufgaben übernehmen?", isPresented: $askToMakeTasks, titleVisibility: .visible
+        ) {
+            Button("Aufgaben anlegen") { Task { await model.makeTasks() } }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Aus \(model.content.openTaskDrafts.count) offenen Einträgen werden Aufgaben, die Liste bleibt.")
+        }
         .confirmDelete(
             $deleting, title: "Eintrag löschen?", name: { $0.name },
             onDelete: { item in Task { await model.remove(item) } }
@@ -98,6 +119,20 @@ struct ListDetailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("list-add-item")
+    }
+
+    private var makeTasksButton: some View {
+        Button {
+            askToMakeTasks = true
+        } label: {
+            Label("Als Aufgaben übernehmen", systemImage: "checklist")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.surface, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("list-make-tasks")
     }
 
     private func assigneeName(_ item: CustomListItem) -> String? {
