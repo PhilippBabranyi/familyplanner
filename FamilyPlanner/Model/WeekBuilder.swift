@@ -42,6 +42,7 @@ enum WeekBuilder {
         var overrideByDay: [Weekday: PickupOverride] = [:]
         var bringByDay: [Weekday: String] = [:]
         var bringChangedDays: Set<Weekday> = []
+        var driverAwayDays: Set<Weekday> = []
         let (absencesByDay, childAwayDays) = absences(in: data, weekStart: weekStart, calendar: calendar)
         for day in Weekday.allCases {
             let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
@@ -49,7 +50,12 @@ enum WeekBuilder {
             if let holiday { holidayNames[day] = holiday.name }
             // A child that is away has no pickup, like on a holiday.
             let noPickup = holiday != nil || childAwayDays.contains(day)
-            if !noPickup, let driver = data.pickupDrivers[dayText] { driverByDay[day] = driver }
+            if !noPickup, let driver = data.pickupDrivers[dayText] {
+                driverByDay[day] = driver
+                if data.absences.contains(where: { $0.contains(dayText) && $0.covers(driver) }) {
+                    driverAwayDays.insert(day)
+                }
+            }
             if !noPickup, let change = data.pickupOverrides[dayText] { overrideByDay[day] = change }
             if let bring = PickupNotes.bring(
                 on: dayText, weekday: day, notes: data.pickupNotes, overrides: data.pickupNoteOverrides,
@@ -82,7 +88,7 @@ enum WeekBuilder {
         return WeekPlan(
             pickup: schedule, itemsByDay: withTasks, holidays: holidayNames, driverByDay: driverByDay,
             overrideByDay: overrideByDay, bringByDay: bringByDay, bringChangedDays: bringChangedDays,
-            absences: absencesByDay
+            absences: absencesByDay, driverAwayDays: driverAwayDays
         )
     }
 

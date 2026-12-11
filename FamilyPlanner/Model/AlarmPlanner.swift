@@ -77,7 +77,7 @@ enum AlarmPlanner {
         guard let minutes = data.pickupAlarmMinutes else { return [] }
         let plan = WeekBuilder.plan(data: data, weekStart: weekStart, calendar: calendar)
         var result: [PlannedAlarm] = []
-        for day in Weekday.allCases where plan.driverByDay[day] == memberId {
+        for day in Weekday.allCases where plan.availableDriver(on: day) == memberId {
             let date = WeekBuilder.date(of: day, weekStart: weekStart, calendar: calendar)
             guard let time = plan.pickupTime(on: day),
                   let fire = fireDate(on: date, at: time, minutes: minutes, calendar: calendar)
