@@ -14,11 +14,16 @@ struct StartView: View {
         let delay: Double
     }
 
-    private let placements = [
+    private static let placements = [
         Placement(route: .week, x: 0.18, y: 0.12, tilt: -18, delay: 1.5),
         Placement(route: .tasks, x: 0.85, y: 0.20, tilt: 26, delay: 3),
-        Placement(route: .more, x: 0.82, y: 0.40, tilt: 38, delay: 2)
+        Placement(route: .shopping, x: 0.15, y: 0.31, tilt: -30, delay: 0.8),
+        Placement(route: .more, x: 0.82, y: 0.40, tilt: 38, delay: 2),
+        Placement(route: .lists, x: 0.24, y: 0.47, tilt: 22, delay: 2.6)
     ]
+
+    /// The destinations that have a floating seed on the dandelion.
+    static var seedRoutes: [Route] { placements.map(\.route) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -42,7 +47,7 @@ struct StartView: View {
                     .frame(width: 220, height: 220)
                     .position(headCenter)
 
-                ForEach(placements, id: \.route) { placement in
+                ForEach(Self.placements, id: \.route) { placement in
                     SeedLink(route: placement.route, tilt: placement.tilt, driftDelay: placement.delay) {
                         open(placement.route)
                     }

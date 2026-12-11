@@ -17,3 +17,14 @@ final class RouteTests: XCTestCase {
         XCTAssertFalse(Route.tabs.contains(.diagnosis))
     }
 }
+
+/// "The dandelion shows floating links to everything that is in the bar."
+final class StartSeedTests: XCTestCase {
+    func testEveryButtonOfTheBarHasASeedOnTheDandelion() {
+        XCTAssertEqual(Set(StartView.seedRoutes), Set(Route.tabs).subtracting([.start]))
+    }
+
+    func testNoSeedIsThereTwice() {
+        XCTAssertEqual(StartView.seedRoutes.count, Set(StartView.seedRoutes).count)
+    }
+}
