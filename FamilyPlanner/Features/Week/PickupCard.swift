@@ -71,6 +71,7 @@ struct PickupCard: View {
     /// Who picks up on this day. Nobody is entered by default; the morning push asks for it.
     private var driverMenu: some View {
         let name = model.driverName(on: day, child: child.id)
+        let away = model.driverIsAway(on: day, child: child.id)
         return Menu {
             ForEach(model.accounts) { member in
                 Button(member.name) {
@@ -85,14 +86,19 @@ struct PickupCard: View {
         } label: {
             HStack(spacing: 6) {
                 Circle()
-                    .fill(name == nil ? Theme.pickupOpen : AssigneePalette.color(for: name))
+                    .fill(name == nil || away ? Theme.pickupOpen : AssigneePalette.color(for: name))
                     .frame(width: 10, height: 10)
-                Text(name.map { "\($0) holt ab" } ?? "Wer holt ab?")
+                Text(driverText(name: name, away: away))
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
             .chip()
         }
         .accessibilityIdentifier("pickup-driver")
+    }
+
+    private func driverText(name: String?, away: Bool) -> String {
+        guard let name else { return "Wer holt ab?" }
+        return away ? "\(name) ist abwesend · wer holt ab?" : "\(name) holt ab"
     }
 
     private var changeMenu: some View {

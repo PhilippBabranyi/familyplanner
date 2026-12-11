@@ -26,7 +26,7 @@ extension TodaySnapshot {
             pickup: plans.compactMap { pickupLine($0.data, $0.plan, day, members) }.joined(separator: "\n").nilIfEmpty,
             entries: (timed + untimed).map(entry),
             cash: cash > 0 ? "Bargeld heute: \(formattedEuros(cents: cash))" : nil,
-            pickupOpen: plans.contains { $0.plan.pickupTime(on: day) != nil && $0.plan.driverByDay[day] == nil }
+            pickupOpen: plans.contains { $0.plan.pickupTime(on: day) != nil && $0.plan.availableDriver(on: day) == nil }
         )
     }
 
@@ -67,7 +67,11 @@ extension TodaySnapshot {
         _ members: [Member]
     ) -> String? {
         guard let time = plan.pickupTime(on: day) else { return nil }
-        let who = plan.driverByDay[day].map { id in members.first { $0.id == id }?.name ?? "jemand" }
+        let name = { (id: String) in members.first { $0.id == id }?.name ?? "jemand" }
+        if plan.driverAwayDays.contains(day), let away = plan.driverByDay[day] {
+            return "\(data.pickupLabel) \(time) · \(name(away)) ist abwesend, noch niemand eingetragen"
+        }
+        let who = plan.driverByDay[day].map(name)
         return "\(data.pickupLabel) \(time) · \(who ?? "noch niemand eingetragen")"
     }
 

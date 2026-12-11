@@ -75,6 +75,11 @@ extension WeekViewModel {
         accountName(shownWeekPlan(for: child).driverByDay[day])
     }
 
+    /// True if somebody is entered for the pickup on that day but is away then (so nobody can pick up).
+    func driverIsAway(on day: Weekday, child: String? = nil) -> Bool {
+        shownWeekPlan(for: child).driverAwayDays.contains(day)
+    }
+
     /// Pickups of today (if not yet over) and tomorrow that nobody has taken over. They show up in the bell.
     func openPickups(now: Date = Date()) -> [OpenPickup] {
         let parts = calendar.dateComponents([.hour, .minute], from: now)
@@ -103,7 +108,7 @@ extension WeekViewModel {
             else { return nil }
             return TodayPickup(
                 label: entry.pickupLabel, time: time,
-                driver: accountName(entryPlan.driverByDay[todayWeekday]), mark: mark
+                driver: accountName(entryPlan.availableDriver(on: todayWeekday)), mark: mark
             )
         }
     }
@@ -116,7 +121,7 @@ extension WeekViewModel {
         let marks = calendars.compactMap { entry -> (PickupMark, String?)? in
             let entryPlan = shownWeekPlan(for: entry.child?.id)
             guard let mark = entryPlan.pickupMark(on: weekday) else { return nil }
-            return (mark, accountName(entryPlan.driverByDay[weekday]))
+            return (mark, accountName(entryPlan.availableDriver(on: weekday)))
         }
         for urgent in [PickupMark.open, .changed] {
             if let found = marks.first(where: { $0.0 == urgent }) { return found }

@@ -82,8 +82,22 @@ enum WeekBuilder {
         return WeekPlan(
             pickup: schedule, itemsByDay: withTasks, holidays: holidayNames, driverByDay: driverByDay,
             overrideByDay: overrideByDay, bringByDay: bringByDay, bringChangedDays: bringChangedDays,
-            absences: absencesByDay
+            absences: absencesByDay,
+            driverAwayDays: awayDrivers(driverByDay, data: data, weekStart: weekStart, calendar: calendar)
         )
+    }
+
+    /// The days on which the entered driver is away (an absence on that day names that person).
+    private static func awayDrivers(
+        _ drivers: [Weekday: String],
+        data: CalendarData,
+        weekStart: Date,
+        calendar: Calendar
+    ) -> Set<Weekday> {
+        Set(drivers.compactMap { day, driver in
+            let dayText = isoString(date(of: day, weekStart: weekStart, calendar: calendar), calendar: calendar)
+            return data.absences.contains { $0.contains(dayText) && $0.covers(driver) } ? day : nil
+        })
     }
 
     /// The absences of each day of the week, and the days on which the child of this data is away.

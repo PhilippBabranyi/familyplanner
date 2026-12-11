@@ -55,12 +55,19 @@ struct WeekPlan {
     var bringChangedDays: Set<Weekday> = []
     /// The absences that include a weekday of this week (shown as a note; the child's pickup is already removed).
     var absences: [Weekday: [Absence]] = [:]
+    /// Days on which the entered driver is away (an absence covers that person). Then nobody can pick up.
+    var driverAwayDays: Set<Weekday> = []
+
+    /// The person who can really pick up: entered and not away. Nil means the pickup is still open.
+    func availableDriver(on day: Weekday) -> String? {
+        driverAwayDays.contains(day) ? nil : driverByDay[day]
+    }
 
     /// The mark of a day's pickup, nil if there is no pickup (and no change) on that day.
     func pickupMark(on day: Weekday) -> PickupMark? {
         if overrideByDay[day] == .cancelled { return .changed }
         guard pickupTime(on: day) != nil else { return nil }
-        if driverByDay[day] == nil { return .open }
+        if availableDriver(on: day) == nil { return .open }
         return overrideByDay[day] == nil ? .assigned : .changed
     }
 
