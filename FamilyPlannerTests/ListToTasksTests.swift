@@ -5,7 +5,13 @@ import XCTest
 /// what is already ticked off is not repeated, and the list stays."
 @MainActor
 final class ListToTasksTests: XCTestCase {
-    private func filledList() async throws -> (ListsViewModel, DemoDataSource, CustomList) {
+    private struct Fixture {
+        let model: ListsViewModel
+        let source: DemoDataSource
+        let list: CustomList
+    }
+
+    private func filledList() async throws -> Fixture {
         let source = DemoDataSource()
         let model = ListsViewModel(source: source)
         let made = await model.create(name: "Packing")
@@ -14,24 +20,27 @@ final class ListToTasksTests: XCTestCase {
         _ = await model.add(CustomListItemDraft(name: "Passports"), to: list)
         _ = await model.add(CustomListItemDraft(name: "Sunscreen"), to: list)
         await model.toggle(model.content.items[2])
-        return (model, source, list)
+        return Fixture(model: model, source: source, list: list)
     }
 
     func testOnlyOpenItemsBecomeTasksWithAmountInTheTitle() async throws {
-        let (model, _, _) = try await filledList()
+        let model = try await filledList().model
         let titles = model.content.openTaskDrafts.map(\.title)
         XCTAssertEqual(titles, ["3x Socks", "Passports"], "the ticked sunscreen is not repeated")
     }
 
     func testTheTaskIsForThePersonTheItemIsFor() async throws {
-        let (model, _, _) = try await filledList()
+        let model = try await filledList().model
         let drafts = model.content.openTaskDrafts
         XCTAssertEqual(drafts.first?.assigneeId, "alex")
         XCTAssertNil(drafts.last?.assigneeId)
     }
 
     func testTheTasksAreReallyCreatedAndTheListStays() async throws {
-        let (model, source, list) = try await filledList()
+        let fixture = try await filledList()
+        let model = fixture.model
+        let source = fixture.source
+        let list = fixture.list
         let made = await model.makeTasks()
         XCTAssertEqual(made, 2)
         XCTAssertEqual(model.notice, "2 Aufgaben angelegt.")
@@ -44,7 +53,9 @@ final class ListToTasksTests: XCTestCase {
     }
 
     func testPressingTwiceDoesNotHideThatTheTasksAlreadyExist() async throws {
-        let (model, source, _) = try await filledList()
+        let fixture = try await filledList()
+        let model = fixture.model
+        let source = fixture.source
         await model.makeTasks()
         let before = try await source.loadTasks().tasks.count
         XCTAssertEqual(model.content.openTaskDrafts.count, 2, "the list still offers the items; the dialog guards it")
