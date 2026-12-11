@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// "Mehr > Listen": the family's free-form lists (packing list, ...). A tap opens a list.
+/// "Listen": the family's free-form lists (packing list, ...). A tap opens a list.
 struct ListsView: View {
     @ObservedObject var model: ListsViewModel
-    let back: () -> Void
     @State private var draft = ""
     @State private var openList: CustomList?
     @State private var toDelete: CustomList?
@@ -24,12 +23,6 @@ struct ListsView: View {
     private var overview: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Button(action: back) {
-                    Label("Mehr", systemImage: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .accessibilityIdentifier("lists-back")
                 Text("Listen")
                     .font(Theme.display(36))
                     .foregroundStyle(Theme.text)

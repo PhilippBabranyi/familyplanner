@@ -10,11 +10,11 @@ enum Route: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// The tab that is highlighted while this destination is shown (Einkauf and Listen live under "Mehr").
-    var tab: Route { self == .shopping || self == .lists || self == .diagnosis ? .more : self }
+    /// The tab that is highlighted while this destination is shown (Diagnose lives under "Mehr").
+    var tab: Route { self == .diagnosis ? .more : self }
 
     /// Destinations shown in the floating tab bar. The start screen (the dandelion) is always the first one.
-    static let tabs: [Route] = [.start, .week, .tasks, .more]
+    static let tabs: [Route] = [.start, .week, .tasks, .shopping, .lists, .more]
 
     var title: String {
         switch self {
