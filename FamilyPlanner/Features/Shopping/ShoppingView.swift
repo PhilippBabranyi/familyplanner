@@ -107,34 +107,38 @@ private struct ShoppingRow: View {
     let item: ShoppingItem
     let toggle: () -> Void
 
+    // A tap gesture, not a Button: a Button would also fire when the finger lifts after a swipe to the left,
+    // so that the swipe to delete ticked the article.
     var body: some View {
-        Button(action: toggle) {
-            HStack(spacing: 12) {
-                Image(systemName: item.isInBasket ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 26))
-                    .foregroundStyle(item.isInBasket ? Theme.accent : Theme.seed)
-                Text(item.name)
-                    .font(.system(size: 15))
-                    .strikethrough(item.isInBasket)
-                    .foregroundStyle(item.isInBasket ? Theme.muted : Theme.text)
-                Spacer()
-                if let label = item.label {
-                    Text(label)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Theme.butter, in: Capsule())
-                }
-                Text(item.quantity)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.muted)
+        HStack(spacing: 12) {
+            Image(systemName: item.isInBasket ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 26))
+                .foregroundStyle(item.isInBasket ? Theme.accent : Theme.seed)
+            Text(item.name)
+                .font(.system(size: 15))
+                .strikethrough(item.isInBasket)
+                .foregroundStyle(item.isInBasket ? Theme.muted : Theme.text)
+            Spacer()
+            if let label = item.label {
+                Text(label)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Theme.butter, in: Capsule())
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .background(Theme.surface, in: Capsule())
+            Text(item.quantity)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.muted)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .background(Theme.surface, in: Capsule())
+        .contentShape(Capsule())
+        .onTapGesture(perform: toggle)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(item.isInBasket ? "im Korb" : "offen")
         .accessibilityIdentifier("item-\(item.id)")
     }
 }

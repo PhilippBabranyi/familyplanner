@@ -19,7 +19,11 @@ extension DemoDataSource {
         customItems[id] = nil
     }
 
-    func loadListItems(listId: String) async throws -> [CustomListItem] { customItems[listId] ?? [] }
+    func loadListItems(listId: String) async throws -> [CustomListItem] {
+        let snapshot = customItems[listId] ?? []
+        try await pauseForSlowRead()
+        return snapshot
+    }
 
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
         let item = CustomListItem(

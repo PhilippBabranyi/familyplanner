@@ -11,6 +11,8 @@ final class ListsViewModel: ObservableObject {
     @Published private(set) var notice: String?
 
     private let source: FamilyDataSource
+    /// Items that were deleted here. An answer that was asked for before the deletion must not bring them back.
+    private var deletedItemIds: Set<String> = []
 
     init(source: FamilyDataSource) {
         self.source = source
@@ -31,7 +33,8 @@ final class ListsViewModel: ObservableObject {
         content = CustomListContent(items: [])
         notice = nil
         do {
-            content = CustomListContent(items: try await source.loadListItems(listId: list.id))
+            let loaded = try await source.loadListItems(listId: list.id)
+            content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })
             errorMessage = nil
         } catch {
             if isCancellation(error) { return }
@@ -132,10 +135,12 @@ final class ListsViewModel: ObservableObject {
     func remove(_ item: CustomListItem) async {
         let previous = content
         content.items.removeAll { $0.id == item.id }
+        deletedItemIds.insert(item.id)
         do {
             try await source.deleteListItem(id: item.id)
             errorMessage = nil
         } catch {
+            deletedItemIds.remove(item.id)
             content = previous
             errorMessage = "Der Eintrag konnte nicht gelöscht werden."
         }
