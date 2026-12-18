@@ -77,7 +77,7 @@ final class OfflineFallbackProtocol: URLProtocol {
         return (data, http)
     }
 
-    private var task: Task<Void, Never>?
+    private var loader: Task<Void, Never>?
 
     /// Only reads of the database; logins, changes and everything else go their own way.
     override static func canInit(with request: URLRequest) -> Bool {
@@ -89,7 +89,7 @@ final class OfflineFallbackProtocol: URLProtocol {
 
     override func startLoading() {
         let request = self.request
-        task = Task { [weak self] in
+        loader = Task { [weak self] in
             let outcome: (Data, HTTPURLResponse)?
             var failure: Error?
             do {
@@ -102,7 +102,7 @@ final class OfflineFallbackProtocol: URLProtocol {
         }
     }
 
-    override func stopLoading() { task?.cancel() }
+    override func stopLoading() { loader?.cancel() }
 
     private func finish(request: URLRequest, outcome: (Data, HTTPURLResponse)?, failure: Error?) async {
         guard let url = request.url else { return }
