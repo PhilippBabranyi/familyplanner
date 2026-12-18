@@ -28,7 +28,8 @@ enum BackgroundRefresh {
         defer { draining = false }
         if auth.state != .signedIn { await auth.start() }
         guard auth.state == .signedIn else { return }
-        let handler = WatchCommandHandler(tasks: nil, inbox: InboxViewModel(source: source, badge: badge), shopping: nil)
+        let inbox = InboxViewModel(source: source, badge: badge)
+        let handler = WatchCommandHandler(tasks: nil, inbox: inbox, shopping: nil)
         await queue.drain { await handler.perform($0) }
     }
 
