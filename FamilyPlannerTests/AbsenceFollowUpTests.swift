@@ -64,7 +64,8 @@ final class AbsenceFollowUpTests: XCTestCase {
     // MARK: School holidays
 
     func testWithoutEnteredHolidaysThereIsNoHint() {
-        XCTAssertNil(AbsencePlanner.holidayHint(for: trip("2026-12-21", "2026-12-23"), holidays: [], calendar: calendar))
+        let hint = AbsencePlanner.holidayHint(for: trip("2026-12-21", "2026-12-23"), holidays: [], calendar: calendar)
+        XCTAssertNil(hint)
     }
 
     func testATripInsideTheHolidaysSaysSo() {
