@@ -28,6 +28,7 @@ struct FamilyPlannerApp: App {
             let source = SupabaseDataSource(client: client)
             dataSource = source
             now = Date()
+            BackgroundRefresh.commandDrain = { await BackgroundRefresh.drainCommands(auth: authModel, source: source) }
             BackgroundRefresh.handler = { await BackgroundRefresh.refresh(auth: authModel, source: source) }
         }
     }
