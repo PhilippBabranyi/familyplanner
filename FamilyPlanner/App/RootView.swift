@@ -9,6 +9,7 @@ struct RootView: View {
     @StateObject private var lists: ListsViewModel
     @StateObject private var week: WeekViewModel
     @StateObject private var inbox: InboxViewModel
+    @StateObject private var digest: DigestWatch
     @State private var route: Route = .start
     @State private var showSuggestions = false
     @State private var showAsk = false
@@ -54,6 +55,7 @@ struct RootView: View {
         }
         _week = StateObject(wrappedValue: weekModel)
         _inbox = StateObject(wrappedValue: inboxModel)
+        _digest = StateObject(wrappedValue: DigestWatch(source: dataSource))
     }
 
     var body: some View {
@@ -86,6 +88,7 @@ struct RootView: View {
             openSuggestionsIfRequested()
             openDayIfRequested()
             await AutoBackup.standard().runIfDue(source: dataSource)
+            await digest.check()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, auth.state == .signedIn else { return }
@@ -99,6 +102,7 @@ struct RootView: View {
                 await shopping.load()
                 await inbox.load()
                 await AutoBackup.standard().runIfDue(source: dataSource)
+                await digest.check()
             }
             openSuggestionsIfRequested()
         }
@@ -134,6 +138,7 @@ struct RootView: View {
                 VStack(spacing: 4) {
                     if route != .start { topBar }
                     OfflineBanner()
+                    DigestBanner(watch: digest) { route = .diagnosis }
                 }
             }
             .overlay(alignment: .topTrailing) {

@@ -133,6 +133,7 @@ actor DemoDataSource: FamilyDataSource {
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
     private var pushPreferences = PushPreferences()
+    private var digestStatus: DigestStatus?
     private var pushSavingFails = false
     // The free-form lists; their methods are in DemoLists.swift.
     var customLists: [CustomList] = []
@@ -327,6 +328,9 @@ actor DemoDataSource: FamilyDataSource {
     }
 
     func registerDevice(token: String) async throws {}
+    func loadDigestStatus() async throws -> DigestStatus? { digestStatus }
+    /// For the tests: what the server says about its last runs.
+    func setDigestStatus(_ status: DigestStatus?) { digestStatus = status }
     func loadPushPreferences() async throws -> PushPreferences { pushPreferences }
     func setPushPreference(kind: PushKind, enabled: Bool) async throws {
         if pushSavingFails { throw URLError(.notConnectedToInternet) }

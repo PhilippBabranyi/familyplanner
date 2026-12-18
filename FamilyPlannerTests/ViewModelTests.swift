@@ -30,6 +30,7 @@ actor FailingSource: FamilyDataSource {
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws { throw error }
     func registerDevice(token: String) async throws { throw error }
     func loadMembers() async throws -> [Member] { throw error }
+    func loadDigestStatus() async throws -> DigestStatus? { throw error }
     func loadPushPreferences() async throws -> PushPreferences { throw error }
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw error }
     func loadLists() async throws -> [CustomList] { throw error }
