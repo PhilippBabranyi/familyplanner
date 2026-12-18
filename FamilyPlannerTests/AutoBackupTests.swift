@@ -26,7 +26,8 @@ final class AutoBackupTests: XCTestCase {
     }
 
     func testTheFileIsAReadableBackup() async throws {
-        let url = try XCTUnwrap(await backup.runIfDue(source: DemoDataSource(), now: today))
+        let made = await backup.runIfDue(source: DemoDataSource(), now: today)
+        let url = try XCTUnwrap(made)
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         XCTAssertEqual(json?["app"] as? String, "Familienplaner")
         XCTAssertFalse((json?["calendar"] as? [Any] ?? []).isEmpty)
