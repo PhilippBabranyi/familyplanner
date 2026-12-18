@@ -75,6 +75,12 @@ jobs:
             echo "Signing $watch"
             codesign --force --sign - "$watch"
           done
+          # The widget extension carries the App Group, so it is signed with its own entitlements.
+          for widget in "$APP"/PlugIns/*.appex; do
+            [ -d "$widget" ] || continue
+            echo "Signing $widget"
+            codesign --force --sign - --entitlements FamilyPlannerWidget/FamilyPlannerWidget.entitlements "$widget"
+          done
           codesign --force --sign - --entitlements FamilyPlanner/FamilyPlanner.entitlements "$APP"
           codesign -d --entitlements :- "$APP"
 

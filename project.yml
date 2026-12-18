@@ -27,11 +27,15 @@ targets:
       - package: Supabase
       - package: Sentry
       - target: FamilyPlannerWatch
+      - target: FamilyPlannerWidget
     entitlements:
       path: FamilyPlanner/FamilyPlanner.entitlements
       properties:
         # Push notifications. Xcode switches this to "production" when the app is distributed (TestFlight).
         aps-environment: development
+        # The folder that app and Home Screen widget share (the widget cannot ask the app for data).
+        com.apple.security.application-groups:
+          - group.de.babranyi.familyplanner
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.babranyi.familyplanner
@@ -63,6 +67,26 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Familienplaner
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: de.babranyi.familyplanner
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+  # The Home Screen widget shows today from the snapshot the app leaves in the shared folder. No login of its own.
+  FamilyPlannerWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - FamilyPlannerWidget
+      - FamilyPlannerShared
+    entitlements:
+      path: FamilyPlannerWidget/FamilyPlannerWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.babranyi.familyplanner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.babranyi.familyplanner.widget
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: FamilyPlannerWidget/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Familienplaner
+        TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
   FamilyPlannerTests:
     type: bundle.unit-test
