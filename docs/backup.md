@@ -8,6 +8,9 @@ Two kinds of backup, for two different risks.
 shopping list, pickup times, holidays) and writes one readable JSON file, `familienplaner-backup-<day>.json`. Then
 "Backup sichern" opens the share sheet: save it to Files (iCloud Drive), AirDrop it, or mail it to yourself.
 
+- The app also does this by itself: when you open it and the newest backup is a week old, it saves a file into
+  "Familienplaner > Backups" (Files app, "Auf meinem iPhone"). The last 8 are kept. They are part of the iPhone's
+  iCloud device backup, but they stay on the phone: copy one to iCloud Drive now and then.
 - Do this once a month, and before a big change. Keep the last few files.
 - The file contains real family data. **Never put it into this repository** (it is public). Keep it in iCloud Drive.
 - It is made for reading and for rebuilding by hand. There is no "load backup" button.
