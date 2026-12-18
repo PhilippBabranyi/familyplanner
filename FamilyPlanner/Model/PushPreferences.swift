@@ -1,0 +1,50 @@
+import Foundation
+
+/// The kinds of push that each person can switch on or off for themselves. The raw values are the names the
+/// database and the daily-digest function use.
+enum PushKind: String, CaseIterable, Identifiable {
+    case morning
+    case evening
+    case entries
+    case pickup
+    case recap
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .morning: return "Morgenliste"
+        case .evening: return "Abendblick"
+        case .entries: return "Neue Einträge"
+        case .pickup: return "Abholung und Losfahren"
+        case .recap: return "Monatsrückblick"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .morning: return "Was heute ansteht, morgens."
+        case .evening: return "Was morgen ansteht, abends. Sonntags der Blick auf die ganze Woche."
+        case .entries: return "Wenn jemand anderes etwas einträgt, das dich betrifft."
+        case .pickup: return "Die Erinnerung vor der Abholung und der Hinweis beim Losgehen."
+        case .recap: return "Am 1. des Monats: was im letzten Monat erledigt wurde."
+        }
+    }
+}
+
+/// What a person has switched off. Everything is on until they change it.
+struct PushPreferences: Equatable {
+    private(set) var off: Set<PushKind> = []
+
+    init(off: Set<PushKind> = []) {
+        self.off = off
+    }
+
+    func isOn(_ kind: PushKind) -> Bool { !off.contains(kind) }
+
+    func setting(_ kind: PushKind, to enabled: Bool) -> PushPreferences {
+        var copy = self
+        if enabled { copy.off.remove(kind) } else { copy.off.insert(kind) }
+        return copy
+    }
+}

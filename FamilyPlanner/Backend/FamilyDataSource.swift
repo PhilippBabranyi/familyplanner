@@ -58,6 +58,9 @@ protocol FamilyDataSource {
     func registerDevice(token: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
     func loadDigestStatus() async throws -> DigestStatus?
+    /// What this person switched off of the push kinds; everything is on until they change it.
+    func loadPushPreferences() async throws -> PushPreferences
+    func setPushPreference(kind: PushKind, enabled: Bool) async throws
     /// When the newest mail suggestion came in, nil if there is none.
     func loadLastMailAt() async throws -> Date?
     /// Marks the cash of an entry on a day as at hand (or takes the mark away).
@@ -92,6 +95,8 @@ extension FamilyDataSource {
     func setPickupNotes(_ notes: [PickupNote], child: String?) async throws {}
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
+    func loadPushPreferences() async throws -> PushPreferences { PushPreferences() }
+    func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw DataSourceError.unsupported }
     func loadLastMailAt() async throws -> Date? { nil }
     func submitText(_ text: String) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
@@ -127,6 +132,8 @@ actor DemoDataSource: FamilyDataSource {
     private var calendar = DemoData.calendarData
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
+    private var pushPreferences = PushPreferences()
+    private var pushSavingFails = false
     // The free-form lists; their methods are in DemoLists.swift.
     var customLists: [CustomList] = []
     var customItems: [String: [CustomListItem]] = [:]
@@ -320,6 +327,13 @@ actor DemoDataSource: FamilyDataSource {
     }
 
     func registerDevice(token: String) async throws {}
+    func loadPushPreferences() async throws -> PushPreferences { pushPreferences }
+    func setPushPreference(kind: PushKind, enabled: Bool) async throws {
+        if pushSavingFails { throw URLError(.notConnectedToInternet) }
+        pushPreferences = pushPreferences.setting(kind, to: enabled)
+    }
+    /// For the tests: from now on saving a push setting fails, like without network.
+    func makePushSavingFail() { pushSavingFails = true }
 
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {
         let key = "\(sourceId)-\(day)"
