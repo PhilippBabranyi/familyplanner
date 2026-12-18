@@ -35,6 +35,7 @@ struct MoreView: View {
             Text("Anlässe, Reisen und die Bibliothek folgen.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.muted)
+            moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }
             moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }
             BackupButton(source: source)
             moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out", action: signOut)

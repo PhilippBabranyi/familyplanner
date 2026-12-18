@@ -207,6 +207,8 @@ struct RootView: View {
             ListsView(model: lists)
         case .more:
             MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
+        case .notifications:
+            NotificationsView(source: dataSource, back: { route = .more })
         case .diagnosis:
             DiagnosisView(source: dataSource, lastSync: { week.lastLoadedAt }, back: { route = .more })
         }

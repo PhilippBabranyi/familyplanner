@@ -101,3 +101,15 @@ On the 1st of each month at 9:00 (Berlin) the whole family gets one push, e.g. "
 open now. A month without finished tasks sends nothing. The slot `recap` in `digest_log` makes sure it is sent once.
 Needs the migrations `20261201140000_task_archive.sql` and `20261201150000_monthly_recap.sql`, and a redeploy of
 `daily-digest` (`index.ts`, `digest.ts`, `recap.ts`).
+
+## Push settings per person
+
+"Mehr > Benachrichtigungen" lets each person switch five kinds of push off for themselves: morning list, evening look
+ahead (on Sunday the week), new entries, pickup (reminder and "time to leave") and the monthly recap. The choice
+is stored in `push_preferences` (one row per account, no row = everything on) and written only through
+`set_push_preference()`. The function asks `loadPushOptOuts` before every send and leaves those accounts out. The
+times stay the same for everybody. If the SQL has not been run yet, nobody has switched anything off and all pushes
+go out as before.
+
+Order for a release: run `supabase/migrations/20261218170000_push_preferences.sql` in Supabase, deploy `daily-digest`
+from `main`, then install the new app build.
