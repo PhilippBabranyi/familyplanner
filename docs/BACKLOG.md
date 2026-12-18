@@ -16,15 +16,12 @@ Nichts.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**22 ★ · Siri und Kurzbefehle, Aktionstaste der Ultra**
-Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
-landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
-das Mikrofon-Problem (2).
-Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren schon.
-
-**21 ★ · Foto oder PDF vom Schulzettel**
-Gemeint: Der Zettel wird fotografiert oder ein PDF geteilt, die KI liest ihn und macht Vorschläge (Termine, Aufgaben,
-Mitbringen) in der Glocke. Dritter Eingang neben Mail und Text.
+**21 · Einladung oder Dokument hochladen, KI zieht Termin und Aufgabe heraus (Entwurf, noch zu klären)**
+Gemeint (Entwurf, noch nicht bestätigt): Ein Foto oder PDF, z. B. die Einladung zu einem Kindergeburtstag, wird
+hochgeladen. Die KI liest den Termin heraus, legt ihn als Vorschlag in der Glocke an und schlägt eine Aufgabe vor
+(z. B. „Geschenk besorgen" vor dem Termin). Ursprünglich als „Schulzettel" beschrieben; Schulzettel sind selten.
+Offen: Welche Dokumente (Einladungen, Briefe, Gutscheine)? Termin und Aufgabe immer beide? Erinnerung wie viele Tage
+vorher? Wer ist für die Aufgabe eingetragen?
 Stand: nichts gebaut. Die Mail-KI und die Glocke sind die Grundlage.
 
 **5 · Complication auf dem Zifferblatt**
@@ -59,6 +56,13 @@ Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Eri
 Stand: Einkaufsliste gibt es (auch auf der Uhr), Wiederholer nicht.
 
 ## Später / erst entscheiden
+
+**22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
+Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
+landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
+das Mikrofon-Problem (2).
+Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren schon.
+
 
 **10 · „Frag die Familie" (Family Brain)**
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
