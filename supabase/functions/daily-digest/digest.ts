@@ -38,6 +38,8 @@ export interface Absence {
   startsOn: string;
   endsOn: string;
   people: string[];
+  /** The names of `people`, for the texts. Missing or empty: the whole family, or names that are not known. */
+  names?: string[];
 }
 
 export interface OpenTask {

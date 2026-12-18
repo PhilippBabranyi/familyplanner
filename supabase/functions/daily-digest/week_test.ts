@@ -1,7 +1,7 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import type { ChildData, FamilyData } from "./digest.ts";
-import { buildWeekDigest, weekAhead } from "./week.ts";
+import type { Absence, ChildData, FamilyData } from "./digest.ts";
+import { awayLines, buildWeekDigest, weekAhead } from "./week.ts";
 
 // "On Sunday evening I see the whole coming week in one push" (2026-12-06 is a Sunday).
 const kim: ChildData = {
@@ -76,4 +76,38 @@ Deno.test("an empty week says so", () => {
 Deno.test("holidays are named on their days", () => {
   const holiday: FamilyData = { ...data, holidays: [{ name: "Winterferien", startsOn: "2026-12-11", endsOn: "2026-12-13" }] };
   assertStringIncludes(buildWeekDigest(weekAhead(holiday, "2026-12-06"), () => 0).body, "Fr: Ferien: Winterferien");
+});
+
+// ---- "Who is away when": one line per absence that touches the week ----
+
+Deno.test("an absence in the week is named with its people and days", () => {
+  const trip: Absence = { startsOn: "2026-12-08", endsOn: "2026-12-10", people: ["u-alex"], names: ["Alex"] };
+  assertStringIncludes(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [trip]).body, "✈️ Alex weg: Di–Do");
+});
+
+Deno.test("an absence that begins before or ends after the week only shows its days in the week", () => {
+  const long: Absence = { startsOn: "2026-12-01", endsOn: "2026-12-24", people: ["u-alex", "u-sam"], names: ["Alex", "Sam"] };
+  assertStringIncludes(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [long]).body, "✈️ Alex, Sam weg: Mo–So");
+});
+
+Deno.test("one day away is named with one day", () => {
+  const day: Absence = { startsOn: "2026-12-09", endsOn: "2026-12-09", people: ["u-sam"], names: ["Sam"] };
+  assertStringIncludes(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [day]).body, "✈️ Sam weg: Mi");
+});
+
+Deno.test("when nobody is named the whole family is away", () => {
+  const family: Absence = { startsOn: "2026-12-08", endsOn: "2026-12-09", people: [] };
+  assertStringIncludes(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [family]).body, "✈️ Familie weg: Di–Mi");
+});
+
+Deno.test("people without a known name are called somebody instead of leaving a hole", () => {
+  const unknown: Absence = { startsOn: "2026-12-08", endsOn: "2026-12-08", people: ["u-x"], names: [""] };
+  assertStringIncludes(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [unknown]).body, "✈️ Jemand weg: Di");
+});
+
+Deno.test("absences outside the week and without any are not mentioned", () => {
+  const later: Absence = { startsOn: "2026-12-20", endsOn: "2026-12-22", people: [], names: [] };
+  const earlier: Absence = { startsOn: "2026-11-01", endsOn: "2026-11-05", people: [] };
+  assertEquals(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [later, earlier]).body.includes("weg:"), false);
+  assertEquals(awayLines(weekAhead(data, "2026-12-06"), []), []);
 });
