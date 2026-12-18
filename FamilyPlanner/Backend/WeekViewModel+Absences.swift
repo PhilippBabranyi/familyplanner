@@ -7,14 +7,37 @@ extension WeekViewModel {
         AbsencePlanner.affected(by: draft, in: data, calendar: calendar)
     }
 
-    /// Saves the absence and applies the decision for each appointment (no decision: it stays).
-    func saveAbsence(_ draft: AbsenceDraft, decisions: [String: AbsenceDecision]) async -> Bool {
+    /// The open tasks with a date in this absence, for the question what to do with them.
+    func affectedTasks(by draft: AbsenceDraft) async -> [AffectedTask] {
+        guard let board = try? await source.loadTasks() else { return [] }
+        return AbsencePlanner.affectedTasks(by: draft, in: board.tasks)
+    }
+
+    /// A note on how the absence meets the school holidays, nil if there is nothing to say.
+    func holidayHint(for draft: AbsenceDraft) -> String? {
+        AbsencePlanner.holidayHint(for: draft, holidays: data.holidays, calendar: calendar)
+    }
+
+    /// Saves the absence and applies the decision for each appointment and task (no decision: it stays).
+    func saveAbsence(
+        _ draft: AbsenceDraft, decisions: [String: AbsenceDecision], taskDecisions: [String: TaskDecision] = [:]
+    ) async -> Bool {
         var clean = draft
         clean.label = draft.label.trimmingCharacters(in: .whitespacesAndNewlines)
         guard clean.isValid else { return false }
         let affected = affectedAppointments(by: clean)
+        let returnDay = AbsencePlanner.returnDay(of: clean, calendar: calendar)
         return await change("Die Abwesenheit konnte nicht gespeichert werden.") { source in
             try await source.saveAbsence(clean)
+            if taskDecisions.values.contains(.moveToReturn), let returnDay {
+                // The tasks are read again, so that what was changed meanwhile is not overwritten.
+                for task in try await source.loadTasks().tasks where taskDecisions[task.id] == .moveToReturn {
+                    var moved = task.restoreDraft
+                    moved.id = task.id
+                    moved.dueOn = returnDay
+                    try await source.saveTask(moved)
+                }
+            }
             for appointment in affected {
                 switch decisions[appointment.id] ?? .keep {
                 case .keep:

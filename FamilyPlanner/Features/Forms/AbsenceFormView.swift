@@ -11,7 +11,9 @@ struct AbsenceFormSheet: View {
     @State private var draft: AbsenceDraft
     @State private var wholeFamily = true
     @State private var affected: [AffectedAppointment]?
+    @State private var affectedTasks: [AffectedTask] = []
     @State private var decisions: [String: AbsenceDecision] = [:]
+    @State private var taskDecisions: [String: TaskDecision] = [:]
     @State private var isSaving = false
 
     /// `existing` is the absence to change; nil makes a new one on `defaultDate`.
@@ -28,7 +30,9 @@ struct AbsenceFormSheet: View {
         NavigationStack {
             Group {
                 if let affected {
-                    AffectedAppointmentsList(items: affected, decisions: $decisions)
+                    AffectedAppointmentsList(
+                        items: affected, tasks: affectedTasks, decisions: $decisions, taskDecisions: $taskDecisions
+                    )
                 } else {
                     form
                 }
@@ -67,6 +71,14 @@ struct AbsenceFormSheet: View {
                 TextField("Wofür (z. B. Urlaub)", text: $draft.label)
                 DatePicker("Von", selection: binding(\.startsOn), displayedComponents: .date)
                 DatePicker("Bis", selection: binding(\.endsOn), in: firstDay..., displayedComponents: .date)
+            }
+            if let hint = model.holidayHint(for: draft) {
+                Section {
+                    Text(hint)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("absence-holiday-hint")
+                }
             }
             Section("Wer ist weg?") {
                 Toggle("Ganze Familie", isOn: $wholeFamily)
@@ -111,21 +123,24 @@ struct AbsenceFormSheet: View {
     }
 
     private func next() {
-        if affected == nil {
+        guard affected == nil else { return save() }
+        isSaving = true
+        Task {
             let found = model.affectedAppointments(by: draft)
-            if found.isEmpty { save() } else {
-                decisions = Dictionary(uniqueKeysWithValues: found.map { ($0.id, AbsenceDecision.cancel) })
-                affected = found
-            }
-        } else {
-            save()
+            let tasks = await model.affectedTasks(by: draft)
+            isSaving = false
+            if found.isEmpty, tasks.isEmpty { return save() }
+            decisions = Dictionary(uniqueKeysWithValues: found.map { ($0.id, AbsenceDecision.cancel) })
+            taskDecisions = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, TaskDecision.moveToReturn) })
+            affectedTasks = tasks
+            affected = found
         }
     }
 
     private func save() {
         isSaving = true
         Task {
-            if await model.saveAbsence(draft, decisions: decisions) {
+            if await model.saveAbsence(draft, decisions: decisions, taskDecisions: taskDecisions) {
                 Haptics.saved()
                 dismiss()
             }
@@ -137,12 +152,14 @@ struct AbsenceFormSheet: View {
 /// One line per appointment in the time away: it stays, is marked as cancelled, or is deleted.
 private struct AffectedAppointmentsList: View {
     let items: [AffectedAppointment]
+    let tasks: [AffectedTask]
     @Binding var decisions: [String: AbsenceDecision]
+    @Binding var taskDecisions: [String: TaskDecision]
 
     var body: some View {
         Form {
             Section {
-                Text("Diese Termine liegen in der Abwesenheit. Entscheide für jeden einzeln.")
+                Text("Diese Termine und Aufgaben liegen in der Abwesenheit. Entscheide für jeden einzeln.")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
                 HStack {
@@ -152,6 +169,20 @@ private struct AffectedAppointmentsList: View {
                 }
                 .buttonStyle(.borderless)
                 .font(.system(size: 13, weight: .semibold))
+            }
+            ForEach(tasks) { task in
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Aufgabe: \(task.title) · bis \(Self.dayText(task.dueOn))")
+                            .font(.system(size: 15, weight: .semibold))
+                        Picker("Entscheidung", selection: binding(for: task)) {
+                            Text("Bleibt").tag(TaskDecision.keep)
+                            Text("Nach der Rückkehr").tag(TaskDecision.moveToReturn)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    }
+                }
             }
             ForEach(items) { appointment in
                 Section {
@@ -172,6 +203,13 @@ private struct AffectedAppointmentsList: View {
         }
     }
 
+    private func binding(for task: AffectedTask) -> Binding<TaskDecision> {
+        Binding(
+            get: { taskDecisions[task.id] ?? .keep },
+            set: { taskDecisions[task.id] = $0 }
+        )
+    }
+
     private func binding(for appointment: AffectedAppointment) -> Binding<AbsenceDecision> {
         Binding(
             get: { decisions[appointment.id] ?? .keep },
@@ -181,6 +219,9 @@ private struct AffectedAppointmentsList: View {
 
     private func setAll(_ decision: AbsenceDecision) {
         decisions = Dictionary(uniqueKeysWithValues: items.map { ($0.id, decision) })
+        taskDecisions = Dictionary(
+            uniqueKeysWithValues: tasks.map { ($0.id, decision == .keep ? TaskDecision.keep : .moveToReturn) }
+        )
     }
 
     private static func dayText(_ iso: String) -> String {
