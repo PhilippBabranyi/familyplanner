@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// Something that hands data to the watch (the real connection, or a fake in the tests).
 protocol WatchContextSending {
@@ -12,11 +13,16 @@ enum WatchSync {
         calendars: [CalendarData],
         members: [Member],
         now: Date,
-        using sender: WatchContextSending
+        using sender: WatchContextSending,
+        widgetStore: SnapshotStore = .shared,
+        reloadWidgets: () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     ) {
         let snapshot = TodaySnapshot.makeWithWeek(calendars: calendars, members: members, now: now)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         sender.send(data)
+        // The Home Screen widget gets the same snapshot and is asked to show it.
+        widgetStore.save(data)
+        reloadWidgets()
     }
 }
 

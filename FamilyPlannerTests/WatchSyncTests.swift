@@ -24,6 +24,21 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(snapshot.entries.map(\.title), ["Schwimmen"])
     }
 
+    func testTheWidgetGetsTheSameSnapshotAndIsToldToReload() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var data = CalendarData()
+        data.items = [StoredCalendarItem(id: "a", title: "Schwimmen", startsOn: "2026-12-03", time: .at(9, 0))]
+        var reloads = 0
+        WatchSync.push(
+            calendars: [data], members: [], now: today(), using: FakeSender(),
+            widgetStore: SnapshotStore(directory: folder), reloadWidgets: { reloads += 1 }
+        )
+        XCTAssertEqual(reloads, 1)
+        XCTAssertEqual(SnapshotStore(directory: folder).load()?.entries.map(\.title), ["Schwimmen"])
+    }
+
     func testTheWatchSideReadsWhatThePhoneSent() throws {
         let sender = FakeSender()
         WatchSync.push(calendars: [CalendarData()], members: [], now: today(), using: sender)
