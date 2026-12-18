@@ -53,4 +53,3 @@ final class DigestWatch: ObservableObject {
         message = DigestAlert.message(for: status, now: now)
     }
 }
-
