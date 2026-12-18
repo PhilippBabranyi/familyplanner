@@ -46,7 +46,7 @@ final class TasksViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
-            errorMessage = "Aufgaben konnten nicht geladen werden."
+            errorMessage = MissingMigration.message("Aufgaben konnten nicht geladen werden.", error: error)
         }
     }
 
@@ -270,7 +270,7 @@ final class WeekViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
-            errorMessage = "Der Wochenplan konnte nicht geladen werden."
+            errorMessage = MissingMigration.message("Der Wochenplan konnte nicht geladen werden.", error: error)
         }
     }
 
@@ -336,7 +336,7 @@ final class WeekViewModel: ObservableObject {
         do {
             try await action(source)
         } catch {
-            errorMessage = failure
+            errorMessage = MissingMigration.message(failure, error: error)
             errorDetail = Self.detail(of: error)
             return false
         }
