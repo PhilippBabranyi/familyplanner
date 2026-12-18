@@ -64,9 +64,16 @@ final class WidgetContentTests: XCTestCase {
                            days: [tomorrow])
         let result = content(snapshot, at: moment("2026-12-19", 8))
         XCTAssertEqual(result.upcoming.map(\.id), ["sat"])
-        guard case let .day(shown, isToday) = result.state else { return XCTFail("expected a day") }
+        guard case let .day(shown) = result.state else { return XCTFail("expected a day") }
         XCTAssertEqual(shown.dayTitle, "Samstag")
-        XCTAssertTrue(isToday, "the widget calls the shown day today when it is today")
+    }
+
+    func testAppointmentsOfTheDayFromTheWeekAreFilteredByTheClockToo() {
+        let tomorrow = day(
+            "Samstag", madeAt: moment("2026-12-18", 7), entries: [entry("early", "08:00"), entry("late", "17:00")]
+        )
+        let snapshot = day("Freitag", madeAt: moment("2026-12-18", 7), entries: [], days: [tomorrow])
+        XCTAssertEqual(content(snapshot, at: moment("2026-12-19", 12)).upcoming.map(\.id), ["late"])
     }
 
     func testWhenTheWeekDoesNotReachAnymoreTheWidgetSaysOutdated() {

@@ -21,8 +21,8 @@ struct TodayWidgetView: View {
                 message("Öffne die App einmal, dann erscheint hier dein Tag.")
             case .outdated:
                 message("Stand zu alt – öffne die App zum Aktualisieren.")
-            case let .day(day, isToday):
-                header(day, isToday: isToday)
+            case let .day(day):
+                header(day)
                 if let pickup = day.pickup { pickupLine(pickup, open: day.pickupOpen == true) }
                 rows
             }
@@ -30,8 +30,8 @@ struct TodayWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func header(_ day: TodaySnapshot, isToday: Bool) -> some View {
-        Text(isToday ? day.dayTitle : "Morgen · \(day.dayTitle)")
+    private func header(_ day: TodaySnapshot) -> some View {
+        Text(day.dayTitle)
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(WidgetTheme.accent)
             .lineLimit(1)
@@ -47,7 +47,7 @@ struct TodayWidgetView: View {
     @ViewBuilder
     private var rows: some View {
         let shown = Array(entry.content.upcoming.prefix(limit))
-        if shown.isEmpty, case let .day(day, _) = entry.content.state, day.pickup == nil {
+        if shown.isEmpty, case let .day(day) = entry.content.state, day.pickup == nil {
             Text(day.holiday.map { "Ferien: \($0)" } ?? "Nichts mehr geplant")
                 .font(.system(size: 12))
                 .foregroundStyle(WidgetTheme.muted)
@@ -82,7 +82,7 @@ struct TodayWidgetView: View {
             switch entry.content.state {
             case .noData, .outdated:
                 Text("App öffnen").font(.headline)
-            case let .day(day, _):
+            case let .day(day):
                 if let pickup = day.pickup { Text(pickup).font(.caption.bold()).lineLimit(2) }
                 ForEach(entry.content.upcoming.prefix(day.pickup == nil ? 3 : 2)) { item in
                     Text("\(item.time ?? "•") \(item.title)").font(.caption).lineLimit(1)

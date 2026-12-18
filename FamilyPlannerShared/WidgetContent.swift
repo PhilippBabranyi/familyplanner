@@ -9,7 +9,8 @@ struct WidgetContent: Equatable {
         case noData
         /// The snapshot is older than its week reaches: the app has to be opened once.
         case outdated
-        case day(TodaySnapshot, isToday: Bool)
+        /// The day that is today now (from the snapshot itself, or from its week if the app was not opened since).
+        case day(TodaySnapshot)
     }
 
     let state: State
@@ -34,17 +35,16 @@ struct WidgetContent: Equatable {
         } else {
             return WidgetContent(state: .outdated, upcoming: [], more: 0)
         }
-        let isToday = offset == 0
         let minutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
         let ahead = day.entries.filter { entry in
             if entry.cancelled == true { return false }
-            if isToday, entry.isDone { return false }
-            guard isToday, let time = entry.time, let start = minutesOfDay(time) else { return true }
+            if entry.isDone { return false }
+            guard let time = entry.time, let start = minutesOfDay(time) else { return true }
             // An appointment that began is no longer "next", an open task with a time stays until done.
             return entry.isTask || start >= minutes
         }
         return WidgetContent(
-            state: .day(day, isToday: isToday), upcoming: Array(ahead.prefix(limit)), more: max(0, ahead.count - limit)
+            state: .day(day), upcoming: Array(ahead.prefix(limit)), more: max(0, ahead.count - limit)
         )
     }
 
