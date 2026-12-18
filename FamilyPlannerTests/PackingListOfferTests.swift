@@ -20,8 +20,8 @@ final class PackingListOfferTests: XCTestCase {
 
     func testANewPackingListIsEmptyAndAppearsInTheLists() async throws {
         let source = DemoDataSource()
-        let ok = await model(source).createPackingList(forTrip: "Skiurlaub")
-        XCTAssertTrue(ok)
+        let saved = await model(source).createPackingList(forTrip: "Skiurlaub")
+        XCTAssertTrue(saved)
         let lists = try await source.loadLists()
         let made = try XCTUnwrap(lists.first { $0.name == "Packliste Skiurlaub" })
         let items = try await source.loadListItems(listId: made.id)
@@ -37,8 +37,8 @@ final class PackingListOfferTests: XCTestCase {
         _ = try await source.addListItem(listId: template.id, draft: CustomListItemDraft(name: "Badehose"))
         try await source.setListItemDone(id: sunscreen.id, done: true)
 
-        let ok = await model(source).createPackingList(forTrip: "Ostsee", copying: template)
-        XCTAssertTrue(ok)
+        let saved = await model(source).createPackingList(forTrip: "Ostsee", copying: template)
+        XCTAssertTrue(saved)
 
         let copy = try await XCTUnwrap(source.loadLists().first { $0.name == "Packliste Ostsee" })
         let items = try await source.loadListItems(listId: copy.id)
@@ -68,8 +68,8 @@ final class PackingListOfferTests: XCTestCase {
 
     func testWhenNothingCanBeSavedThereIsAMessage() async {
         let week = WeekViewModel(source: FailingSource())
-        let ok = await week.createPackingList(forTrip: "Skiurlaub")
-        XCTAssertFalse(ok)
+        let saved = await week.createPackingList(forTrip: "Skiurlaub")
+        XCTAssertFalse(saved)
         XCTAssertEqual(week.errorMessage, "Die Packliste konnte nicht angelegt werden.")
     }
 
