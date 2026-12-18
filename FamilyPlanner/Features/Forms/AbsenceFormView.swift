@@ -15,11 +15,16 @@ struct AbsenceFormSheet: View {
     @State private var decisions: [String: AbsenceDecision] = [:]
     @State private var taskDecisions: [String: TaskDecision] = [:]
     @State private var isSaving = false
+    /// After a new trip is saved: the offer of a packing list, with the lists that can be copied.
+    @State private var offerPacking = false
+    @State private var templates: [CustomList] = []
+    private let isNew: Bool
 
     /// `existing` is the absence to change; nil makes a new one on `defaultDate`.
     init(model: WeekViewModel, defaultDate: Date, existing: Absence? = nil) {
         self.model = model
         self.defaultDate = defaultDate
+        isNew = existing == nil
         let day = FormDates.iso(defaultDate)
         _draft = State(initialValue: existing.map(AbsenceDraft.init)
             ?? AbsenceDraft(label: "Urlaub", startsOn: day, endsOn: day))
@@ -54,6 +59,25 @@ struct AbsenceFormSheet: View {
             }
         }
         .task { members = await model.members() }
+        .confirmationDialog("Packliste anlegen?", isPresented: $offerPacking, titleVisibility: .visible) {
+            Button("Neue Packliste") { makePackingList(copying: nil) }
+                .accessibilityIdentifier("packing-new")
+            ForEach(templates) { list in
+                Button("Kopie von \(list.name)") { makePackingList(copying: list) }
+            }
+            Button("Nein, danke", role: .cancel) { dismiss() }
+                .accessibilityIdentifier("packing-no")
+        } message: {
+            Text("Es wird „\(PackingList.name(forTrip: draft.label))“ angelegt.")
+        }
+    }
+
+    private func makePackingList(copying template: CustomList?) {
+        let label = draft.label
+        Task {
+            await model.createPackingList(forTrip: label, copying: template)
+            dismiss()
+        }
     }
 
     private var title: String {
@@ -142,7 +166,12 @@ struct AbsenceFormSheet: View {
         Task {
             if await model.saveAbsence(draft, decisions: decisions, taskDecisions: taskDecisions) {
                 Haptics.saved()
-                dismiss()
+                if isNew {
+                    templates = await model.packingTemplates()
+                    offerPacking = true
+                } else {
+                    dismiss()
+                }
             }
             isSaving = false
         }
