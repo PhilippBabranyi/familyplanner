@@ -23,16 +23,7 @@ struct WidgetContent: Equatable {
         snapshot: TodaySnapshot?, now: Date, limit: Int, calendar: Calendar = .current
     ) -> WidgetContent {
         guard let snapshot else { return WidgetContent(state: .noData, upcoming: [], more: 0) }
-        let offset = calendar.dateComponents(
-            [.day], from: calendar.startOfDay(for: snapshot.madeAt), to: calendar.startOfDay(for: now)
-        ).day ?? 0
-        guard offset >= 0 else { return WidgetContent(state: .outdated, upcoming: [], more: 0) }
-        let day: TodaySnapshot
-        if offset == 0 {
-            day = snapshot
-        } else if offset <= (snapshot.days?.count ?? 0), let next = snapshot.days?[offset - 1] {
-            day = next
-        } else {
+        guard let (day, _) = snapshot.dayForToday(now: now, calendar: calendar) else {
             return WidgetContent(state: .outdated, upcoming: [], more: 0)
         }
         let minutes = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)

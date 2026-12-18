@@ -27,6 +27,8 @@ struct DayContent: View {
     let snapshot: TodaySnapshot
     let store: WatchStore?
     let canTick: Bool
+    /// When the phone made the snapshot this day comes from; nil on the days of the week.
+    let madeAt: Date?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -46,9 +48,8 @@ struct DayContent: View {
             if snapshot.entries.isEmpty && snapshot.pickup == nil && snapshot.holiday == nil {
                 Text("Nichts geplant.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
-            if canTick && snapshot.isStale(at: Date()) {
-                let time = snapshot.madeAt.formatted(date: .omitted, time: .shortened)
-                Text("Stand von \(time). Öffne die App auf dem iPhone.")
+            if let madeAt, StaleHint.isNeeded(madeAt: madeAt, now: Date()) {
+                Text(StaleHint.text(madeAt: madeAt, now: Date()))
                     .font(.system(size: 11)).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
         }

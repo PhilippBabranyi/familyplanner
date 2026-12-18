@@ -13,12 +13,16 @@ struct TodayView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let snapshot = store.snapshot {
+                if let snapshot = store.snapshot, let today = snapshot.dayForToday(now: Date()) {
                     WatchScreen(store: store, leading: .week({ path = [.week] })) {
-                        DayContent(snapshot: snapshot, store: store, canTick: true)
+                        DayContent(
+                            snapshot: today.day, store: store, canTick: today.offset == 0, madeAt: snapshot.madeAt
+                        )
                     }
                 } else {
-                    Text("Öffne den Familienplaner auf dem iPhone, dann erscheint hier der Tag.")
+                    Text(store.snapshot == nil
+                         ? "Öffne den Familienplaner auf dem iPhone, dann erscheint hier der Tag."
+                         : "Der Stand ist zu alt. Öffne den Familienplaner auf dem iPhone.")
                         .font(.footnote)
                         .foregroundStyle(WatchTheme.muted)
                         .multilineTextAlignment(.center)
@@ -34,7 +38,9 @@ struct TodayView: View {
 
     @ViewBuilder
     private func destination(_ route: WatchRoute) -> some View {
-        let days = store.snapshot?.days ?? []
+        // The days after today: if the phone app was not opened for a while, the first days of the week have passed.
+        let skipped = store.snapshot?.dayForToday(now: Date())?.offset ?? 0
+        let days = Array((store.snapshot?.days ?? []).dropFirst(skipped))
         switch route {
         case .week:
             WatchScreen(store: store, leading: .home({ path = [] })) {
@@ -43,7 +49,7 @@ struct TodayView: View {
         case let .day(index):
             if days.indices.contains(index) {
                 WatchScreen(store: store, leading: .home({ path = [] })) {
-                    DayContent(snapshot: days[index], store: nil, canTick: false)
+                    DayContent(snapshot: days[index], store: nil, canTick: false, madeAt: nil)
                 }
             }
         }
