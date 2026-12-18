@@ -9,7 +9,7 @@ final class MissingMigrationTests: XCTestCase {
     }
 
     func testAMissingTableIsNamed() {
-        let text = "PostgrestError(code: PGRST205, message: Could not find the table 'public.custom_lists' in the cache)"
+        let text = "PostgrestError(code: PGRST205, message: Could not find the table 'public.custom_lists' in cache)"
         XCTAssertEqual(MissingMigration.detect(in: text), "Tabelle custom_lists")
     }
 
