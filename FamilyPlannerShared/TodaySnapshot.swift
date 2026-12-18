@@ -18,6 +18,8 @@ struct TodaySnapshot: Codable, Equatable {
         var colorIndex: Int? = nil
         /// True for an appointment that is marked as cancelled ("ausgefallen"). Nil: not cancelled.
         var cancelled: Bool? = nil
+        /// The note of the appointment or task ("Buch mitnehmen"). Nil: none.
+        var note: String? = nil
     }
 
     /// One open item of the shopping list.
@@ -101,7 +103,8 @@ extension TodaySnapshot {
                 guard entry.taskId == taskId else { return entry }
                 return Entry(
                     id: entry.id, time: entry.time, title: entry.title, who: entry.who, isTask: entry.isTask,
-                    isDone: true, taskId: entry.taskId, colorIndex: entry.colorIndex
+                    isDone: true, taskId: entry.taskId, colorIndex: entry.colorIndex,
+                    cancelled: entry.cancelled, note: entry.note
                 )
             },
             cash: cash, pickupOpen: pickupOpen, away: away, shopping: shopping, days: days
