@@ -12,12 +12,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-**4 · Uhr aktualisiert sich selbst, ohne dass die Telefon-App offen ist**
-Gemeint: Die Uhr zeigt morgens den aktuellen Plan, auch wenn die App seit Tagen nicht geöffnet wurde. Die Uhr hat
-keinen eigenen Login; deshalb weckt der Server das Telefon per Push, das Telefon lädt die Woche und schickt sie an
-Uhr und Widget.
-Stand: PR #109 (Push weckt die App, Hintergrund-Modus, Tests). Nach dem Merge muss `daily-digest` deployt werden.
-Grenze von iOS: Eine per Hand komplett beendete App wird nicht geweckt.
+Nichts.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -112,14 +107,13 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Prüfen und beobachten (kein Bauen)
 
-- **1** Uhr-Build mit kleinerer Leiste und lesbarer Uhrzeit (PR #81) gut aussehend? Im nächsten TestFlight-Build ansehen.
 - **2** Mikrofon beim Diktieren auf der Uhr: testen; der Text kommt als Vorschlag in der Glocke an.
-- **18** Sonntags-Wochenausblick: ersten echten Lauf um 19 Uhr beobachten.
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
-- **20** Push für diktierte Texte: kommt sie mit roter 1 an?
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
+
+- **4** Uhr aktualisiert sich im Hintergrund: jede Push weckt die App, die schickt die Woche an Uhr und Widget (#109; `daily-digest` muss deployt sein)
 
 - **6** Einkaufsliste auf der Uhr: abhaken per Tippen (#106)
 - **7** Abholung auf der Uhr (Karte, Fahrer, „noch niemand eingetragen")
@@ -130,6 +124,7 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 - **35** ★ Offline-Stand mit Hinweis (#99)
 - **36** Automatisches wöchentliches Backup in den Dateien-App-Ordner (#102)
 - **38** Alte Mail-Vorschläge werden nach 30 Tagen aufgeräumt
+- **1, 18, 20** Geprüft und in Ordnung: Uhr-Leiste mit lesbarer Uhrzeit, Sonntags-Wochenausblick, Push für diktierte Texte
 - Außerdem: Abwesenheiten (Aufgaben, Ferien, Wochenmeldung, Uhr), Hinweis-Leiste bei ausgefallener Tagesmeldung (#107),
   Rückgängig nach Löschen, Alarm-Hinweise, Texte für leere Ansichten, Status-Seite und Backup, Aufgabenfilter und
   Archiv, Monatsrückblick, Alarm „zur Uhrzeit", Text-Eingang für WhatsApp, Diktat von der Uhr als Vorschlag
