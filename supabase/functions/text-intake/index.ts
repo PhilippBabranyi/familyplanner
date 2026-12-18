@@ -25,6 +25,8 @@ export interface NewRow {
   position: number;
   subject: string;
   suggestion: Suggestion;
+  /** Who the suggestion comes from; "Eingefügter Text" if missing. */
+  sender?: string;
 }
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
@@ -53,6 +55,9 @@ export interface Dependencies {
 
 export const MAX_TEXT_CHARS = 4000;
 export const MAX_BODY_BYTES = 64 * 1024;
+/** A photo (shrunk by the app to a few hundred KB) comes as base64 in the body. */
+export const MAX_IMAGE_BODY_BYTES = 4 * 1024 * 1024;
+export const IMAGE_TYPES = ["image/jpeg", "image/png"];
 /** Every call is one model call that costs money, so there is a limit per family and hour. */
 export const MAX_PER_HOUR = 30;
 
@@ -91,20 +96,33 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
   if (!token) return json({ error: "unauthorized" }, 401);
 
   const raw = await req.text();
-  if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return json({ error: "too large" }, 413);
+  const bytes = new TextEncoder().encode(raw).length;
+  if (bytes > MAX_IMAGE_BODY_BYTES) return json({ error: "too large" }, 413);
 
   try {
     const person = await deps.store.authenticate(token);
     if (!person) return json({ error: "unauthorized" }, 401);
 
-    let text: unknown;
+    let parsed: Record<string, unknown>;
     try {
-      text = (JSON.parse(raw) as Record<string, unknown>)?.text;
+      parsed = (JSON.parse(raw) as Record<string, unknown>) ?? {};
     } catch {
       return json({ error: "invalid json" }, 400);
     }
-    if (typeof text !== "string" || text.trim().length === 0) return json({ error: "text missing" }, 400);
-    if (text.length > MAX_TEXT_CHARS) return json({ error: "text too long" }, 413);
+    const photo = parsed.image as { mediaType?: unknown; data?: unknown } | undefined;
+    const text = parsed.text;
+    let image: { mediaType: string; data: string } | undefined;
+    if (photo !== undefined) {
+      if (
+        typeof photo !== "object" || photo === null || typeof photo.data !== "string" || photo.data.length === 0 ||
+        typeof photo.mediaType !== "string" || !IMAGE_TYPES.includes(photo.mediaType)
+      ) return json({ error: "image invalid" }, 400);
+      image = { mediaType: photo.mediaType, data: photo.data };
+    } else {
+      if (bytes > MAX_BODY_BYTES) return json({ error: "too large" }, 413);
+      if (typeof text !== "string" || text.trim().length === 0) return json({ error: "text missing" }, 400);
+      if (text.length > MAX_TEXT_CHARS) return json({ error: "text too long" }, 413);
+    }
 
     const hourAgo = new Date(deps.now().getTime() - 3600 * 1000);
     if ((await deps.store.countRecent(person.familyId, hourAgo)) >= MAX_PER_HOUR) {
@@ -114,10 +132,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     let suggestions: Suggestion[];
     try {
       suggestions = await deps.analyze({
-        sender: "Eingefügter Text",
-        subject: titleLine(text),
+        sender: image ? "Foto" : "Eingefügter Text",
+        subject: image ? "Foto" : titleLine(text as string),
         receivedAt: deps.now().toISOString(),
-        body: text,
+        body: image ? "" : (text as string),
+        ...(image ? { image } : {}),
         context: await deps.store.loadContext(person.familyId),
         today: deps.today(),
       });
@@ -129,9 +148,12 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     const useful = suggestions.filter((suggestion) => suggestion.kind !== "none");
     if (useful.length === 0) return json({ saved: 0, nothingToDo: true });
     const messageId = `paste-${crypto.randomUUID()}`;
-    const subject = titleLine(text);
+    const subject = image ? "Foto" : titleLine(text as string);
+    const sender = image ? "Foto" : undefined;
     const saved = await deps.store.saveItems(
-      useful.map((suggestion, position) => ({ familyId: person.familyId, messageId, position, subject, suggestion })),
+      useful.map((suggestion, position) => ({
+        familyId: person.familyId, messageId, position, subject, suggestion, ...(sender ? { sender } : {}),
+      })),
     );
     await notifySender(person, useful, deps);
     return json({ saved, nothingToDo: false });
@@ -191,7 +213,7 @@ async function createStore(): Promise<Store> {
         gmail_message_id: row.messageId,
         gmail_thread_id: row.messageId,
         position: row.position,
-        sender: "Eingefügter Text",
+        sender: row.sender ?? "Eingefügter Text",
         subject: row.subject,
         received_at: now,
         link: "",

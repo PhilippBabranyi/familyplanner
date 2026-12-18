@@ -2,7 +2,15 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { type Analyzer, fallbackSuggestion, type Suggestion } from "../_shared/analyze.ts";
 import type { PushMessage } from "../_shared/push.ts";
-import { type Dependencies, handleRequest, MAX_TEXT_CHARS, type NewRow, type Person, type Store } from "./index.ts";
+import {
+  type Dependencies,
+  handleRequest,
+  MAX_IMAGE_BODY_BYTES,
+  MAX_TEXT_CHARS,
+  type NewRow,
+  type Person,
+  type Store,
+} from "./index.ts";
 
 const alex: Person = { userId: "u-alex", familyId: "f1" };
 const task: Suggestion = {
@@ -26,7 +34,7 @@ function setup(
   const phonesAskedFor: string[] = [];
   const deleted: string[] = [];
   const saved: NewRow[] = [];
-  const analyzed: { body: string; context: string; today: string }[] = [];
+  const analyzed: { body: string; context: string; today: string; image?: { mediaType: string; data: string } }[] = [];
   const tokens: string[] = [];
   const store: Store = {
     authenticate: (token) => {
@@ -50,7 +58,7 @@ function setup(
     countOpenSuggestions: () => Promise.resolve(options.open ?? 3),
   };
   const analyze: Analyzer = (input) => {
-    analyzed.push({ body: input.body, context: input.context, today: input.today });
+    analyzed.push({ body: input.body, context: input.context, today: input.today, image: input.image });
     if (options.failAnalysis) return Promise.reject(new Error("api down"));
     return Promise.resolve(options.suggestions ?? [task]);
   };
@@ -219,4 +227,97 @@ Deno.test("phones that Apple no longer accepts are forgotten", async () => {
   const { deps, deleted } = setup({ phones: ["good", "stale"], invalid: ["stale"] });
   await call(deps, { text: "Friday sports day" });
   assertEquals(deleted, ["stale"]);
+});
+
+// Photos.
+const photo = { mediaType: "image/jpeg", data: "QUJDRA==" };
+const gift: Suggestion = {
+  kind: "task", title: "Geschenk besorgen", date: "2026-12-12", time: null, amount: null, currency: null,
+  summary: "Geburtstag am 15.12.",
+};
+const party: Suggestion = {
+  kind: "event", title: "Geburtstag", date: "2026-12-15", time: "15:00", amount: null, currency: null,
+  summary: "Einladung zum Geburtstag.",
+};
+
+Deno.test("a photo goes to the analysis and the suggestions are saved as coming from a photo", async () => {
+  const { deps, analyzed, saved } = setup({ suggestions: [party, gift] });
+  const response = await call(deps, { image: photo });
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { saved: 2, nothingToDo: false });
+  assertEquals(analyzed[0].image, photo);
+  assertEquals(analyzed[0].body, "");
+  assertEquals(saved.map((row) => row.suggestion.title), ["Geburtstag", "Geschenk besorgen"]);
+  assertEquals(saved.every((row) => row.sender === "Foto" && row.subject === "Foto"), true);
+});
+
+Deno.test("a pasted text keeps its own sender", async () => {
+  const { deps, saved } = setup();
+  await call(deps, { text: "Friday sports day" });
+  assertEquals(saved[0].sender, undefined);
+});
+
+Deno.test("a photo without anything to do gives nothingToDo and saves nothing", async () => {
+  const { deps, saved, pushes } = setup({ suggestions: [fallbackSuggestion("Foto")] });
+  const response = await call(deps, { image: photo });
+  assertEquals(await response.json(), { saved: 0, nothingToDo: true });
+  assertEquals(saved.length, 0);
+  assertEquals(pushes.length, 0);
+});
+
+Deno.test("a photo needs a login too", async () => {
+  const { deps, analyzed } = setup();
+  assertEquals((await call(deps, { image: photo }, {})).status, 401);
+  assertEquals(analyzed.length, 0);
+});
+
+Deno.test("other file types and broken image fields are refused", async () => {
+  const { deps, analyzed } = setup();
+  for (
+    const bad of [
+      { mediaType: "application/pdf", data: "QUJDRA==" },
+      { mediaType: "image/jpeg", data: "" },
+      { mediaType: "image/jpeg" },
+      { data: "QUJDRA==" },
+      "text",
+      null,
+    ]
+  ) {
+    assertEquals((await call(deps, { image: bad })).status, 400, JSON.stringify(bad));
+  }
+  assertEquals(analyzed.length, 0);
+});
+
+Deno.test("a photo may be large, a text may not", async () => {
+  const { deps } = setup();
+  const bigPhoto = { mediaType: "image/jpeg", data: "A".repeat(1_000_000) };
+  assertEquals((await call(deps, { image: bigPhoto })).status, 200);
+  assertEquals((await call(deps, { text: "a ".repeat(40_000) })).status, 413);
+});
+
+Deno.test("a body above the photo limit is refused before anything is read", async () => {
+  const { deps, tokens, analyzed } = setup();
+  const response = await call(deps, { image: { mediaType: "image/jpeg", data: "A".repeat(MAX_IMAGE_BODY_BYTES) } });
+  assertEquals(response.status, 413);
+  assertEquals(analyzed.length, 0);
+  assertEquals(tokens.length, 0);
+});
+
+Deno.test("photos count against the hourly limit", async () => {
+  const { deps, analyzed } = setup({ recent: 30 });
+  assertEquals((await call(deps, { image: photo })).status, 429);
+  assertEquals(analyzed.length, 0);
+});
+
+Deno.test("a failing analysis of a photo is a 503", async () => {
+  const { deps, saved } = setup({ failAnalysis: true });
+  assertEquals((await call(deps, { image: photo })).status, 503);
+  assertEquals(saved.length, 0);
+});
+
+Deno.test("the person who sent the photo is told that the suggestions are in the bell", async () => {
+  const { deps, pushes, phonesAskedFor } = setup({ suggestions: [party, gift] });
+  await call(deps, { image: photo });
+  assertEquals(phonesAskedFor, ["u-alex"]);
+  assertEquals(pushes.length, 1);
 });

@@ -54,6 +54,8 @@ protocol FamilyDataSource {
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws
     /// Lets the AI read a pasted text (for example a WhatsApp message) and saves what it finds as suggestions.
     func submitText(_ text: String) async throws -> TextIntakeResult
+    /// A photo of a document (invitation, letter, invoice) as a JPEG; the AI makes suggestions out of it.
+    func submitPhoto(_ jpeg: Data) async throws -> TextIntakeResult
     /// Registers this phone for push notifications.
     func registerDevice(token: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
@@ -99,6 +101,7 @@ extension FamilyDataSource {
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw DataSourceError.unsupported }
     func loadLastMailAt() async throws -> Date? { nil }
     func submitText(_ text: String) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
+    func submitPhoto(_ jpeg: Data) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
     func setCancelled(itemId: String, day: String, cancelled: Bool) async throws {}
     func setPickupAlarm(minutes: Int?, child: String?) async throws {}
@@ -142,6 +145,7 @@ actor DemoDataSource: FamilyDataSource {
     private(set) var calendarLoads = 0
     /// The texts that were sent to be read, and what the pretend server answers (for the tests).
     private(set) var submittedTexts: [String] = []
+    private(set) var submittedPhotos: [Data] = []
     private var textOutcome = TextOutcome.saved
 
     enum TextOutcome { case saved, nothingToDo, fails }
@@ -322,6 +326,19 @@ actor DemoDataSource: FamilyDataSource {
             suggestions.append(InboxSuggestion(
                 id: UUID().uuidString, kind: .task, title: line, summary: "", sender: InboxSuggestion.pastedTextSender,
                 subject: line
+            ))
+            return .saved(1)
+        }
+    }
+
+    func submitPhoto(_ jpeg: Data) async throws -> TextIntakeResult {
+        submittedPhotos.append(jpeg)
+        switch textOutcome {
+        case .fails: throw DataSourceError.unsupported
+        case .nothingToDo: return .nothingToDo
+        case .saved:
+            suggestions.append(InboxSuggestion(
+                id: UUID().uuidString, kind: .event, title: "Geburtstag", summary: "", sender: "Foto", subject: "Foto"
             ))
             return .saved(1)
         }
