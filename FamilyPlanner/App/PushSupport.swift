@@ -37,6 +37,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // Push is optional: the app works without it, so there is nothing to show.
     }
 
+    /// A push wakes the app in the background: it loads the week and sends it to the watch.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        Task { @MainActor in
+            let refreshed = await BackgroundRefresh.handler?() ?? false
+            completionHandler(refreshed ? .newData : .noData)
+        }
+    }
+
     /// Show the banner even while the app is open.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,

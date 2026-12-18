@@ -23,9 +23,12 @@ struct FamilyPlannerApp: App {
                     session: OfflineFallbackProtocol.makeSession(databaseHost: AppConfig.supabaseURL.host)
                 ))
             )
-            _auth = StateObject(wrappedValue: AuthModel(backend: SupabaseAuthBackend(client: client)))
-            dataSource = SupabaseDataSource(client: client)
+            let authModel = AuthModel(backend: SupabaseAuthBackend(client: client))
+            _auth = StateObject(wrappedValue: authModel)
+            let source = SupabaseDataSource(client: client)
+            dataSource = source
             now = Date()
+            BackgroundRefresh.handler = { await BackgroundRefresh.refresh(auth: authModel, source: source) }
         }
     }
 

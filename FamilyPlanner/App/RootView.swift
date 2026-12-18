@@ -29,17 +29,7 @@ struct RootView: View {
         )
         // The demo (previews and UI tests) never sets real alarms and never talks to a watch.
         if !(dataSource is DemoDataSource) {
-            let scheduler = SystemAlarmCenter.make().map { AlarmScheduler(center: $0) }
-            weekModel.afterLoad = { [weak weekModel] calendars, memberId, date in
-                if let scheduler {
-                    await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
-                }
-                let members = await weekModel?.accounts ?? []
-                let shopping = try? await dataSource.loadShoppingList().items
-                WatchSync.push(
-                    calendars: calendars, members: members, now: date, shopping: shopping, using: WatchConnection.shared
-                )
-            }
+            BackgroundRefresh.attachSync(to: weekModel, source: dataSource)
             // What is bought or added changes the list on the watch.
             shoppingModel.afterChange = { [weak weekModel] in await weekModel?.load() }
         }

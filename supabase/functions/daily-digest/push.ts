@@ -84,6 +84,8 @@ export function createApnsSender(
       aps: {
         alert: { title: message.title, body: message.body },
         sound: "default",
+        // Also wakes the app in the background (if it is not force-quit) so that it can bring the watch up to date.
+        "content-available": 1,
         ...(message.badge === undefined ? {} : { badge: message.badge }),
       },
       ...(message.day ? { day: message.day } : {}),
