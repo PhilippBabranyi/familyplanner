@@ -104,3 +104,78 @@ final class TodaySnapshotTests: XCTestCase {
         XCTAssertEqual(make(data).cash, "Bargeld heute: 5 €")
     }
 }
+
+/// "On the watch I see who is away today."
+final class TodaySnapshotAwayTests: XCTestCase {
+    private let calendar = WeekBuilder.calendar()
+    private var now: Date {
+        WeekBuilder.date(fromISO: "2026-12-03", calendar: calendar)?.addingTimeInterval(8 * 3600) ?? Date()
+    }
+    private let members = [Member(id: "m-alex", name: "Alex"), Member(id: "m-sam", name: "Sam")]
+
+    private func make(_ absences: [Absence], at date: Date? = nil) -> TodaySnapshot {
+        var data = CalendarData()
+        data.absences = absences
+        return TodaySnapshot.make(calendars: [data], members: members, now: date ?? now)
+    }
+
+    private func trip(_ first: String, _ last: String, people: Set<String>, label: String = "Skiurlaub") -> Absence {
+        Absence(id: "a1", label: label, startsOn: first, endsOn: last, people: people)
+    }
+
+    func testNobodyAwayLeavesTheLineOut() {
+        XCTAssertNil(make([]).away)
+    }
+
+    func testNamedPeopleAreListedWithTheTrip() {
+        let snapshot = make([trip("2026-12-02", "2026-12-04", people: ["m-sam", "m-alex"])])
+        XCTAssertEqual(snapshot.away, "Skiurlaub · Alex, Sam")
+    }
+
+    func testWholeFamilyIsCalledFamily() {
+        XCTAssertEqual(make([trip("2026-12-03", "2026-12-03", people: [])]).away, "Skiurlaub · Familie")
+    }
+
+    func testATripWithoutNameSaysAbwesend() {
+        XCTAssertEqual(make([trip("2026-12-03", "2026-12-05", people: ["m-sam"], label: "")]).away, "Abwesend · Sam")
+    }
+
+    func testATripOfOtherDaysIsNotShownToday() {
+        XCTAssertNil(make([trip("2026-12-04", "2026-12-06", people: ["m-sam"])]).away)
+    }
+
+    func testTheWeekShowsTheTripOnItsDays() {
+        var data = CalendarData()
+        data.absences = [trip("2026-12-05", "2026-12-06", people: ["m-sam"])]
+        let snapshot = TodaySnapshot.makeWithWeek(calendars: [data], members: members, now: now)
+        XCTAssertNil(snapshot.away)
+        XCTAssertEqual(snapshot.days?.compactMap(\.away), ["Skiurlaub · Sam", "Skiurlaub · Sam"])
+    }
+
+    func testTheWeekOverviewMentionsTheTrip() {
+        let snapshot = make([trip("2026-12-03", "2026-12-03", people: ["m-sam"])])
+        XCTAssertEqual(snapshot.overview, "Abwesend")
+    }
+
+    func testAnUnknownPersonIsCalledJemand() {
+        XCTAssertEqual(make([trip("2026-12-03", "2026-12-03", people: ["m-zed"])]).away, "Skiurlaub · jemand")
+    }
+
+    func testTickingATaskKeepsTheAwayLine() {
+        var snapshot = make([trip("2026-12-03", "2026-12-03", people: ["m-sam"])])
+        snapshot = snapshot.completing(taskId: "none")
+        XCTAssertEqual(snapshot.away, "Skiurlaub · Sam")
+    }
+
+    func testTheAwayLineSurvivesTheTripToTheWatch() throws {
+        let snapshot = make([trip("2026-12-03", "2026-12-03", people: ["m-sam"])])
+        let back = try JSONDecoder().decode(TodaySnapshot.self, from: JSONEncoder().encode(snapshot))
+        XCTAssertEqual(back.away, "Skiurlaub · Sam")
+    }
+
+    func testAnOldSnapshotWithoutTheFieldStillOpens() throws {
+        let old = #"{"dayTitle":"Montag","madeAt":0,"entries":[],"holiday":null,"pickup":null,"cash":null}"#
+        let snapshot = try JSONDecoder().decode(TodaySnapshot.self, from: Data(old.utf8))
+        XCTAssertNil(snapshot.away)
+    }
+}
