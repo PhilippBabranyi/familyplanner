@@ -23,8 +23,13 @@ final class BackgroundRefreshTests: XCTestCase {
         return url
     }
 
-    private func run(signedIn: Bool, source: FamilyDataSource = DemoDataSource()) async throws
-        -> (done: Bool, sender: RecordingSender, widgetReloads: Int) {
+    private struct Outcome {
+        let done: Bool
+        let sender: RecordingSender
+        let widgetReloads: Int
+    }
+
+    private func run(signedIn: Bool, source: FamilyDataSource = DemoDataSource()) async throws -> Outcome {
         let sender = RecordingSender()
         var reloads = 0
         let auth = AuthModel(backend: StubAuth(hasSession: signedIn))
@@ -32,7 +37,7 @@ final class BackgroundRefreshTests: XCTestCase {
             auth: auth, source: source, scheduler: nil, sender: sender,
             widgetStore: SnapshotStore(directory: try folder()), reloadWidgets: { reloads += 1 }
         )
-        return (done, sender, reloads)
+        return Outcome(done: done, sender: sender, widgetReloads: reloads)
     }
 
     func testASignedInPhoneSendsTheWeekToTheWatchAndTheWidget() async throws {
