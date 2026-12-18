@@ -114,7 +114,7 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
     const week = slot === "evening" && clock.weekday === 7;
     const day = targetDate(slot, clock.date);
     const content = week
-      ? buildWeekDigest(weekAhead(data, clock.date), deps.random)
+      ? buildWeekDigest(weekAhead(data, clock.date), deps.random, data.absences ?? [])
       : buildDigest(slot, planDay(data, day), deps.random);
     const message = { ...content, day };
     const tokens = await deps.store.loadDeviceTokens(familyId);
@@ -391,6 +391,8 @@ async function createStore(): Promise<Store> {
           startsOn: row.starts_on as string,
           endsOn: row.ends_on as string,
           people: (row.people as string[] | null) ?? [],
+          // Children are stored as `person:<id>`; the names map is keyed by the bare id.
+          names: ((row.people as string[] | null) ?? []).map((id) => names.get(id.replace(/^person:/, "")) ?? ""),
         })),
         holidays: (holidays.data ?? []).map((row) => ({
           name: row.name as string,

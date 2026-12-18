@@ -1,5 +1,5 @@
 // The look at the coming week, sent on Sunday at 19:00 in place of "tomorrow". Pure functions, like digest.ts.
-import { addDays, type DayPlan, type FamilyData, formatEuro, isoWeekday, planDay } from "./digest.ts";
+import { type Absence, addDays, type DayPlan, type FamilyData, formatEuro, isoWeekday, planDay } from "./digest.ts";
 
 const DAY_NAMES = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const WEEK_TITLES = ["📅 Die Woche im Überblick", "🗓️ Das steht diese Woche an", "🌆 Guten Abend! Ein Blick auf die Woche"];
@@ -30,15 +30,38 @@ function dayParts(plan: DayPlan): string[] {
   return parts;
 }
 
+/** "Mo–Mi" or "Mo": the days of the week in which the absence lasts, nothing if it does not touch the week. */
+function awayRange(plans: DayPlan[], absence: Absence): string | null {
+  const days = plans.filter((plan) => absence.startsOn <= plan.date && plan.date <= absence.endsOn);
+  if (days.length === 0) return null;
+  const first = dayName(days[0]);
+  const last = dayName(days[days.length - 1]);
+  return first === last ? first : `${first}–${last}`;
+}
+
+/** One line per absence that touches the week: who is away on which days. */
+export function awayLines(plans: DayPlan[], absences: Absence[]): string[] {
+  const lines: string[] = [];
+  for (const absence of absences) {
+    const range = awayRange(plans, absence);
+    if (!range) continue;
+    const who = absence.people.length === 0 ? "Familie" : (absence.names ?? []).filter(Boolean).join(", ") || "Jemand";
+    lines.push(`✈️ ${who} weg: ${range}`);
+  }
+  return lines;
+}
+
 /** The push: one line per day that has something on it, open pickups first, the quiet days at the end. */
 export function buildWeekDigest(
   plans: DayPlan[],
   random: () => number = Math.random,
+  absences: Absence[] = [],
 ): { title: string; body: string; badge?: number } {
   const title = WEEK_TITLES[Math.floor(random() * WEEK_TITLES.length) % WEEK_TITLES.length];
   const open = plans.filter((plan) => plan.children.some((child) => child.pickup && !child.pickupDriver));
   const lines: string[] = [];
   if (open.length > 0) lines.push(`🚗 Noch niemand eingetragen: ${open.map(dayName).join(", ")}`);
+  lines.push(...awayLines(plans, absences));
   const quiet: string[] = [];
   for (const plan of plans) {
     const parts = dayParts(plan);

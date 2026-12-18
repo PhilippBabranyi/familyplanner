@@ -1,7 +1,7 @@
 import XCTest
 @testable import FamilyPlanner
 
-private actor FailingSource: FamilyDataSource {
+actor FailingSource: FamilyDataSource {
     private let error: Error
     private let memberName: String?
 

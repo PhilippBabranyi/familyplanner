@@ -155,6 +155,16 @@ Deno.test("on Sunday at 19:00 the evening push is the look at the week, and open
   assertEquals(pushes[0].message.day, "2026-12-07");
 });
 
+Deno.test("the Sunday push names who is away in the coming week", async () => {
+  const data: FamilyData = {
+    ...openPickupData,
+    absences: [{ startsOn: "2026-12-08", endsOn: "2026-12-09", people: ["u-sam"], names: ["Sam"] }],
+  };
+  const { deps, pushes } = setup({ now: "2026-12-06T18:02:00Z", data });
+  await call(deps);
+  assertEquals(pushes[0].message.body.includes("✈️ Sam weg: Di–Mi"), true);
+});
+
 Deno.test("on the other evenings the push still talks about tomorrow", async () => {
   const { deps, pushes } = setup({ now: "2026-12-05T18:02:00Z" });
   await call(deps);
