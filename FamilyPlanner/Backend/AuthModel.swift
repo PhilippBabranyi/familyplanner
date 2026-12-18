@@ -20,7 +20,14 @@ struct SupabaseAuthBackend: AuthBackend {
     let client: SupabaseClient
 
     func restoreSession() async -> Bool {
-        (try? await client.auth.session) != nil
+        do {
+            _ = try await client.auth.session
+            return true
+        } catch {
+            // Without network the login cannot be renewed. Whoever was signed in stays signed in and sees the
+            // kept answers; only a real refusal of the login leads to the sign-in screen.
+            return client.auth.currentSession != nil && OfflineFallbackProtocol.isOfflineError(error)
+        }
     }
 
     func signIn(email: String, password: String) async throws {
@@ -29,6 +36,9 @@ struct SupabaseAuthBackend: AuthBackend {
 
     func signOut() async {
         try? await client.auth.signOut()
+        // The next person must not see the answers that were kept for this one.
+        OfflineStore.standard.clear()
+        await OfflineStatus.shared.markLive()
     }
 }
 

@@ -37,7 +37,7 @@ final class InboxViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
-            errorMessage = "Vorschläge konnten nicht geladen werden."
+            errorMessage = MissingMigration.message("Vorschläge konnten nicht geladen werden.", error: error)
         }
     }
 

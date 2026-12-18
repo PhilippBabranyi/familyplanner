@@ -23,7 +23,7 @@ final class ShoppingViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
-            errorMessage = "Einkaufsliste konnte nicht geladen werden."
+            errorMessage = MissingMigration.message("Einkaufsliste konnte nicht geladen werden.", error: error)
         }
     }
 

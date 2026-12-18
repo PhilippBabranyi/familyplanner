@@ -125,7 +125,10 @@ struct RootView: View {
     private var signedInContent: some View {
         content
             .safeAreaInset(edge: .top, spacing: 0) {
-                if route != .start { topBar }
+                VStack(spacing: 4) {
+                    if route != .start { topBar }
+                    OfflineBanner()
+                }
             }
             .overlay(alignment: .topTrailing) {
                 // The start screen has no top bar, but the bell must be reachable from there too.
