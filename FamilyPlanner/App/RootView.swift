@@ -79,6 +79,7 @@ struct RootView: View {
             await PushPermission.request()
             openSuggestionsIfRequested()
             openDayIfRequested()
+            await AutoBackup.standard().runIfDue(source: dataSource)
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, auth.state == .signedIn else { return }
@@ -91,6 +92,7 @@ struct RootView: View {
                 await tasks.load()
                 await shopping.load()
                 await inbox.load()
+                await AutoBackup.standard().runIfDue(source: dataSource)
             }
             openSuggestionsIfRequested()
         }
