@@ -36,10 +36,6 @@ enum PushKind: String, CaseIterable, Identifiable {
 struct PushPreferences: Equatable {
     private(set) var off: Set<PushKind> = []
 
-    init(off: Set<PushKind> = []) {
-        self.off = off
-    }
-
     func isOn(_ kind: PushKind) -> Bool { !off.contains(kind) }
 
     func setting(_ kind: PushKind, to enabled: Bool) -> PushPreferences {
