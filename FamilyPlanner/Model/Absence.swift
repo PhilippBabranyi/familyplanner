@@ -104,3 +104,12 @@ enum AbsencePlanner {
         return result
     }
 }
+
+/// The packing list that is offered when a trip is entered.
+enum PackingList {
+    /// "Packliste Skiurlaub". Without a name the trip is called "Abwesend", so the list is too.
+    static func name(forTrip label: String) -> String {
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "Packliste \(trimmed.isEmpty ? "Abwesend" : trimmed)"
+    }
+}

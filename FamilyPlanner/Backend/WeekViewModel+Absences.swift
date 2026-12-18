@@ -57,4 +57,22 @@ extension WeekViewModel {
     func deleteAbsence(id: String) async -> Bool {
         await change("Die Abwesenheit konnte nicht gelöscht werden.") { try await $0.deleteAbsence(id: id) }
     }
+
+    /// The lists that can serve as a template for the packing list (all of them, the family decides).
+    func packingTemplates() async -> [CustomList] {
+        (try? await source.loadLists()) ?? []
+    }
+
+    /// Makes the packing list of a trip: empty, or as a copy of `template` with nothing ticked off.
+    @discardableResult
+    func createPackingList(forTrip label: String, copying template: CustomList? = nil) async -> Bool {
+        await change("Die Packliste konnte nicht angelegt werden.") { source in
+            var drafts: [CustomListItemDraft] = []
+            if let template {
+                drafts = CustomListContent(items: try await source.loadListItems(listId: template.id)).templateCopy
+            }
+            let list = try await source.createList(name: PackingList.name(forTrip: label))
+            for draft in drafts { _ = try await source.addListItem(listId: list.id, draft: draft) }
+        }
+    }
 }
