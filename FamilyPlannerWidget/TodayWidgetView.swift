@@ -8,11 +8,19 @@ struct TodayWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryRectangular: lockScreen
+        case .accessoryInline: Text(entry.content.inlineLine)
+        case .accessoryCircular: circular
         default: homeScreen
         }
     }
 
-    private var limit: Int { family == .systemSmall ? 3 : 4 }
+    private var limit: Int {
+        switch family {
+        case .systemSmall: 3
+        case .systemLarge: 8
+        default: 4
+        }
+    }
 
     private var homeScreen: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -64,8 +72,9 @@ struct TodayWidgetView: View {
                     .lineLimit(1)
             }
         }
-        if entry.content.more > 0 {
-            Text("+ \(entry.content.more) weitere")
+        let hidden = entry.content.remaining - shown.count
+        if hidden > 0 {
+            Text("+ \(hidden) weitere")
                 .font(.system(size: 11))
                 .foregroundStyle(WidgetTheme.muted)
         }
@@ -75,6 +84,20 @@ struct TodayWidgetView: View {
         Text(text)
             .font(.system(size: 12))
             .foregroundStyle(WidgetTheme.muted)
+    }
+
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            if let count = entry.content.circularCount {
+                VStack(spacing: 0) {
+                    Text(entry.content.pickupIsOpen ? "🚗" : "\(count)").font(.title2.bold())
+                    Text(entry.content.pickupIsOpen ? "offen" : "heute").font(.system(size: 9))
+                }
+            } else {
+                Image(systemName: "calendar")
+            }
+        }
     }
 
     private var lockScreen: some View {

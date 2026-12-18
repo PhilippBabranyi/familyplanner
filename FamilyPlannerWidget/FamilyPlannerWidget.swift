@@ -14,7 +14,7 @@ struct TodayEntry: TimelineEntry {
 }
 
 struct TodayProvider: TimelineProvider {
-    private func entry(at date: Date, limit: Int = 4) -> TodayEntry {
+    private func entry(at date: Date, limit: Int = 8) -> TodayEntry {
         TodayEntry(date: date, content: .make(snapshot: SnapshotStore.shared.load(), now: date, limit: limit))
     }
 
@@ -28,7 +28,7 @@ struct TodayProvider: TimelineProvider {
         let now = Date()
         let snapshot = SnapshotStore.shared.load()
         let dates = [now] + WidgetContent.refreshDates(snapshot: snapshot, now: now)
-        let entries = dates.map { TodayEntry(date: $0, content: .make(snapshot: snapshot, now: $0, limit: 4)) }
+        let entries = dates.map { TodayEntry(date: $0, content: .make(snapshot: snapshot, now: $0, limit: 8)) }
         // The app asks for a new timeline whenever it leaves a new snapshot; this is only the safety net.
         let safetyNet = Calendar.current.date(byAdding: .hour, value: 6, to: now) ?? now
         completion(Timeline(entries: entries, policy: .after(safetyNet)))
@@ -43,6 +43,8 @@ struct TodayWidget: Widget {
         }
         .configurationDisplayName("Heute")
         .description("Termine, Aufgaben und Abholung von heute.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+        .supportedFamilies([
+            .systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular
+        ])
     }
 }

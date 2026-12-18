@@ -19,6 +19,33 @@ struct WidgetContent: Equatable {
     /// How many entries are left beyond `upcoming`.
     let more: Int
 
+    /// How many entries are still ahead today.
+    var remaining: Int { upcoming.count + more }
+
+    /// One short line for the inline lock screen widget: an open pickup first, then the next entry.
+    var inlineLine: String {
+        switch state {
+        case .noData, .outdated:
+            return "App öffnen"
+        case let .day(day):
+            if day.pickupOpen == true { return "🚗 Abholung offen" }
+            if let next = upcoming.first { return "\(next.time ?? "•") \(next.title)" }
+            return day.holiday.map { "Ferien: \($0)" } ?? "Nichts mehr geplant"
+        }
+    }
+
+    /// The big number of the round lock screen widget: what is left today. Nil if the app has to be opened.
+    var circularCount: Int? {
+        if case .day = state { return remaining }
+        return nil
+    }
+
+    /// True if there is a pickup today and nobody is entered for it.
+    var pickupIsOpen: Bool {
+        if case let .day(day) = state { return day.pickupOpen == true }
+        return false
+    }
+
     static func make(
         snapshot: TodaySnapshot?, now: Date, limit: Int, calendar: Calendar = .current
     ) -> WidgetContent {

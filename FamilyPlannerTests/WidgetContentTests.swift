@@ -104,3 +104,60 @@ final class WidgetContentTests: XCTestCase {
                        [moment("2026-12-19", 0)])
     }
 }
+
+/// "On the lock screen the widget says in one line what is next, or that the pickup is still open."
+final class WidgetLockScreenTests: XCTestCase {
+    private let calendar = WeekBuilder.calendar()
+
+    private func content(
+        _ entries: [TodaySnapshot.Entry], pickupOpen: Bool? = nil, holiday: String? = nil, snapshot: Bool = true
+    ) -> WidgetContent {
+        let now = WeekBuilder.date(fromISO: "2026-12-18", calendar: calendar)?.addingTimeInterval(9 * 3600) ?? Date()
+        let day = TodaySnapshot(
+            dayTitle: "Freitag", madeAt: now, holiday: holiday, pickup: nil, entries: entries, cash: nil,
+            pickupOpen: pickupOpen
+        )
+        return WidgetContent.make(snapshot: snapshot ? day : nil, now: now, limit: 8, calendar: calendar)
+    }
+
+    private func entry(_ id: String, _ time: String?, _ title: String) -> TodaySnapshot.Entry {
+        TodaySnapshot.Entry(id: id, time: time, title: title, who: nil, isTask: false, isDone: false)
+    }
+
+    func testTheInlineLineIsTheNextEntry() {
+        let result = content([entry("a", "10:00", "Zahnarzt"), entry("b", "15:00", "Schwimmen")])
+        XCTAssertEqual(result.inlineLine, "10:00 Zahnarzt")
+    }
+
+    func testAnOpenPickupComesBeforeTheNextEntry() {
+        let result = content([entry("a", "10:00", "Zahnarzt")], pickupOpen: true)
+        XCTAssertEqual(result.inlineLine, "🚗 Abholung offen")
+        XCTAssertTrue(result.pickupIsOpen)
+    }
+
+    func testAnEntryWithoutATimeGetsADot() {
+        XCTAssertEqual(content([entry("a", nil, "Formular")]).inlineLine, "• Formular")
+    }
+
+    func testAnEmptyDayAndAHolidayAreSaid() {
+        XCTAssertEqual(content([]).inlineLine, "Nichts mehr geplant")
+        XCTAssertEqual(content([], holiday: "Winterferien").inlineLine, "Ferien: Winterferien")
+    }
+
+    func testWithoutDataTheLineAsksToOpenTheApp() {
+        let result = content([], snapshot: false)
+        XCTAssertEqual(result.inlineLine, "App öffnen")
+        XCTAssertNil(result.circularCount)
+        XCTAssertFalse(result.pickupIsOpen)
+    }
+
+    func testTheCircularNumberCountsEverythingStillAhead() {
+        let entries = (1...10).map { entry("e\($0)", "1\($0 % 10):00", "T\($0)") }
+        XCTAssertEqual(content(entries).circularCount, 10)
+        XCTAssertEqual(content(entries).remaining, 10)
+    }
+
+    func testCircularShowsZeroWhenNothingIsLeft() {
+        XCTAssertEqual(content([]).circularCount, 0)
+    }
+}
