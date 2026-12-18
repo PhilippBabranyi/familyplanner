@@ -37,7 +37,7 @@ final class OfflineCacheTests: XCTestCase {
 
     private func read(_ url: URL? = nil) async throws -> (String, Int) {
         let (data, response) = try await session.data(from: url ?? tasksURL)
-        return (String(decoding: data, as: UTF8.self), (response as? HTTPURLResponse)?.statusCode ?? 0)
+        return (String(bytes: data, encoding: .utf8) ?? "", (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     func testWithNetworkTheFreshAnswerIsGivenAndNothingIsMarkedAsOld() async throws {

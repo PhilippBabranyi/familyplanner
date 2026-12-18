@@ -80,12 +80,12 @@ final class OfflineFallbackProtocol: URLProtocol {
     private var task: Task<Void, Never>?
 
     /// Only reads of the database; logins, changes and everything else go their own way.
-    override class func canInit(with request: URLRequest) -> Bool {
+    override static func canInit(with request: URLRequest) -> Bool {
         guard request.httpMethod == "GET", let url = request.url, let host = databaseHost else { return false }
         return url.host == host && url.path.hasPrefix("/rest/v1/")
     }
 
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         let request = self.request
