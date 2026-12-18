@@ -62,7 +62,6 @@ private struct SwipeToDelete: ViewModifier {
             .accessibilityIdentifier("swipe-delete")
 
             content
-                .offset(x: swipe.offset(dragging: drag))
                 .allowsHitTesting(!swipe.isOpen)
                 .overlay {
                     // While the button is open, a tap on the entry closes it instead of opening the entry.
@@ -70,6 +69,10 @@ private struct SwipeToDelete: ViewModifier {
                         Color.clear.contentShape(Rectangle()).onTapGesture { close() }
                     }
                 }
+                // The offset comes last: it moves the entry and this cover with it. An offset that came before
+                // the cover would leave the cover in place, on top of the button, and the tap on Löschen would
+                // only close the entry again.
+                .offset(x: swipe.offset(dragging: drag))
         }
         .simultaneousGesture(
             DragGesture(minimumDistance: 12)
