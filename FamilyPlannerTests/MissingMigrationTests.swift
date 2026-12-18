@@ -44,7 +44,7 @@ final class MissingMigrationTests: XCTestCase {
     }
 
     func testTheListsScreenShowsTheHintWhenTheTableIsMissing() async {
-        let model = ListsViewModel(source: MissingTableSource())
+        let model = ListsViewModel(source: FailingSource(error: MissingTable()))
         await model.load()
         XCTAssertEqual(
             model.errorMessage,
@@ -55,8 +55,4 @@ final class MissingMigrationTests: XCTestCase {
 
 private struct MissingTable: Error, CustomStringConvertible {
     var description: String { "Could not find the table 'public.custom_lists' in the schema cache" }
-}
-
-private actor MissingTableSource: FamilyDataSource {
-    func loadLists() async throws -> [CustomList] { throw MissingTable() }
 }
