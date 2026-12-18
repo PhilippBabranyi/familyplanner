@@ -119,8 +119,8 @@ final class TodaySnapshotAwayTests: XCTestCase {
         return TodaySnapshot.make(calendars: [data], members: members, now: date ?? now)
     }
 
-    private func trip(_ from: String, _ to: String, people: Set<String>, label: String = "Skiurlaub") -> Absence {
-        Absence(id: "a1", label: label, startsOn: from, endsOn: to, people: people)
+    private func trip(_ first: String, _ last: String, people: Set<String>, label: String = "Skiurlaub") -> Absence {
+        Absence(id: "a1", label: label, startsOn: first, endsOn: last, people: people)
     }
 
     func testNobodyAwayLeavesTheLineOut() {
