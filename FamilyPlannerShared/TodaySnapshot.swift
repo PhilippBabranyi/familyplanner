@@ -20,6 +20,14 @@ struct TodaySnapshot: Codable, Equatable {
         var cancelled: Bool? = nil
     }
 
+    /// One open item of the shopping list.
+    struct ShoppingLine: Codable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        /// "2 Pakete", empty if no amount was entered.
+        var quantity: String = ""
+    }
+
     /// "Donnerstag, 3. Dezember".
     let dayTitle: String
     /// When the iPhone made this, so the watch can say how old it is.
@@ -35,6 +43,9 @@ struct TodaySnapshot: Codable, Equatable {
     var pickupOpen: Bool? = nil
     /// Who is away today, e.g. "Skiurlaub · Sam, Alex" or "Abwesend · Familie". Nil: nobody. Older snapshots lack it.
     var away: String? = nil
+    /// What is still to buy, in the order of the shopping list. Nil on the days of the week and on snapshots made
+    /// before the list was sent. An empty list means that nothing is to be bought.
+    var shopping: [ShoppingLine]? = nil
     /// The following days (tomorrow first), for the week on the watch. Nil on a snapshot of a following day itself,
     /// and on snapshots made before the week existed.
     var days: [TodaySnapshot]? = nil
@@ -48,12 +59,15 @@ enum PersonColors {
 /// A request from the watch to the phone. The watch has no login, so the phone does the saving.
 enum WatchCommand: Equatable {
     case completeTask(id: String)
+    /// A tap on an item of the shopping list on the watch: it goes into the basket.
+    case putInBasket(id: String)
     /// Something dictated on the watch: the phone lets the AI read it and puts the suggestion into the bell.
     case suggestFromText(String)
 
     var userInfo: [String: Any] {
         switch self {
         case let .completeTask(id): return ["command": "completeTask", "id": id]
+        case let .putInBasket(id): return ["command": "putInBasket", "id": id]
         case let .suggestFromText(text): return ["command": "suggestText", "text": text]
         }
     }
@@ -65,6 +79,9 @@ enum WatchCommand: Equatable {
         case "completeTask":
             guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
             self = .completeTask(id: id)
+        case "putInBasket":
+            guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
+            self = .putInBasket(id: id)
         case "suggestText":
             let text = (userInfo["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !text.isEmpty else { return nil }
@@ -87,8 +104,17 @@ extension TodaySnapshot {
                     isDone: true, taskId: entry.taskId, colorIndex: entry.colorIndex
                 )
             },
-            cash: cash, pickupOpen: pickupOpen, away: away, days: days
+            cash: cash, pickupOpen: pickupOpen, away: away, shopping: shopping, days: days
         )
+    }
+}
+
+extension TodaySnapshot {
+    /// The same list with this item taken off, so the watch answers a tap at once.
+    func boughtOff(shoppingId: String) -> TodaySnapshot {
+        var copy = self
+        copy.shopping = shopping?.filter { $0.id != shoppingId }
+        return copy
     }
 }
 

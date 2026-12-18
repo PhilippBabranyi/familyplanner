@@ -49,15 +49,29 @@ extension TodaySnapshot {
         calendars: [CalendarData],
         members: [Member],
         now: Date,
+        shopping: [ShoppingItem]? = nil,
         calendar: Calendar = WeekBuilder.calendar()
     ) -> TodaySnapshot {
         var today = make(calendars: calendars, members: members, now: now, calendar: calendar)
+        today.shopping = shopping.map(shoppingLines)
         today.days = (1...6).compactMap { offset in
             calendar.date(byAdding: .day, value: offset, to: now).map {
                 make(calendars: calendars, members: members, now: $0, calendar: calendar)
             }
         }
         return today
+    }
+
+    /// The open items in the order of the shopping list (by category), so that the watch shows what the phone shows.
+    /// Only the first ones are sent: the watch is for the quick look in the shop, not for a long list.
+    static let shoppingLimit = 40
+
+    static func shoppingLines(_ items: [ShoppingItem]) -> [ShoppingLine] {
+        ShoppingList(items: items).sections
+            .filter { $0.title != ShoppingList.basketTitle }
+            .flatMap(\.items)
+            .prefix(shoppingLimit)
+            .map { ShoppingLine(id: $0.id, name: $0.name, quantity: $0.quantity) }
     }
 
     private static func entry(_ item: WeekItem) -> Entry {

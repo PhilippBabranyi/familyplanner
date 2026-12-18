@@ -7,6 +7,8 @@ final class ShoppingViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     private let source: FamilyDataSource
+    /// Called after something was changed here (not after loading), e.g. to bring the watch up to date.
+    var afterChange: (() async -> Void)?
     /// Articles that were deleted here. An answer that was asked for before the deletion must not bring them back.
     private var deletedIds: Set<String> = []
 
@@ -37,7 +39,28 @@ final class ShoppingViewModel: ObservableObject {
         } catch {
             list = previous
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
+            return
         }
+        await afterChange?()
+    }
+
+    /// A tap on the watch: the item goes into the basket (and stays there if it already is). True if it is done and
+    /// the request can be forgotten, false if it has to be tried again later. An item that is gone counts as done.
+    func putInBasket(id: String) async -> Bool {
+        if !list.items.contains(where: { $0.id == id }) { await load() }
+        guard let item = list.items.first(where: { $0.id == id }) else { return errorMessage == nil }
+        if item.isInBasket { return true }
+        let previous = list
+        list.toggle(id)
+        do {
+            try await source.setInBasket(id: id, inBasket: true)
+            errorMessage = nil
+        } catch {
+            list = previous
+            return false
+        }
+        await afterChange?()
+        return true
     }
 
     func add(name: String) async {
@@ -49,7 +72,9 @@ final class ShoppingViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             errorMessage = "Der Artikel konnte nicht hinzugefügt werden."
+            return
         }
+        await afterChange?()
     }
 
     /// Changes name, amount and category of an item. An empty name is refused.
@@ -64,12 +89,13 @@ final class ShoppingViewModel: ObservableObject {
         do {
             try await source.updateShoppingItem(id: item.id, draft: clean)
             errorMessage = nil
-            return true
         } catch {
             list = previous
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
             return false
         }
+        await afterChange?()
+        return true
     }
 
     @discardableResult
@@ -80,12 +106,13 @@ final class ShoppingViewModel: ObservableObject {
         do {
             try await source.deleteShoppingItem(id: item.id)
             errorMessage = nil
-            return true
         } catch {
             deletedIds.remove(item.id)
             list = previous
             errorMessage = "Der Artikel konnte nicht gelöscht werden."
             return false
         }
+        await afterChange?()
+        return true
     }
 }
