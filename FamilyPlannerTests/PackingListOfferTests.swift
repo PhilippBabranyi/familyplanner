@@ -40,7 +40,8 @@ final class PackingListOfferTests: XCTestCase {
         let saved = await model(source).createPackingList(forTrip: "Ostsee", copying: template)
         XCTAssertTrue(saved)
 
-        let copy = try await XCTUnwrap(source.loadLists().first { $0.name == "Packliste Ostsee" })
+        let lists = try await source.loadLists()
+        let copy = try XCTUnwrap(lists.first { $0.name == "Packliste Ostsee" })
         let items = try await source.loadListItems(listId: copy.id)
         XCTAssertEqual(items.map(\.name).sorted(), ["Badehose", "Sonnencreme"])
         XCTAssertTrue(items.allSatisfy { !$0.isDone })
