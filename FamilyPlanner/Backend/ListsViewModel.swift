@@ -25,7 +25,7 @@ final class ListsViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             if isCancellation(error) { return }
-            errorMessage = "Die Listen konnten nicht geladen werden."
+            errorMessage = MissingMigration.message("Die Listen konnten nicht geladen werden.", error: error)
         }
     }
 
@@ -38,7 +38,7 @@ final class ListsViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             if isCancellation(error) { return }
-            errorMessage = "Die Liste konnte nicht geladen werden."
+            errorMessage = MissingMigration.message("Die Liste konnte nicht geladen werden.", error: error)
         }
     }
 

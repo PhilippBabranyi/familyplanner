@@ -18,7 +18,10 @@ struct FamilyPlannerApp: App {
             CrashReporting.start()
             let client = SupabaseClient(
                 supabaseURL: AppConfig.supabaseURL,
-                supabaseKey: AppConfig.supabasePublishableKey
+                supabaseKey: AppConfig.supabasePublishableKey,
+                options: SupabaseClientOptions(global: .init(
+                    session: OfflineFallbackProtocol.makeSession(databaseHost: AppConfig.supabaseURL.host)
+                ))
             )
             _auth = StateObject(wrappedValue: AuthModel(backend: SupabaseAuthBackend(client: client)))
             dataSource = SupabaseDataSource(client: client)

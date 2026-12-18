@@ -32,6 +32,7 @@ actor FailingSource: FamilyDataSource {
     func loadMembers() async throws -> [Member] { throw error }
     func loadPushPreferences() async throws -> PushPreferences { throw error }
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw error }
+    func loadLists() async throws -> [CustomList] { throw error }
     func currentMemberName() async throws -> String? {
         if let memberName { return memberName }
         throw error
