@@ -29,11 +29,6 @@ Gemeint: Nächster Termin oder „Abholung offen" direkt auf dem Zifferblatt.
 Stand: nichts gebaut. Die App Group `group.de.babranyi.familyplanner` gibt es schon (das Widget nutzt sie), im
 Apple-Konto ist also vermutlich nichts mehr nötig; es fehlt ein WidgetKit-Ziel für die Uhr.
 
-**9 · WhatsApp-Teilen-Erweiterung**
-Gemeint: In WhatsApp „Teilen → Familienplaner", der Text landet direkt als Vorschlag.
-Stand: nicht gebaut. Der Weg über die Zwischenablage / den Text-Eingang funktioniert; die Erweiterung wird erst
-gebaut, wenn der nicht reicht. Die App Group dafür ist da.
-
 **23 · Fristen aus Mails**
 Gemeint: „Anmeldung bis 15.12." wird als eigene Frist erkannt, mit Erinnerung zwei Tage vorher, nicht nur als Termin.
 Stand: nichts gebaut.
@@ -56,6 +51,11 @@ Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Eri
 Stand: Einkaufsliste gibt es (auch auf der Uhr), Wiederholer nicht.
 
 ## Später / erst entscheiden
+
+**9 · WhatsApp-Teilen-Erweiterung**
+Gemeint: In WhatsApp „Teilen → Familienplaner", der Text landet direkt als Vorschlag.
+Stand: nicht gebaut. Wird zusammen mit Foto-Teilen (21, Stufe 2) gebaut. Der Weg über die Zwischenablage / den Text-Eingang funktioniert; die Erweiterung wird erst
+gebaut, wenn der nicht reicht. Die App Group dafür ist da.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
