@@ -71,6 +71,29 @@ final class InboxViewModel: ObservableObject {
         }
     }
 
+    /// Sends a photo of a document (invitation, letter, invoice) to be read and shows the suggestions that come back.
+    /// True if the photo was dealt with, false if the server could not be reached.
+    @discardableResult
+    func suggest(fromPhoto jpeg: Data?) async -> Bool {
+        pasteMessage = nil
+        guard let jpeg, !jpeg.isEmpty else {
+            pasteMessage = "Das Foto konnte nicht gelesen werden. Bitte ein anderes versuchen."
+            return true
+        }
+        isReadingText = true
+        defer { isReadingText = false }
+        do {
+            switch try await source.submitPhoto(jpeg) {
+            case .saved: await load()
+            case .nothingToDo: pasteMessage = "Auf dem Foto steht keine Aufgabe und kein Termin."
+            }
+            return true
+        } catch {
+            pasteMessage = "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."
+            return false
+        }
+    }
+
     /// Removes the suggestion right away and brings it back if saving the decision fails.
     func decide(_ id: String, _ decision: SuggestionDecision) async {
         let previous = suggestions

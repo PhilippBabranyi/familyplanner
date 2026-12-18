@@ -19,7 +19,11 @@ struct SuggestionsSheet: View {
                     if let message = inbox.errorMessage {
                         ErrorBanner(message: message)
                     }
-                    PasteTextButton(inbox: inbox)
+                    HStack(spacing: 10) {
+                        PasteTextButton(inbox: inbox)
+                        PhotoSuggestButton(inbox: inbox)
+                    }
+                    ReadMessage(inbox: inbox)
                     ForEach(week.openPickups()) { pickup in
                         OpenPickupCard(pickup: pickup, accounts: week.accounts, label: pickup.label) { member in
                             Task {

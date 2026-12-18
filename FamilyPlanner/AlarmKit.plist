@@ -4,6 +4,8 @@
 <dict>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Der Familienplaner stellt Wecker für Termine, Aufgaben und den Pickup, wenn du sie einschaltest.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Der Familienplaner fotografiert Einladungen und Briefe, damit die KI Termine und Aufgaben vorschlägt.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
