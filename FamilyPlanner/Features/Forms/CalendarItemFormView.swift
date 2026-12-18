@@ -61,7 +61,9 @@ struct CalendarItemFormView: View {
                 Section {
                     TextField("Titel", text: $title)
                         .accessibilityIdentifier("item-title")
-                    TextField("Notiz (z. B. Buch mitnehmen)", text: $note)
+                    TextField("Notiz (z. B. Buch mitnehmen)", text: $note, axis: .vertical)
+                        .lineLimit(1...4)
+                        .accessibilityIdentifier("item-note")
                     PersonPicker(title: "Für", noneLabel: "Alle", members: members, selection: $assigneeId)
                 }
                 Section {

@@ -108,6 +108,9 @@ struct DayContent: View {
                     .strikethrough(entry.isDone || entry.cancelled == true)
                     .opacity(entry.isDone || entry.cancelled == true ? 0.5 : 1)
                 Text(detail(entry)).font(.system(size: 12)).foregroundStyle(WatchTheme.muted)
+                if let note = entry.note {
+                    Text(note).font(.system(size: 12)).foregroundStyle(WatchTheme.muted).lineLimit(3)
+                }
             }
             Spacer(minLength: 0)
             if entry.isTask {

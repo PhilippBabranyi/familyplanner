@@ -26,6 +26,8 @@ export interface CalendarItem {
   skipHolidays: boolean;
   assignee: string | null;
   cashCents: number | null;
+  /** The free note of the appointment ("bring the book"). Missing or empty: none. */
+  note?: string | null;
   /** Days (`yyyy-MM-dd`) on which this appointment is marked as cancelled ("ausgefallen"). */
   cancelledOn?: string[];
 }
@@ -112,7 +114,7 @@ export interface DayPlan {
   /** One entry per child. */
   children: ChildDay[];
   holiday: string | null;
-  items: { time: string; title: string; assignee: string | null }[];
+  items: { time: string; title: string; assignee: string | null; note?: string }[];
   tasksDue: { title: string; time: string | null; assignee: string | null }[];
   overdue: number;
   cashCents: number;
@@ -259,6 +261,15 @@ export function planChild(child: ChildData, date: string, inHoliday: boolean, ab
   };
 }
 
+const MAX_NOTE_CHARS = 60;
+
+/** The first line of a note, shortened so that the push stays short. Nothing for an empty note. */
+export function noteOf(note: string | null | undefined): { note?: string } {
+  const first = (note ?? "").split("\n").map((line) => line.trim()).find((line) => line.length > 0);
+  if (!first) return {};
+  return { note: first.length > MAX_NOTE_CHARS ? `${first.slice(0, MAX_NOTE_CHARS - 1).trimEnd()}…` : first };
+}
+
 export function planDay(data: FamilyData, date: string): DayPlan {
   const weekday = isoWeekday(date);
   const holiday = data.holidays.find((h) => h.startsOn <= date && date <= h.endsOn) ?? null;
@@ -273,7 +284,7 @@ export function planDay(data: FamilyData, date: string): DayPlan {
     date,
     children: data.children.map((child) => planChild(child, date, holiday !== null, data.absences ?? [])),
     holiday: holiday?.name ?? null,
-    items: items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee })),
+    items: items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee, ...noteOf(i.note) })),
     tasksDue: due.map((t) => ({ title: t.title, time: t.dueTime ? hhmm(t.dueTime) : null, assignee: t.assignee })),
     overdue: data.tasks.filter((task) => task.dueOn < date).length,
     cashCents: cash,
@@ -325,7 +336,7 @@ export function buildDigest(
     if (child.bring) lines.push(`🎒 Mitnehmen${plan.children.length > 1 ? ` (${nameOfLabel(child.label)})` : ""}: ${child.bring}`);
   }
   for (const item of plan.items.slice(0, MAX_ITEM_LINES)) {
-    lines.push(`${item.time} ${withPerson(item.title, item.assignee)}`);
+    lines.push(`${item.time} ${withPerson(item.title, item.assignee)}${item.note ? ` – ${item.note}` : ""}`);
   }
   if (plan.items.length > MAX_ITEM_LINES) lines.push(`… und ${plan.items.length - MAX_ITEM_LINES} weitere Termine`);
   if (plan.tasksDue.length > 0) {

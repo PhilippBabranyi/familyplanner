@@ -70,7 +70,8 @@ extension TodaySnapshot {
             isDone: item.isDone,
             taskId: item.taskId,
             colorIndex: item.assignee.map { AssigneePalette.index(for: $0) },
-            cancelled: item.cancelled ? true : nil
+            cancelled: item.cancelled ? true : nil,
+            note: item.note?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         )
     }
 

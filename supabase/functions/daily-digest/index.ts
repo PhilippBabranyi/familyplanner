@@ -355,7 +355,9 @@ async function createStore(): Promise<Store> {
     async loadFamilyData(familyId) {
       const [items, holidays, tasks, accounts, people, cancellations, absences] = await Promise.all([
         client.from("calendar_items")
-          .select("id,title,starts_on,at_time,weekdays,repeat_until,skip_holidays,assignee,assignee_person,cash_cents")
+          .select(
+            "id,title,note,starts_on,at_time,weekdays,repeat_until,skip_holidays,assignee,assignee_person,cash_cents",
+          )
           .eq("family_id", familyId),
         client.from("holidays").select("name,starts_on,ends_on").eq("family_id", familyId),
         client.from("tasks")
@@ -394,6 +396,7 @@ async function createStore(): Promise<Store> {
           skipHolidays: Boolean(row.skip_holidays),
           assignee: nameOf(row.assignee as string | null, row.assignee_person as string | null),
           cashCents: (row.cash_cents as number | null) ?? null,
+          note: (row.note as string | null) ?? null,
           cancelledOn: cancelledOn.get(row.id as string) ?? [],
         })),
         // The absences are an extra that needs its migration: without it nobody is away.

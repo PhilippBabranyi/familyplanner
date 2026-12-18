@@ -14,6 +14,7 @@ import {
   bringNote,
   type ChildData,
   cleanupDue,
+  noteOf,
   pickupReminders,
   pickupSlot,
   planDay,
@@ -405,4 +406,49 @@ Deno.test("the evening push and the week look treat an away driver as an open pi
   const family = withAbsences([away(["u-sam"])]);
   assertEquals(buildDigest("evening", planDay(family, day), () => 0).badge, 1);
   assertStringIncludes(buildWeekDigest([planDay(family, day)], () => 0).body, "Noch niemand eingetragen: Do");
+});
+
+// Notes of appointments in the push.
+const noted = (note: string | null | undefined): FamilyData => ({
+  ...data,
+  items: [{ ...data.items[1], note }],
+  children: [],
+});
+
+Deno.test("an appointment note follows the appointment in the push", () => {
+  const { body } = buildDigest("morning", planDay(noted("Karte mitnehmen"), "2026-12-03"), () => 0);
+  assertStringIncludes(body, "09:30 Zahnarzt – Karte mitnehmen");
+});
+
+Deno.test("the note comes after the person", () => {
+  const withPerson: FamilyData = { ...noted("Schläger"), items: [{ ...data.items[0], note: "Schläger" }] };
+  const { body } = buildDigest("morning", planDay(withPerson, "2026-12-03"), () => 0);
+  assertStringIncludes(body, "16:00 Ballet (Kim) – Schläger");
+});
+
+Deno.test("an empty or missing note adds nothing", () => {
+  for (const note of [null, undefined, "", "   \n  "]) {
+    const { body } = buildDigest("morning", planDay(noted(note), "2026-12-03"), () => 0);
+    assertStringIncludes(body, "09:30 Zahnarzt");
+    assertEquals(body.includes("–"), false, `note ${JSON.stringify(note)}`);
+  }
+});
+
+Deno.test("only the first line of a long note is used, and it is shortened", () => {
+  assertEquals(noteOf("Erste Zeile\nzweite Zeile"), { note: "Erste Zeile" });
+  assertEquals(noteOf("\n\n  Nach Leerzeilen  \nx"), { note: "Nach Leerzeilen" });
+  const long = noteOf("a".repeat(100)).note ?? "";
+  assertEquals(long.length, 60);
+  assertEquals(long.endsWith("…"), true);
+  assertEquals(noteOf("b".repeat(60)), { note: "b".repeat(60) });
+});
+
+Deno.test("the evening message carries the note of tomorrow's appointment", () => {
+  const { body } = buildDigest("evening", planDay(noted("Karte mitnehmen"), "2026-12-03"), () => 0);
+  assertStringIncludes(body, "Zahnarzt – Karte mitnehmen");
+});
+
+Deno.test("the planned day keeps the note out of the way when there is none", () => {
+  const plan = planDay(noted(null), "2026-12-03");
+  assertEquals(plan.items[0].note, undefined);
 });
