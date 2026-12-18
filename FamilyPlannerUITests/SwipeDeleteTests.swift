@@ -18,9 +18,11 @@ final class SwipeDeleteTests: XCTestCase {
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.swipeLeft()
 
-        let visibleButton = app.buttons.matching(identifier: "swipe-delete")
-            .matching(NSPredicate(format: "isHittable == true")).firstMatch
-        XCTAssertTrue(visibleButton.waitForExistence(timeout: 5), "the swipe uncovers the Löschen button")
+        XCTAssertTrue(app.buttons["swipe-delete"].firstMatch.waitForExistence(timeout: 5))
+        // Every row has a hidden Löschen button; only the one that the swipe uncovered can be tapped.
+        let visibleButton = app.buttons.matching(identifier: "swipe-delete").allElementsBoundByIndex
+            .first { $0.isHittable }
+        guard let visibleButton else { return XCTFail("the swipe uncovers the Löschen button") }
         visibleButton.tap()
 
         XCTAssertTrue(app.staticTexts["Artikel löschen?"].waitForExistence(timeout: 5),
