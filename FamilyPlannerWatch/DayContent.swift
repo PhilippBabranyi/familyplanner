@@ -36,6 +36,9 @@ struct DayContent: View {
             if let holiday = snapshot.holiday {
                 chip("Ferien: \(holiday)", fill: WatchTheme.sage)
             }
+            if let away = snapshot.away {
+                chip("✈️ \(away)", fill: WatchTheme.butter)
+            }
             if let pickup = snapshot.pickup {
                 pickupCard(pickup, open: snapshot.pickupOpen == true)
             }
@@ -45,7 +48,7 @@ struct DayContent: View {
             if let cash = snapshot.cash {
                 chip(cash, fill: WatchTheme.butter)
             }
-            if snapshot.entries.isEmpty && snapshot.pickup == nil && snapshot.holiday == nil {
+            if snapshot.entries.isEmpty && snapshot.pickup == nil && snapshot.holiday == nil && snapshot.away == nil {
                 Text("Nichts geplant.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
             if let madeAt, StaleHint.isNeeded(madeAt: madeAt, now: Date()) {

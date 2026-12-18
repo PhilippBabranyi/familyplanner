@@ -33,6 +33,8 @@ struct TodaySnapshot: Codable, Equatable {
     let cash: String?
     /// True if there is a pickup today and nobody is entered to do it.
     var pickupOpen: Bool? = nil
+    /// Who is away today, e.g. "Skiurlaub · Sam, Alex" or "Abwesend · Familie". Nil: nobody. Older snapshots lack it.
+    var away: String? = nil
     /// The following days (tomorrow first), for the week on the watch. Nil on a snapshot of a following day itself,
     /// and on snapshots made before the week existed.
     var days: [TodaySnapshot]? = nil
@@ -85,7 +87,7 @@ extension TodaySnapshot {
                     isDone: true, taskId: entry.taskId, colorIndex: entry.colorIndex
                 )
             },
-            cash: cash, pickupOpen: pickupOpen, days: days
+            cash: cash, pickupOpen: pickupOpen, away: away, days: days
         )
     }
 }
@@ -104,6 +106,7 @@ extension TodaySnapshot {
         var parts: [String] = []
         if !entries.isEmpty { parts.append(entries.count == 1 ? "1 Eintrag" : "\(entries.count) Einträge") }
         if pickup != nil { parts.append("Abholung") }
+        if away != nil { parts.append("Abwesend") }
         return parts.isEmpty ? "Nichts geplant" : parts.joined(separator: " · ")
     }
 }

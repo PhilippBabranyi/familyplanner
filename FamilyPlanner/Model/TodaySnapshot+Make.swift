@@ -26,8 +26,22 @@ extension TodaySnapshot {
             pickup: plans.compactMap { pickupLine($0.data, $0.plan, day, members) }.joined(separator: "\n").nilIfEmpty,
             entries: (timed + untimed).map(entry),
             cash: cash > 0 ? "Bargeld heute: \(formattedEuros(cents: cash))" : nil,
-            pickupOpen: plans.contains { $0.plan.pickupTime(on: day) != nil && $0.plan.availableDriver(on: day) == nil }
+            pickupOpen: plans.contains {
+                $0.plan.pickupTime(on: day) != nil && $0.plan.availableDriver(on: day) == nil
+            },
+            away: awayLine(first.absences[day] ?? [], members: members)
         )
+    }
+
+    /// "Skiurlaub · Sam, Alex" for each absence of the day, one per line. Nil if nobody is away.
+    static func awayLine(_ absences: [Absence], members: [Member]) -> String? {
+        let lines = absences.map { absence -> String in
+            let names = absence.people.map { id in
+                members.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name ?? "jemand"
+            }.sorted()
+            return "\(absence.title) · \(names.isEmpty ? "Familie" : names.joined(separator: ", "))"
+        }
+        return lines.joined(separator: "\n").nilIfEmpty
     }
 
     /// Today plus the six following days, so that the watch can show the week.
