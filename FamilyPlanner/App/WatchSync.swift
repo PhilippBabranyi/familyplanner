@@ -13,11 +13,12 @@ enum WatchSync {
         calendars: [CalendarData],
         members: [Member],
         now: Date,
+        shopping: [ShoppingItem]? = nil,
         using sender: WatchContextSending,
         widgetStore: SnapshotStore = .shared,
         reloadWidgets: () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     ) {
-        let snapshot = TodaySnapshot.makeWithWeek(calendars: calendars, members: members, now: now)
+        let snapshot = TodaySnapshot.makeWithWeek(calendars: calendars, members: members, now: now, shopping: shopping)
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         sender.send(data)
         // The Home Screen widget gets the same snapshot and is asked to show it.

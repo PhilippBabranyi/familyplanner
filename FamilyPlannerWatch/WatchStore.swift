@@ -26,6 +26,14 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
         WCSession.default.transferUserInfo(WatchCommand.completeTask(id: taskId).userInfo)
     }
 
+    /// Takes an item of the shopping list off the list on the watch and asks the phone to put it into the basket.
+    func buy(shoppingId: String) {
+        guard let current = snapshot else { return }
+        show(current.boughtOff(shoppingId: shoppingId))
+        guard WCSession.isSupported() else { return }
+        WCSession.default.transferUserInfo(WatchCommand.putInBasket(id: shoppingId).userInfo)
+    }
+
     /// Hands a dictated text to the phone, which lets the AI read it and shows the suggestion in the bell. The
     /// request is queued by the system like a tap on a task.
     func suggest(text: String) {
