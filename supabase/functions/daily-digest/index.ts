@@ -22,6 +22,7 @@ import {
   pickupReminders,
   pickupSlot,
   planDay,
+  type PushKind,
   type Slot,
   suggestionCutoff,
   targetDate,
@@ -39,8 +40,10 @@ export interface Store {
   claimSlot(familyId: string, day: string, slot: LogSlot): Promise<boolean>;
   /** Gives a reservation back after a failure, so that the next call can try again. */
   releaseSlot(familyId: string, day: string, slot: LogSlot): Promise<void>;
-  /** The push addresses of the family, or only those of one account. */
-  loadDeviceTokens(familyId: string, userId?: string): Promise<string[]>;
+  /** The push addresses of the family (without those of `exceptUsers`), or only those of one account. */
+  loadDeviceTokens(familyId: string, userId?: string, exceptUsers?: string[]): Promise<string[]>;
+  /** The accounts that switched this kind of push off for themselves. */
+  loadPushOptOuts(familyId: string, kind: PushKind): Promise<string[]>;
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** Deletes mail suggestions created before `before` (an ISO time) and returns how many. */
   deleteOldSuggestions(before: string): Promise<number>;
@@ -105,6 +108,13 @@ function sameSecret(given: string, expected: string): boolean {
   return diff === 0;
 }
 
+/** The push addresses for one kind of push: people who switched it off are left out. */
+async function tokensFor(deps: Dependencies, familyId: string, kind: PushKind, userId?: string): Promise<string[]> {
+  const off = await deps.store.loadPushOptOuts(familyId, kind);
+  if (userId) return off.includes(userId) ? [] : await deps.store.loadDeviceTokens(familyId, userId);
+  return await deps.store.loadDeviceTokens(familyId, undefined, off);
+}
+
 async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Dependencies): Promise<boolean> {
   // The reservation comes first: two overlapping calls must not both send.
   if (!(await deps.store.claimSlot(familyId, clock.date, slot))) return false;
@@ -117,7 +127,7 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
       ? buildWeekDigest(weekAhead(data, clock.date), deps.random, data.absences ?? [])
       : buildDigest(slot, planDay(data, day), deps.random);
     const message = { ...content, day };
-    const tokens = await deps.store.loadDeviceTokens(familyId);
+    const tokens = await tokensFor(deps, familyId, slot);
     if (tokens.length === 0) return true;
     const { invalid } = await deps.push(tokens, message);
     if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
@@ -136,7 +146,7 @@ async function sendPickupReminders(familyId: string, clock: Clock, deps: Depende
     const slot = pickupSlot(reminder.childId);
     if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
     try {
-      const tokens = await deps.store.loadDeviceTokens(familyId, reminder.driverId);
+      const tokens = await tokensFor(deps, familyId, "pickup", reminder.driverId);
       if (tokens.length > 0) {
         const { invalid } = await deps.push(tokens, { ...reminder.message, day: clock.date });
         if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
@@ -158,7 +168,7 @@ async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<nu
   if (entries.length > 0) {
     const members = await deps.store.loadMembers(familyId);
     for (const { userId, message } of entryPushes(entries, members)) {
-      const tokens = await deps.store.loadDeviceTokens(familyId, userId);
+      const tokens = await tokensFor(deps, familyId, "entries", userId);
       if (tokens.length === 0) continue;
       const { invalid } = await deps.push(tokens, message);
       if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
@@ -177,7 +187,7 @@ async function sendLeaveNudge(familyId: string, clock: Clock, deps: Dependencies
   if (!message) return false;
   if (!(await deps.store.claimSlot(familyId, clock.date, "leave"))) return false;
   try {
-    const tokens = await deps.store.loadDeviceTokens(familyId);
+    const tokens = await tokensFor(deps, familyId, "pickup");
     if (tokens.length === 0) return true;
     const { invalid } = await deps.push(tokens, { ...message, day: clock.date });
     if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
@@ -198,7 +208,7 @@ async function sendMonthlyRecap(familyId: string, clock: Clock, deps: Dependenci
     const { finished, open } = await deps.store.loadRecapData(familyId, month);
     const message = monthlyRecap(month, finished, open);
     if (!message) return false;
-    const tokens = await deps.store.loadDeviceTokens(familyId);
+    const tokens = await tokensFor(deps, familyId, "recap");
     if (tokens.length === 0) return true;
     const { invalid } = await deps.push(tokens, message);
     if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
@@ -434,12 +444,21 @@ async function createStore(): Promise<Store> {
       });
       fail(writeError);
     },
-    async loadDeviceTokens(familyId, userId) {
+    async loadDeviceTokens(familyId, userId, exceptUsers) {
       let query = client.from("device_tokens").select("token").eq("family_id", familyId);
       if (userId) query = query.eq("user_id", userId);
+      if (exceptUsers && exceptUsers.length > 0) query = query.not("user_id", "in", `(${exceptUsers.join(",")})`);
       const { data, error } = await query;
       fail(error);
       return (data ?? []).map((row) => row.token as string);
+    },
+    async loadPushOptOuts(familyId, kind) {
+      const { data, error } = await client.from("push_preferences").select("user_id")
+        .eq("family_id", familyId).eq(kind, false);
+      // Before the SQL for the push settings has been run nobody has switched anything off.
+      if (error && (error.code === "42P01" || error.code === "PGRST205")) return [];
+      fail(error);
+      return (data ?? []).map((row) => row.user_id as string);
     },
     async loadNewEntries(familyId, now) {
       const { data: saved, error: savedError } = await client.from("entry_push_cursor")

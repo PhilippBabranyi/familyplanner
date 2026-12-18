@@ -6,6 +6,12 @@
 
 export type Slot = "morning" | "evening";
 
+/**
+ * The kinds of push a person can switch off for themselves: the morning list, the evening look ahead (on Sunday the
+ * week), "somebody entered something", the pickup reminder with the nudge at leaving, and the monthly recap.
+ */
+export type PushKind = "morning" | "evening" | "entries" | "pickup" | "recap";
+
 /** The slots that are written to digest_log: the two digests, the pickup reminder of a child and the nudge at leaving. */
 export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}`;
 

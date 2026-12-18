@@ -1,7 +1,7 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
 import { assertEquals } from "jsr:@std/assert@1";
 import { type Dependencies, handleRequest, type Store, withTimeout, withTimeouts } from "./index.ts";
-import type { ChildData, FamilyData } from "./digest.ts";
+import type { ChildData, FamilyData, PushKind } from "./digest.ts";
 import type { Member, NewEntry } from "./entries.ts";
 import type { PushMessage } from "./push.ts";
 
@@ -38,6 +38,8 @@ function setup(
     entries?: NewEntry[];
     /** Tokens of one account, by user id. */
     userTokens?: Record<string, string[]>;
+    /** The accounts that switched a kind of push off for themselves. */
+    optedOut?: Partial<Record<PushKind, string[]>>;
     /** What was finished last month and what is open, for the recap on the 1st. */
     recap?: { finished: { assignee: string | null }[]; open: number };
   },
@@ -63,11 +65,13 @@ function setup(
       claimed.delete(`${family}|${day}|${slot}`);
       return Promise.resolve();
     },
-    loadDeviceTokens: (_family, user) => {
+    loadDeviceTokens: (_family, user, except) => {
       tokenUsers.push(user);
       if (user && options.userTokens) return Promise.resolve(options.userTokens[user] ?? []);
-      return Promise.resolve(options.tokens ?? ["t1", "t2"]);
+      const left = new Set((except ?? []).flatMap((id) => options.userTokens?.[id] ?? []));
+      return Promise.resolve((options.tokens ?? ["t1", "t2"]).filter((token) => !left.has(token)));
     },
+    loadPushOptOuts: (_family, kind) => Promise.resolve(options.optedOut?.[kind] ?? []),
     loadNewEntries: () =>
       Promise.resolve(options.entries ? { entries: options.entries, cursor: 42 } : { entries: [], cursor: null }),
     saveEntryCursor: (_family, cursor) => {
@@ -388,4 +392,102 @@ Deno.test("a month without finished tasks sends no recap", async () => {
   const { deps, pushes } = setup({ now: FIRST_0905, recap: { finished: [], open: 3 } });
   await call(deps);
   assertEquals(pushes.filter((push) => push.message.title.startsWith("Rückblick")).length, 0);
+});
+
+// Push settings per person: whoever switched a kind off does not get it, the others still do.
+const BOTH_PHONES = {
+  tokens: ["alex-phone", "sam-phone"],
+  userTokens: { "u-alex": ["alex-phone"], "u-sam": ["sam-phone"] },
+};
+
+Deno.test("the morning list skips the person who switched it off", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, ...BOTH_PHONES, optedOut: { morning: ["u-sam"] } });
+  assertEquals((await (await call(deps)).json()).sent, ["morning"]);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].tokens, ["alex-phone"]);
+});
+
+Deno.test("switching the evening off does not touch the morning list", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, ...BOTH_PHONES, optedOut: { evening: ["u-sam"] } });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["alex-phone", "sam-phone"]);
+});
+
+Deno.test("the evening look ahead skips the person who switched it off", async () => {
+  const { deps, pushes } = setup({
+    now: "2026-12-02T18:02:00Z", ...BOTH_PHONES, optedOut: { evening: ["u-alex"] },
+  });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["sam-phone"]);
+});
+
+Deno.test("the Sunday look at the week follows the evening switch", async () => {
+  const { deps, pushes } = setup({
+    now: "2026-12-06T18:02:00Z", data: openPickupData, ...BOTH_PHONES, optedOut: { evening: ["u-alex"] },
+  });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["sam-phone"]);
+  assertEquals(pushes[0].message.title.includes("Woche"), true);
+});
+
+Deno.test("when everybody switched the morning off nothing is sent, and the slot is still used up", async () => {
+  const { deps, pushes, claimed } = setup({
+    now: TUESDAY_0705, ...BOTH_PHONES, optedOut: { morning: ["u-alex", "u-sam"] },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["morning"]);
+  assertEquals(pushes.length, 0);
+  assertEquals(claimed.has("f1|2026-12-01|morning"), true);
+});
+
+Deno.test("the pickup reminder is not sent to a driver who switched it off", async () => {
+  const { deps, pushes } = setup({
+    now: THURSDAY_1540, data: pickupData, userTokens: { "u-sam": ["sam-phone"] }, optedOut: { pickup: ["u-sam"] },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["pickup"]);
+  assertEquals(pushes.length, 0);
+});
+
+Deno.test("the pickup switch does not stop the morning list of the same person", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, ...BOTH_PHONES, optedOut: { pickup: ["u-sam"] } });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["alex-phone", "sam-phone"]);
+});
+
+Deno.test("the nudge at leaving follows the pickup switch", async () => {
+  const noted: FamilyData = {
+    ...emptyData,
+    children: [{
+      ...pickupData.children[0], pickupNotes: [{ weekday: 4, validFrom: "2026-09-01", note: "Ballet bag" }],
+    }],
+  };
+  const { deps, pushes } = setup({
+    now: "2026-12-03T06:30:00Z", data: noted, claimed: ["f1|2026-12-03|morning"], ...BOTH_PHONES,
+    optedOut: { pickup: ["u-alex"] },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["leave"]);
+  assertEquals(pushes[0].tokens, ["sam-phone"]);
+});
+
+Deno.test("a person who switched entries off is not told about new entries, but the log moves on", async () => {
+  const { deps, pushes, cursors } = setup({
+    now: QUIET, entries: [newEvent], ...BOTH_PHONES, optedOut: { entries: ["u-alex"] },
+  });
+  assertEquals((await (await call(deps)).json()).sent, []);
+  assertEquals(pushes.length, 0);
+  assertEquals(cursors, [42]);
+});
+
+Deno.test("the monthly recap skips the person who switched it off", async () => {
+  const recap = { finished: [{ assignee: "Alex" }], open: 1 };
+  const { deps, pushes } = setup({ now: FIRST_0905, recap, ...BOTH_PHONES, optedOut: { recap: ["u-sam"] } });
+  await call(deps);
+  const sent = pushes.filter((push) => push.message.title === "Rückblick November");
+  assertEquals(sent.length, 1);
+  assertEquals(sent[0].tokens, ["alex-phone"]);
+});
+
+Deno.test("nobody switched anything off: everything goes to everybody as before", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, ...BOTH_PHONES });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["alex-phone", "sam-phone"]);
 });
