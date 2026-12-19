@@ -12,17 +12,9 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- **9 + 21 Stufe 2** Teilen-Erweiterung: ein Foto oder Text aus einer beliebigen App an den Familienplaner teilen, die KI macht Vorschläge daraus.
+- Nichts. Offen im Review: #118 (Meldung aufs iPhone, wenn ein Diktat zu nichts führt).
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
-
-**21 · Einladung oder Dokument hochladen, KI zieht Termin und Aufgabe heraus (Entwurf, noch zu klären)**
-Gemeint (Entwurf, noch nicht bestätigt): Ein Foto oder PDF, z. B. die Einladung zu einem Kindergeburtstag, wird
-hochgeladen. Die KI liest den Termin heraus, legt ihn als Vorschlag in der Glocke an und schlägt eine Aufgabe vor
-(z. B. „Geschenk besorgen" vor dem Termin). Ursprünglich als „Schulzettel" beschrieben; Schulzettel sind selten.
-Offen: Welche Dokumente (Einladungen, Briefe, Gutscheine)? Termin und Aufgabe immer beide? Erinnerung wie viele Tage
-vorher? Wer ist für die Aufgabe eingetragen?
-Stand: nichts gebaut. Die Mail-KI und die Glocke sind die Grundlage.
 
 **5 · Complication auf dem Zifferblatt**
 Gemeint: Nächster Termin oder „Abholung offen" direkt auf dem Zifferblatt.
@@ -51,11 +43,6 @@ Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Eri
 Stand: Einkaufsliste gibt es (auch auf der Uhr), Wiederholer nicht.
 
 ## Später / erst entscheiden
-
-**9 · WhatsApp-Teilen-Erweiterung**
-Gemeint: In WhatsApp „Teilen → Familienplaner", der Text landet direkt als Vorschlag.
-Stand: nicht gebaut. Wird zusammen mit Foto-Teilen (21, Stufe 2) gebaut. Der Weg über die Zwischenablage / den Text-Eingang funktioniert; die Erweiterung wird erst
-gebaut, wenn der nicht reicht. Die App Group dafür ist da.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
@@ -111,12 +98,14 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Prüfen und beobachten (kein Bauen)
 
-- **2** Diktat von der Uhr: Mikrofon geht; der Vorschlag kam nicht in der Glocke an, solange die App zu war. Fix in #113 (gemergt). Nach dem TestFlight-Build nochmal testen.
+- **2** Diktat von der Uhr: Mikrofon geht. Ein Satz ohne Aufgabe oder Termin (z. B. „Test Satz") führt bewusst zu keinem Vorschlag; ab #118 meldet das iPhone das. Mit einem echten Satz („Zahnarzt Donnerstag 15 Uhr") nochmal testen.
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
 
+- **9** Teilen-Erweiterung: Foto oder Text aus einer beliebigen App (z. B. WhatsApp) an den Familienplaner teilen; die App liest es beim nächsten Öffnen und macht Vorschläge daraus (#117)
+- **21** Stufe 2: Foto teilen statt nur hochladen (#117). Stufe 1 siehe unten
 - **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113; auf dem Gerät noch zu bestätigen)
 - **21** Foto von Einladung, Brief oder Rechnung wird von der KI gelesen und als Vorschlag in die Glocke gelegt (#115, Stufe 1; Teilen aus anderen Apps = Stufe 2, mit 9)
 

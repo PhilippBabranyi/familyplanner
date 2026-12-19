@@ -81,3 +81,53 @@ final class WatchDictationTests: XCTestCase {
         XCTAssertEqual(queue.pending, [])
     }
 }
+
+private final class RecordingNotifier: LocalNotifying {
+    var messages: [(title: String, body: String)] = []
+    func notify(title: String, body: String) async { messages.append((title, body)) }
+}
+
+/// "If the AI makes nothing of what I dictated, I am told, so I do not wait for nothing."
+@MainActor
+final class WatchDictationFeedbackTests: XCTestCase {
+    private func handler(_ source: DemoDataSource, _ notifier: RecordingNotifier) -> WatchCommandHandler {
+        var handler = WatchCommandHandler(tasks: nil, inbox: InboxViewModel(source: source))
+        handler.notifier = notifier
+        return handler
+    }
+
+    func testANothingToDoDictationIsReportedWithTheText() async {
+        let source = DemoDataSource()
+        await source.setTextOutcome(.nothingToDo)
+        let notifier = RecordingNotifier()
+        let done = await handler(source, notifier).perform(.suggestFromText("Test Satz"))
+        XCTAssertTrue(done)
+        XCTAssertEqual(notifier.messages.count, 1)
+        XCTAssertEqual(notifier.messages.first?.title, "Diktat: nichts angelegt")
+        XCTAssertTrue(notifier.messages.first?.body.contains("Test Satz") ?? false)
+    }
+
+    func testASuggestionNeedsNoMessage() async {
+        let notifier = RecordingNotifier()
+        let done = await handler(DemoDataSource(), notifier).perform(.suggestFromText("Zahnarzt Donnerstag 15 Uhr"))
+        XCTAssertTrue(done)
+        XCTAssertTrue(notifier.messages.isEmpty)
+    }
+
+    func testAFailingServerSendsNoMessageBecauseItIsTriedAgain() async {
+        let source = DemoDataSource()
+        await source.setTextOutcome(.fails)
+        let notifier = RecordingNotifier()
+        let done = await handler(source, notifier).perform(.suggestFromText("Zahnarzt"))
+        XCTAssertFalse(done)
+        XCTAssertTrue(notifier.messages.isEmpty)
+    }
+
+    func testALongTextIsShortenedInTheMessage() async {
+        let source = DemoDataSource()
+        await source.setTextOutcome(.nothingToDo)
+        let notifier = RecordingNotifier()
+        _ = await handler(source, notifier).perform(.suggestFromText(String(repeating: "a", count: 500)))
+        XCTAssertLessThan(notifier.messages.first?.body.count ?? 999, 200)
+    }
+}
