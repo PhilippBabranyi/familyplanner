@@ -40,9 +40,18 @@ final class WatchCommandQueue {
         (defaults.array(forKey: Self.key) as? [[String: String]] ?? []).compactMap { WatchCommand(userInfo: $0) }
     }
 
+    /// Reading and writing the list is one step at a time, so that two drains cannot overwrite each other.
+    private static let listLock = NSLock()
+
     func add(_ command: WatchCommand) {
-        guard !pending.contains(command) else { return }
-        save(pending + [command])
+        Self.listLock.withLock {
+            guard !pending.contains(command) else { return }
+            save(pending + [command])
+        }
+    }
+
+    private func remove(_ command: WatchCommand) {
+        Self.listLock.withLock { save(pending.filter { $0 != command }) }
     }
 
     /// Commands that are being handled right now, by any drain in the app. Several places work off the queue (when a
@@ -68,17 +77,17 @@ final class WatchCommandQueue {
     }
 
     /// Runs `handle` for each waiting command and keeps those for which it says false.
-    /// A command that another drain is handling right now is left to that drain.
+    /// A command that another drain is handling, or has just finished, is left alone.
     func drain(_ handle: (WatchCommand) async -> Bool) async {
-        var done: [WatchCommand] = []
-        for command in pending where Self.inFlight.claim(command) {
-            let finished = await handle(command)
-            if finished { done.append(command) }
-            // Only after the result is known: a failed command is free to be tried again.
+        for command in pending {
+            guard Self.inFlight.claim(command) else { continue }
+            // The list that was read at the start may be old: another drain can have finished this one meanwhile.
+            if pending.contains(command), await handle(command) {
+                remove(command)
+            }
+            // Only after the result is known and the command is removed: a failed command is free to be tried again.
             Self.inFlight.release(command)
         }
-        // Read again: a command that arrived while the others were handled must not be lost.
-        save(pending.filter { !done.contains($0) })
     }
 
     private func save(_ commands: [WatchCommand]) {
