@@ -25,15 +25,6 @@ Apple-Konto ist also vermutlich nichts mehr nötig; es fehlt ein WidgetKit-Ziel 
 Gemeint: „Anmeldung bis 15.12." wird als eigene Frist erkannt, mit Erinnerung zwei Tage vorher, nicht nur als Termin.
 Stand: nichts gebaut.
 
-**26 · Terminkollision erkennen**
-Gemeint: Ist jemand für die Abholung eingetragen und hat zur selben Zeit einen Termin, kommt eine Warnung.
-Stand: nichts gebaut.
-
-**34 · Wochenvorschau mit Hinweisen auf Lücken**
-Gemeint: Der Sonntagsausblick sagt auch „Dienstag: niemand für die Abholung eingetragen". Kleine Erweiterung des
-bestehenden Ausblicks.
-Stand: Ausblick läuft (inkl. Abwesenheiten), die Lücken-Hinweise fehlen.
-
 **30 · Wetter in der Morgen-Push**
 Gemeint: „Regen, Regenjacke mitgeben" in der Morgenmeldung; passt zu „Was mitbringen".
 Stand: nichts gebaut.
@@ -111,6 +102,8 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **26** Terminkollision: Hat der eingetragene Fahrer einen eigenen Termin von 90 Minuten vor bis 15 Minuten nach der Abholung, warnen Morgen-, Abend- und Sonntags-Push (#123; `daily-digest` muss deployt werden)
+- **34** Sonntagsausblick nennt die Tage ohne eingetragenen Fahrer („Noch niemand eingetragen: Do"), schon vorher vorhanden
 - **9** Teilen-Erweiterung: Foto oder Text aus einer beliebigen App (z. B. WhatsApp) an den Familienplaner teilen; die App liest es beim nächsten Öffnen und macht Vorschläge daraus (#117)
 - **21** Stufe 2: Foto teilen statt nur hochladen (#117). Stufe 1 siehe unten
 - **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113; auf dem Gerät noch zu bestätigen)
