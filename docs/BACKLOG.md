@@ -77,8 +77,22 @@ Stand: nur Demo-Daten, keine echte Anbindung.
 
 **14 · Google-Kalender-Anbindung** (könnte später von der App ersetzt werden). Stand: nichts gebaut.
 
-**11 · Geburtstage und Anlässe** mit Geschenkideen und „was mitbringen".
-Stand: nur Demo-Daten (ein Beispiel-Geburtstag in der Woche), keine eigene Funktion.
+**11 · Geburtstage und Anlässe (jährlich wiederkehrend, mit Symbol und Erinnerung)**
+Gemeint (Entwurf, noch nicht bestätigt): Geburtstage und ähnliche Anlässe werden einmal eingetragen und kommen jedes
+Jahr wieder, mit 🎂 (Geschenk-Symbol 🎁 für die Aufgabe). Optional eine Erinnerung einige Tage vorher und ein Geschenk-
+Aufgabe. Sie erscheinen in der Wochenansicht, in der Morgenmeldung und im Sonntagsausblick.
+Vorschlag für die Auswahl: zwei getrennte Fragen. „Wer hat Geburtstag?" (eine Person aus dem Haushalt oder ein freier Name
+wie ein Verwandter) und „Wer wird erinnert?" (eine Person, mehrere oder alle Erwachsenen; Kinder nur, wenn ausgewählt).
+Stand heute: nicht möglich. Termine wiederholen nur wöchentlich nach Wochentagen, nicht jährlich; eine Uhrzeit ist Pflicht;
+„Für" meint, wer den Termin hat, nicht wer Geburtstag hat; Wecker gibt es nur mit einer ausgewählten Person.
+Behelf bis dahin: Einzeltermin mit 🎂 im Titel und „Für: Alle", jedes Jahr neu.
+Offen (Fragen an den Eigentümer): Nur Familie oder auch Freunde und Klassenkameraden? Geburtsjahr optional, damit „wird 70"
+angezeigt werden kann? Wie viele Tage vorher erinnern (z. B. 7 und am Tag selbst)? Geschenk-Aufgabe automatisch oder
+pro Geburtstag wählbar? Kontakte-App als Quelle für Geburtstage (braucht Zugriffserlaubnis)?
+Technik: eigene Tabelle (Anlass: Name, Monat, Tag, optional Jahr, Tage vorher, wer erinnert wird), nicht der bestehende
+Kalender umgebaut, damit App, Uhr, Widget und Tagesmeldung nicht alle eine neue Wiederholungsart lernen müssen.
+Berührt die Datenbank (Migration, Zugriffsregeln): braucht deine Freigabe und zuerst Tests, auch mit einer fremden
+Familie. Echte Namen und Geburtstage bleiben nur in Supabase, nie im Repository.
 
 **12 · Reisen, verknüpft mit Aufgaben**
 Stand: nichts. Abwesenheiten mit Packlisten-Angebot gibt es (siehe Erledigt), Reisen als eigene Sache nicht.
