@@ -20,8 +20,11 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 Gemeint: Die Aufgabenseite zeigt „Neu" (Eingang) und „Läuft" gleichzeitig, ohne umzuschalten. „Neu" sind nur Aufgaben ohne
 Zuständigen, als kleine Karten in einer Reihe oben. Antippen öffnet die Auswahl „Wer macht das?"; ohne Auswahl bleibt die
 Karte in „Neu". Mit der Auswahl läuft die Aufgabe sofort und wandert nach unten zu dieser Person. „Läuft" ist nach Person
-gruppiert, „Fertig" ist eine eingeklappte Zeile. Der Knopf „Starten" und der Personenfilter entfallen.
-Stand: Entwurf B vom Eigentümer gewählt (Entwürfe in der Design-Datei, Bildschirm „Person wählen" dabei). Vorschlag zur
+gruppiert, „Fertig" ist eine eingeklappte Zeile. Wer die App benutzt, steht in „Läuft" immer zuerst („· du"), damit man
+nicht an das Ende einer langen Liste scrollen muss. Jede Personenliste lässt sich per Tippen auf den Namen ein- und
+ausklappen. Der Knopf „Starten" und der Personenfilter entfallen.
+Stand: Entwurf B vom Eigentümer gewählt (Entwürfe in der Design-Datei, mit „Person wählen" und eingeklappter Liste).
+Offen: Sollen die Listen der anderen standardmäßig offen oder zu sein, und soll die App sich das merken? Vorschlag zur
 Umsetzung ohne Datenbank-Änderung: „Läuft" ergibt sich aus „hat einen Zuständigen und ist nicht fertig", „Neu" aus „hat
 keinen Zuständigen". Vor dem Bauen prüfen, wo Status und Zuständiger sonst noch gelesen werden (Uhr, Push, Tagesmeldung,
 Formulare). Eine Aufgabe, die gleich mit Zuständigem angelegt wird, erscheint direkt in „Läuft"; wird der Zuständige
