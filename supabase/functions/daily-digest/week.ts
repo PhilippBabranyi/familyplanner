@@ -61,6 +61,8 @@ export function buildWeekDigest(
   const open = plans.filter((plan) => plan.children.some((child) => child.pickup && !child.pickupDriver));
   const lines: string[] = [];
   if (open.length > 0) lines.push(`🚗 Noch niemand eingetragen: ${open.map(dayName).join(", ")}`);
+  const clashing = plans.filter((plan) => plan.children.some((child) => child.clash));
+  if (clashing.length > 0) lines.push(`⚠️ Abholung kollidiert mit einem Termin: ${clashing.map(dayName).join(", ")}`);
   lines.push(...awayLines(plans, absences));
   const quiet: string[] = [];
   for (const plan of plans) {

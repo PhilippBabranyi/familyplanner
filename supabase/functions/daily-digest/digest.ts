@@ -107,6 +107,8 @@ export interface ChildDay {
   bring: string | null;
   /** Name of the entered driver if that person is away that day (then `pickupDriver` is null: nobody can go). */
   pickupDriverAway?: string;
+  /** An appointment of the entered driver that collides with the pickup (the earliest one), if there is one. */
+  clash?: { title: string; time: string };
 }
 
 export interface DayPlan {
@@ -261,6 +263,32 @@ export function planChild(child: ChildData, date: string, inHoliday: boolean, ab
   };
 }
 
+/** An appointment collides with a pickup from this many minutes before it ... */
+const CLASH_MINUTES_BEFORE = 90;
+/** ... to this many minutes after it (the way back). The appointment has no end time in the data. */
+const CLASH_MINUTES_AFTER = 15;
+
+function minutesOfDay(time: string): number {
+  const [hours, minutes] = hhmm(time).split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+/** The earliest appointment of the entered driver that falls into the window around the pickup. */
+export function findClash(
+  child: ChildDay,
+  items: { time: string; title: string; assignee: string | null }[],
+  driver: string | null,
+): { title: string; time: string } | undefined {
+  if (!child.pickup || !driver) return undefined;
+  const pickup = minutesOfDay(child.pickup);
+  const found = items.find((item) => {
+    if (!item.assignee || item.assignee.toLowerCase() !== driver.toLowerCase()) return false;
+    const start = minutesOfDay(item.time);
+    return start > pickup - CLASH_MINUTES_BEFORE && start <= pickup + CLASH_MINUTES_AFTER;
+  });
+  return found ? { title: found.title, time: found.time } : undefined;
+}
+
 const MAX_NOTE_CHARS = 60;
 
 /** The first line of a note, shortened so that the push stays short. Nothing for an empty note. */
@@ -280,11 +308,17 @@ export function planDay(data: FamilyData, date: string): DayPlan {
     .filter((task) => task.dueOn === date)
     .sort((a, b) => (a.dueTime ?? "99:99").localeCompare(b.dueTime ?? "99:99"));
   const cash = [...items, ...due].reduce((sum, entry) => sum + (entry.cashCents ?? 0), 0);
+  const planned = items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee, ...noteOf(i.note) }));
+  const children = data.children.map((child) => {
+    const day = planChild(child, date, holiday !== null, data.absences ?? []);
+    const clash = findClash(day, planned, day.pickupDriver);
+    return clash ? { ...day, clash } : day;
+  });
   return {
     date,
-    children: data.children.map((child) => planChild(child, date, holiday !== null, data.absences ?? [])),
+    children,
     holiday: holiday?.name ?? null,
-    items: items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee, ...noteOf(i.note) })),
+    items: planned,
     tasksDue: due.map((t) => ({ title: t.title, time: t.dueTime ? hhmm(t.dueTime) : null, assignee: t.assignee })),
     overdue: data.tasks.filter((task) => task.dueOn < date).length,
     cashCents: cash,
@@ -331,6 +365,11 @@ export function buildDigest(
         ? `🚗 ${child.label} ${child.pickup}: ${child.pickupDriverAway} ist abwesend, noch niemand eingetragen`
         : `🚗 ${child.label} ${child.pickup}: noch niemand eingetragen`,
     );
+    if (child.clash && child.pickupDriver) {
+      lines.push(
+        `⚠️ ${child.pickupDriver}: ${child.clash.time} ${child.clash.title} kollidiert mit ${child.label} ${child.pickup}`,
+      );
+    }
   }
   for (const child of plan.children) {
     if (child.bring) lines.push(`🎒 Mitnehmen${plan.children.length > 1 ? ` (${nameOfLabel(child.label)})` : ""}: ${child.bring}`);
