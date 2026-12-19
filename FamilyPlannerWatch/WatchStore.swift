@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// Holds the last snapshot the phone sent. It is also saved, so the watch shows the list without the phone nearby.
 final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
@@ -42,7 +43,12 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func show(_ new: TodaySnapshot) {
-        if let data = try? JSONEncoder().encode(new) { UserDefaults.standard.set(data, forKey: Self.saveKey) }
+        if let data = try? JSONEncoder().encode(new) {
+            UserDefaults.standard.set(data, forKey: Self.saveKey)
+            // The complication cannot ask the app: it reads this copy in the shared folder.
+            SnapshotStore.shared.save(data)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         DispatchQueue.main.async { self.snapshot = new }
     }
 
