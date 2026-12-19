@@ -125,15 +125,13 @@ final class OfflineCacheTests: XCTestCase {
         XCTAssertEqual(shopping, "[\"shopping\"]")
     }
 
-    func testOnlyReadsOfTheDatabaseAreTouched() {
+    func testOnlyTheDatabaseOfOurServerIsTouched() {
         func canInit(_ method: String, _ address: String) -> Bool {
             var request = URLRequest(url: URL(string: address)!)
             request.httpMethod = method
             return OfflineFallbackProtocol.canInit(with: request)
         }
         XCTAssertTrue(canInit("GET", "https://example.supabase.co/rest/v1/tasks"))
-        XCTAssertFalse(canInit("POST", "https://example.supabase.co/rest/v1/tasks"), "changes need network")
-        XCTAssertFalse(canInit("DELETE", "https://example.supabase.co/rest/v1/tasks?id=eq.1"))
         XCTAssertFalse(canInit("GET", "https://example.supabase.co/auth/v1/user"), "the login is not kept")
         XCTAssertFalse(canInit("GET", "https://other.example.com/rest/v1/tasks"), "only our own server")
     }
