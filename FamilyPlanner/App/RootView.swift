@@ -72,6 +72,7 @@ struct RootView: View {
             guard auth.state == .signedIn else { return }
             await week.load()
             await inbox.load()
+            await inbox.processShared()
             let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, shopping: shopping)
             await WatchCommandQueue().drain { await handler.perform($0) }
             await PushPermission.request()
@@ -91,6 +92,7 @@ struct RootView: View {
                 await tasks.load()
                 await shopping.load()
                 await inbox.load()
+                await inbox.processShared()
                 await AutoBackup.standard().runIfDue(source: dataSource)
                 await digest.check()
             }

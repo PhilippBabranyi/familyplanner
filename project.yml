@@ -28,6 +28,7 @@ targets:
       - package: Sentry
       - target: FamilyPlannerWatch
       - target: FamilyPlannerWidget
+      - target: FamilyPlannerShare
     entitlements:
       path: FamilyPlanner/FamilyPlanner.entitlements
       properties:
@@ -85,6 +86,28 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: de.babranyi.familyplanner.widget
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: FamilyPlannerWidget/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Familienplaner
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  # "Teilen" from any app: leaves a photo or a text in the shared folder; the app reads it when it is opened.
+  FamilyPlannerShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - FamilyPlannerShare
+      - FamilyPlannerShared
+      # Shrinks the shared photo (UIKit, so not in the folder that the watch uses too).
+      - path: FamilyPlanner/Model/PhotoPreparation.swift
+    entitlements:
+      path: FamilyPlannerShare/FamilyPlannerShare.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.babranyi.familyplanner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.babranyi.familyplanner.share
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: FamilyPlannerShare/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Familienplaner
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES

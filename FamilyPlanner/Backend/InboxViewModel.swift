@@ -71,6 +71,20 @@ final class InboxViewModel: ObservableObject {
         }
     }
 
+    /// Reads what was shared with the app from other apps (photos, texts) and shows the suggestions. An item is
+    /// forgotten once it was dealt with; if the server cannot be reached it stays for the next time.
+    func processShared(_ box: ShareInbox = .shared) async {
+        for item in box.items() {
+            let handled: Bool
+            switch item.content {
+            case let .text(text): handled = await suggest(fromText: text)
+            case let .photo(data): handled = await suggest(fromPhoto: data)
+            }
+            guard handled else { return }
+            box.remove(item)
+        }
+    }
+
     /// Sends a photo of a document (invitation, letter, invoice) to be read and shows the suggestions that come back.
     /// True if the photo was dealt with, false if the server could not be reached.
     @discardableResult
