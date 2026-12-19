@@ -51,6 +51,13 @@ das Mikrofon-Problem (2).
 Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren schon.
 
 
+**39 · Mehrere Familien (Stufe A: Freunde und Verwandte, Stufe B: öffentlich)**
+Gemeint: Fremde Familien, komplett voneinander getrennt, nutzen dieselbe App. Zuerst Stufe A (wenige bekannte Familien,
+kostenlos, per TestFlight-Einladung). Stufe B (App Store) wird dabei nicht verbaut.
+Stand: Bestandsaufnahme gemacht, siehe `docs/MEHRERE-FAMILIEN.md`. Die Trennung per RLS steht grundsätzlich; offen sind
+vor allem Tests mit zwei Familien für die Server-Funktionen, ein Limit pro Familie, Einladung und Löschung/Export,
+und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheidung des Eigentümers vor dem Bauen.
+
 **10 · „Frag die Familie" (Family Brain)**
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
 Familiendaten. Offen: Was soll es genau können, welche Quellen, darf die KI selbst Einträge anlegen?
