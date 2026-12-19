@@ -25,10 +25,11 @@ final class ScreenshotTests: XCTestCase {
         capture("03-week-thursday")
 
         app.buttons["tab-tasks"].tap()
+        // Tasks with a person run right away: finishing one moves it to "Fertig".
         XCTAssertTrue(app.buttons["advance-gift"].waitForExistence(timeout: 5))
-        app.buttons["advance-gift"].tap()
-        XCTAssertTrue(app.buttons["status-Läuft"].waitForExistence(timeout: 5))
         capture("05-tasks")
+        app.buttons["advance-gift"].tap()
+        XCTAssertTrue(app.buttons["status-Fertig"].waitForExistence(timeout: 5))
 
         // Create a task through the plus button.
         app.buttons["add-task"].tap()
@@ -38,7 +39,15 @@ final class ScreenshotTests: XCTestCase {
         titleField.typeText("Fahrrad reparieren")
         capture("05b-new-task")
         app.buttons["task-save"].tap()
+        // A task nobody has yet lands in "Neu". Choosing a person starts it.
         XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
+        capture("05c-task-new")
+        app.staticTexts["Fahrrad reparieren"].tap()
+        XCTAssertTrue(app.buttons["assign-Sam"].waitForExistence(timeout: 5))
+        capture("05d-assign")
+        app.buttons["assign-Sam"].tap()
+        XCTAssertTrue(app.buttons["lane-Sam"].waitForExistence(timeout: 5))
+        capture("05e-task-running")
 
         XCTAssertTrue(app.buttons["tab-shopping"].waitForExistence(timeout: 5))
         app.buttons["tab-shopping"].tap()

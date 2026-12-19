@@ -10,6 +10,8 @@ final class TasksViewModel: ObservableObject {
     @Published private(set) var board = TaskBoard(tasks: [])
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
+    /// Display name of the signed-in person: their list comes first on the tasks page.
+    @Published private(set) var myName: String?
     /// Title of the task that was just deleted, as long as it can still be taken back.
     @Published var undoOffer: String?
     var undoDraft: TaskDraft?
@@ -43,6 +45,7 @@ final class TasksViewModel: ObservableObject {
             loaded.archiveCutoff = TaskBoard.cutoff(from: now())
             board = loaded
             errorMessage = nil
+            if let name = try? await source.currentMemberName() { myName = name }
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
@@ -67,6 +70,20 @@ final class TasksViewModel: ObservableObject {
         await load()
         await afterChange?()
         return true
+    }
+
+    /// Finishes a running task right away and undoes that if saving fails.
+    func complete(_ id: String) async {
+        guard board.tasks.contains(where: { $0.id == id }) else { return }
+        let previous = board
+        board.complete(id, at: now())
+        do {
+            try await source.setTaskStatus(id: id, status: .done)
+            errorMessage = nil
+        } catch {
+            board = previous
+            errorMessage = "Die Änderung konnte nicht gespeichert werden."
+        }
     }
 
     /// Moves the task to its next status right away and undoes that if saving fails.

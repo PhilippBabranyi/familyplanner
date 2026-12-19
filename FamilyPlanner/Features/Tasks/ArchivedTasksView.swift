@@ -13,7 +13,7 @@ struct ArchivedTasksView: View {
                     .foregroundStyle(Theme.text)
                     .padding(.bottom, 6)
                 ForEach(model.board.archivedTasks) { task in
-                    CompactTaskRow(task: task) { Task { await model.advance(task.id) } }
+                    CompactTaskRow(task: task, actionTitle: "Wieder öffnen") { Task { await model.advance(task.id) } }
                 }
                 if model.board.archivedTasks.isEmpty {
                     Text("Das Archiv ist leer.")

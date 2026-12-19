@@ -68,6 +68,28 @@ struct TaskItem: Identifiable {
     }
 }
 
+/// Where a task is shown: "Neu" (nobody has it yet), "Läuft" (somebody has it) or "Fertig". As soon as a person is
+/// chosen the task runs, so there is no separate "start".
+enum TaskLane {
+    case new
+    case running
+    case done
+}
+
+extension TaskItem {
+    var lane: TaskLane {
+        if status == .done { return .done }
+        return assignee == nil ? .new : .running
+    }
+}
+
+/// The running tasks of one person.
+struct PersonLane: Identifiable {
+    let name: String
+    let tasks: [TaskItem]
+    var id: String { name }
+}
+
 /// Narrows the task list to one person, or to tasks nobody is responsible for.
 enum TaskFilter: Hashable {
     case everyone
@@ -140,6 +162,28 @@ struct TaskBoard {
 
     func count(in status: TaskStatus, matching filter: TaskFilter = .everyone) -> Int {
         tasks(in: status, matching: filter).count
+    }
+
+    /// Tasks nobody has yet, in the order of the list.
+    var newTasks: [TaskItem] {
+        tasks.filter { $0.lane == .new && isListed($0) }
+    }
+
+    /// The running tasks by person. The list of `me` comes first, the others follow by name.
+    func runningLanes(me signedIn: String?) -> [PersonLane] {
+        let running = tasks.filter { $0.lane == .running && isListed($0) }
+        let names = Set(running.compactMap(\.assignee))
+        let first = signedIn.flatMap { names.contains($0) ? $0 : nil }
+        let ordered = (first.map { [$0] } ?? []) + names.filter { $0 != first }.sorted()
+        return ordered.map { name in PersonLane(name: name, tasks: running.filter { $0.assignee == name }) }
+    }
+
+    /// Finishes a task. Unknown ids are ignored.
+    mutating func complete(_ id: String, at now: Date = Date()) {
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
+        tasks[index].status = .done
+        tasks[index].archived = false
+        tasks[index].doneAt = now
     }
 
     /// Archives every finished task that is not archived yet.

@@ -1,21 +1,24 @@
 import SwiftUI
 
-/// Tasks in three states. Tapping a card's button moves it to the next state.
+/// Tasks in "Neu" (nobody has them yet) and "Läuft" (a person has them), with "Fertig" folded below. Choosing a
+/// person for a new task starts it.
 struct TasksView: View {
     @ObservedObject var model: TasksViewModel
-    @State private var filter: TaskStatus = .open
-    @State private var person: TaskFilter = .everyone
     @State private var editor: TaskEditorTarget?
     @State private var deleting: TaskItem?
+    @State private var assigning: TaskItem?
+    @State private var members: [Member] = []
     @State private var swipeClaim = SwipeClaim()
     @State private var showsArchive = false
+    @State private var showsDone = false
+    @State private var folding = LaneFolding()
 
-    /// From this many tasks in the list on, the cards shrink to slim rows so that more fit on the screen.
+    /// From this many running tasks on, the cards shrink to slim rows so that more fit on the screen.
     static let compactFrom = 8
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 20) {
                 Text("Aufgaben")
                     .font(Theme.display(36))
                     .foregroundStyle(Theme.text)
@@ -24,36 +27,9 @@ struct TasksView: View {
                     ErrorBanner(message: message)
                 }
 
-                statusPicker
-                personFilter
-
-                let shown = model.board.tasks(in: filter, matching: activePerson)
-                if filter == .done && !shown.isEmpty {
-                    quietButton("Alle archivieren", id: "archive-all") { Task { await model.archiveDone() } }
-                }
-
-                ForEach(shown) { task in
-                    taskEntry(task, compact: shown.count >= Self.compactFrom)
-                        .contentShape(Rectangle())
-                        .onTapGesture { editor = TaskEditorTarget(task: task) }
-                        .swipeToDelete(claim: swipeClaim, onDelete: { deleting = task })
-                        .contextMenu {
-                            Button("Bearbeiten") { editor = TaskEditorTarget(task: task) }
-                            Button("Löschen", role: .destructive) { deleting = task }
-                        }
-                }
-
-                if model.board.tasks(in: filter, matching: activePerson).isEmpty && !model.isLoading {
-                    Text(EmptyTexts.noTasks(in: filter))
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 90)
-                }
-                if filter == .done && !model.board.archivedTasks.isEmpty {
-                    quietButton("Archiv (\(model.board.archivedTasks.count))", id: "open-archive") {
-                        showsArchive = true
-                    }
-                }
+                newSection
+                runningSection
+                doneSection
             }
             .padding(.horizontal, 20)
             .padding(.top, 24)
@@ -63,6 +39,7 @@ struct TasksView: View {
         .scrollIndicators(.hidden)
         .refreshable { await model.load() }
         .task { await model.load() }
+        .task { members = await model.members() }
         .addButton(identifier: "add-task") { editor = TaskEditorTarget(task: nil) }
         .confirmDelete(
             $deleting,
@@ -78,8 +55,151 @@ struct TasksView: View {
         .sheet(item: $editor) { target in
             TaskFormSheet(model: model, target: target)
         }
+        .sheet(item: $assigning) { task in
+            AssignTaskSheet(
+                task: task, members: members,
+                onPick: { member in
+                    assigning = nil
+                    Task { _ = await model.assign(task.id, to: member.id) }
+                },
+                onEdit: {
+                    assigning = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editor = TaskEditorTarget(task: task) }
+                }
+            )
+        }
         .sheet(isPresented: $showsArchive) {
             ArchivedTasksView(model: model)
+        }
+    }
+
+    // MARK: Neu
+
+    private var newSection: some View {
+        let tasks = model.board.newTasks
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(title: "Neu", count: tasks.count)
+            if tasks.isEmpty {
+                if !model.isLoading {
+                    Text(EmptyTexts.noNewTasks)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                }
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(tasks) { task in
+                            NewTaskTile(task: task) { assigning = task }
+                                .contextMenu {
+                                    Button("Bearbeiten") { editor = TaskEditorTarget(task: task) }
+                                    Button("Löschen", role: .destructive) { deleting = task }
+                                }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+                Text("Antippen und eine Person wählen: die Aufgabe läuft dann bei ihr.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    // MARK: Läuft
+
+    private var runningSection: some View {
+        let lanes = model.runningLanes
+        let total = lanes.reduce(0) { $0 + $1.tasks.count }
+        return VStack(alignment: .leading, spacing: 12) {
+            SectionLabel(title: "Läuft", count: total)
+            if lanes.isEmpty {
+                if !model.isLoading {
+                    Text(EmptyTexts.noRunningTasks)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            ForEach(lanes) { lane in
+                laneView(lane, compact: total >= Self.compactFrom)
+            }
+        }
+    }
+
+    private func laneView(_ lane: PersonLane, compact: Bool) -> some View {
+        let folded = folding.isCollapsed(lane.name)
+        return VStack(alignment: .leading, spacing: 8) {
+            Button { folding.toggle(lane.name) } label: {
+                HStack(spacing: 8) {
+                    AssigneeBadge(assignee: lane.name)
+                    Text(lane.name)
+                        .font(Theme.display(18))
+                        .foregroundStyle(Theme.text)
+                    if lane.name == model.myName {
+                        Text("· du").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                    }
+                    Text("\(lane.tasks.count) laufen")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                    Spacer()
+                    Image(systemName: folded ? "chevron.right" : "chevron.down")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(width: 44, height: 44)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(lane.name), \(folded ? "ausklappen" : "einklappen")")
+            .accessibilityIdentifier("lane-\(lane.name)")
+            if !folded {
+                ForEach(lane.tasks) { task in
+                    entry(task, compact: compact, actionTitle: "Erledigt") { Task { await model.complete(task.id) } }
+                }
+            }
+        }
+    }
+
+    // MARK: Fertig
+
+    private var doneSection: some View {
+        let done = model.board.tasks(in: .done)
+        return VStack(alignment: .leading, spacing: 12) {
+            Button { showsDone.toggle() } label: {
+                HStack {
+                    Text("Fertig").font(.system(size: 14, weight: .semibold))
+                    Spacer()
+                    Text("\(done.count) erledigt").font(.system(size: 14))
+                    Image(systemName: showsDone ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
+                }
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 20)
+                .frame(minHeight: 48)
+                .background(Theme.surfaceAlt, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("status-Fertig")
+            if showsDone {
+                if done.isEmpty {
+                    Text(EmptyTexts.noTasks(in: .done))
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 60)
+                } else {
+                    quietButton("Alle archivieren", id: "archive-all") { Task { await model.archiveDone() } }
+                    ForEach(done) { task in
+                        entry(task, compact: done.count >= Self.compactFrom, actionTitle: "Wieder öffnen") {
+                            Task { await model.advance(task.id) }
+                        }
+                    }
+                }
+                if !model.board.archivedTasks.isEmpty {
+                    quietButton("Archiv (\(model.board.archivedTasks.count))", id: "open-archive") {
+                        showsArchive = true
+                    }
+                }
+            }
         }
     }
 
@@ -92,69 +212,88 @@ struct TasksView: View {
     }
 
     @ViewBuilder
-    private func taskEntry(_ task: TaskItem, compact: Bool) -> some View {
-        if compact {
-            CompactTaskRow(task: task) { Task { await model.advance(task.id) } }
-        } else {
-            TaskCard(task: task) { Task { await model.advance(task.id) } }
-        }
-    }
-
-    /// The chosen person, or everyone if that person has no listed task any more.
-    private var activePerson: TaskFilter {
-        model.board.filters.contains(person) ? person : .everyone
-    }
-
-    /// A quiet row of chips; only shown when there is more than one person to choose from.
-    @ViewBuilder
-    private var personFilter: some View {
-        let options = model.board.filters
-        if options.count > 2 {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(options, id: \.self) { option in
-                        let isSelected = option == activePerson
-                        Button { person = option } label: {
-                            Text(option.title)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(isSelected ? Theme.surface : Theme.muted)
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 36)
-                                .background(isSelected ? Theme.accent : Theme.surfaceAlt, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("person-\(option.title)")
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private var statusPicker: some View {
-        HStack(spacing: 4) {
-            ForEach(TaskStatus.allCases, id: \.self) { status in
-                let isSelected = status == filter
-                Button {
-                    filter = status
-                } label: {
-                    Text("\(status.title) (\(model.board.count(in: status, matching: activePerson)))")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(isSelected ? Theme.text : Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(isSelected ? Theme.surface : Color.clear, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("status-\(status.title)")
+    private func entry(
+        _ task: TaskItem, compact: Bool, actionTitle: String, action: @escaping () -> Void
+    ) -> some View {
+        Group {
+            if compact {
+                CompactTaskRow(task: task, actionTitle: actionTitle, advance: action)
+            } else {
+                TaskCard(task: task, actionTitle: actionTitle, advance: action)
             }
         }
-        .padding(5)
-        .background(Theme.surfaceAlt, in: Capsule())
+        .contentShape(Rectangle())
+        .onTapGesture { editor = TaskEditorTarget(task: task) }
+        .swipeToDelete(claim: swipeClaim, onDelete: { deleting = task })
+        .contextMenu {
+            Button("Bearbeiten") { editor = TaskEditorTarget(task: task) }
+            Button("Löschen", role: .destructive) { deleting = task }
+        }
+    }
+}
+
+private struct SectionLabel: View {
+    let title: String
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title.uppercased())
+                .font(.system(size: 12, weight: .bold))
+                .tracking(1.4)
+                .foregroundStyle(Theme.muted)
+            Text("\(count)")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Theme.text)
+                .frame(minWidth: 22, minHeight: 22)
+                .padding(.horizontal, 4)
+                .background(Theme.sage.opacity(0.7), in: Capsule())
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A small card in "Neu". Tapping it asks who does it.
+private struct NewTaskTile: View {
+    let task: TaskItem
+    let tap: () -> Void
+
+    var body: some View {
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(task.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                Spacer(minLength: 0)
+                HStack {
+                    Text(task.due + (task.dueTime.map { " \($0)" } ?? ""))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 24)
+                        .background(Theme.background, in: Capsule())
+                    Spacer()
+                    Circle()
+                        .strokeBorder(Theme.muted, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                        .frame(width: 28, height: 28)
+                }
+            }
+            .padding(14)
+            .frame(width: 156, height: 112, alignment: .topLeading)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Person wählen")
+        .accessibilityIdentifier("new-task-\(task.id)")
     }
 }
 
 private struct TaskCard: View {
     let task: TaskItem
+    let actionTitle: String
     let advance: () -> Void
 
     var body: some View {
@@ -177,7 +316,7 @@ private struct TaskCard: View {
                 if task.ringsAlarm { AlarmBadge() }
                 Spacer()
                 Button(action: advance) {
-                    Text(task.status.actionTitle)
+                    Text(actionTitle)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.surface)
                         .padding(.horizontal, 18)
