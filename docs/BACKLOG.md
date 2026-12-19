@@ -21,6 +21,19 @@ Gemeint: Nächster Termin oder „Abholung offen" direkt auf dem Zifferblatt.
 Stand: nichts gebaut. Die App Group `group.de.babranyi.familyplanner` gibt es schon (das Widget nutzt sie), im
 Apple-Konto ist also vermutlich nichts mehr nötig; es fehlt ein WidgetKit-Ziel für die Uhr.
 
+**23 · Fristen aus Mails**
+Gemeint: „Anmeldung bis 15.12." wird als eigene Frist erkannt, mit Erinnerung zwei Tage vorher, nicht nur als Termin.
+Stand: nichts gebaut.
+
+**26 · Terminkollision erkennen**
+Gemeint: Ist jemand für die Abholung eingetragen und hat zur selben Zeit einen Termin, kommt eine Warnung.
+Stand: nichts gebaut.
+
+**34 · Wochenvorschau mit Hinweisen auf Lücken**
+Gemeint: Der Sonntagsausblick sagt auch „Dienstag: niemand für die Abholung eingetragen". Kleine Erweiterung des
+bestehenden Ausblicks.
+Stand: Ausblick läuft (inkl. Abwesenheiten), die Lücken-Hinweise fehlen.
+
 **30 · Wetter in der Morgen-Push**
 Gemeint: „Regen, Regenjacke mitgeben" in der Morgenmeldung; passt zu „Was mitbringen".
 Stand: nichts gebaut.
@@ -98,7 +111,6 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
-- **23** Fristen aus Mails, Texten und Fotos: Nennt die KI eine Frist („Anmeldung bis 15.12."), wird die Aufgabe zwei Tage vorher fällig (spätestens heute) und der Titel nennt die Frist (#125; `mail-intake` und `text-intake` müssen deployt werden)
 - **9** Teilen-Erweiterung: Foto oder Text aus einer beliebigen App (z. B. WhatsApp) an den Familienplaner teilen; die App liest es beim nächsten Öffnen und macht Vorschläge daraus (#117)
 - **21** Stufe 2: Foto teilen statt nur hochladen (#117). Stufe 1 siehe unten
 - **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113; auf dem Gerät noch zu bestätigen)
