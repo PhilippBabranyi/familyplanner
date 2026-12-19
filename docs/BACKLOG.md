@@ -16,17 +16,6 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**40 · Aufgaben neu gestalten: „Neu" und „Läuft"**
-Gemeint: Die Aufgabenseite zeigt „Neu" (Eingang) und „Läuft" gleichzeitig, ohne umzuschalten. „Neu" sind nur Aufgaben ohne
-Zuständigen, als kleine Karten in einer Reihe oben. Antippen öffnet die Auswahl „Wer macht das?"; ohne Auswahl bleibt die
-Karte in „Neu". Mit der Auswahl läuft die Aufgabe sofort und wandert nach unten zu dieser Person. „Läuft" ist nach Person
-gruppiert, „Fertig" ist eine eingeklappte Zeile. Der Knopf „Starten" und der Personenfilter entfallen.
-Stand: Entwurf B vom Eigentümer gewählt (Entwürfe in der Design-Datei, Bildschirm „Person wählen" dabei). Vorschlag zur
-Umsetzung ohne Datenbank-Änderung: „Läuft" ergibt sich aus „hat einen Zuständigen und ist nicht fertig", „Neu" aus „hat
-keinen Zuständigen". Vor dem Bauen prüfen, wo Status und Zuständiger sonst noch gelesen werden (Uhr, Push, Tagesmeldung,
-Formulare). Eine Aufgabe, die gleich mit Zuständigem angelegt wird, erscheint direkt in „Läuft"; wird der Zuständige
-entfernt, geht sie zurück nach „Neu". Wartet auf das Go des Eigentümers.
-
 **30 · Wetter in der Morgen-Push**
 Gemeint: „Regen, Regenjacke mitgeben" in der Morgenmeldung; passt zu „Was mitbringen".
 Stand: nichts gebaut.
@@ -42,7 +31,6 @@ Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Te
 landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
 das Mikrofon-Problem (2).
 Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren schon.
-
 
 **39 · Mehrere Familien (Stufe A: Freunde und Verwandte, Stufe B: öffentlich)**
 Gemeint: Fremde Familien, komplett voneinander getrennt, nutzen dieselbe App. Zuerst Stufe A (wenige bekannte Familien,
@@ -123,6 +111,7 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **40** Aufgabenseite mit „Neu" und „Läuft": Neu = Aufgaben ohne Zuständigen (kleine Karten), Antippen fragt „Wer macht das?" und startet die Aufgabe bei dieser Person; Läuft nach Person gruppiert, eigene Liste zuerst, Listen einklappbar (wird gemerkt, anfangs alles offen); Fertig eingeklappt; kein „Starten", kein Personenfilter mehr (#132)
 - **5** Complication auf dem Zifferblatt: Zahl der heutigen Dinge, 🚗 bei offener Abholung, größere Felder mit dem nächsten Termin (#126). Die Berechtigung (App Group) für Uhr-App und Complication fehlte im TestFlight-Bau und ist mit #128 nachgetragen; auf der Uhr noch bestätigen
 - **23** Fristen aus Mails und Fotos: „bis 15.12." wird eine Aufgabe, fällig zwei Tage vorher, mit „(bis 15.12.)" im Titel (#125; `mail-intake` und `text-intake` deployt)
 - **21b** Foto einer Einladung mit Eintritt an der Tageskasse gibt einen Termin mit Betrag statt Termin plus Zahlungsaufgabe (#127; `mail-intake` und `text-intake` müssen deployt werden)

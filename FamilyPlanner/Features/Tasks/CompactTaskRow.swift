@@ -3,6 +3,7 @@ import SwiftUI
 /// A slim version of the task card, used when the list gets long. Shows the same information in one row.
 struct CompactTaskRow: View {
     let task: TaskItem
+    let actionTitle: String
     let advance: () -> Void
 
     var body: some View {
@@ -32,7 +33,7 @@ struct CompactTaskRow: View {
             }
             Spacer(minLength: 8)
             Button(action: advance) {
-                Text(task.status.actionTitle)
+                Text(actionTitle)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.surface)
                     .padding(.horizontal, 12)
