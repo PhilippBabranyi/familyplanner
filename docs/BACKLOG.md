@@ -16,6 +16,11 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
+**5 · Complication auf dem Zifferblatt**
+Gemeint: Nächster Termin oder „Abholung offen" direkt auf dem Zifferblatt.
+Stand: nichts gebaut. Die App Group `group.de.babranyi.familyplanner` gibt es schon (das Widget nutzt sie), im
+Apple-Konto ist also vermutlich nichts mehr nötig; es fehlt ein WidgetKit-Ziel für die Uhr.
+
 **23 · Fristen aus Mails**
 Gemeint: „Anmeldung bis 15.12." wird als eigene Frist erkannt, mit Erinnerung zwei Tage vorher, nicht nur als Termin.
 Stand: nichts gebaut.
@@ -106,7 +111,6 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
-- **5** Complication auf dem Zifferblatt: rund (Zahl der offenen Einträge oder 🚗), rechteckig (nächste Termine), Zeile und Ecke (#126). Braucht im Entwicklerportal die App-ID `de.babranyi.familyplanner.watchkitapp.widget` mit App Group und die App Group an der App-ID der Uhr-App
 - **9** Teilen-Erweiterung: Foto oder Text aus einer beliebigen App (z. B. WhatsApp) an den Familienplaner teilen; die App liest es beim nächsten Öffnen und macht Vorschläge daraus (#117)
 - **21** Stufe 2: Foto teilen statt nur hochladen (#117). Stufe 1 siehe unten
 - **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113; auf dem Gerät noch zu bestätigen)
