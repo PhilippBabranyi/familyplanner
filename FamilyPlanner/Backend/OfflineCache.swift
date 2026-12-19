@@ -9,6 +9,10 @@ struct OfflineStore: Sendable {
         var status: Int
         var headers: [String: String]
         var body: Data
+        /// Where the answer came from, to read it again after a change. Missing in answers kept by older versions.
+        var url: String?
+        /// How it was asked, without the login: a change brings its own login along.
+        var requestHeaders: [String: String]?
     }
 
     let directory: URL
@@ -37,6 +41,15 @@ struct OfflineStore: Sendable {
     func load(for url: URL) -> Entry? {
         guard let data = try? Data(contentsOf: file(for: url)) else { return nil }
         return try? JSONDecoder().decode(Entry.self, from: data)
+    }
+
+    /// Every kept answer, to find the ones that a change makes old.
+    func entries() -> [Entry] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return names.compactMap { name in
+            guard let data = try? Data(contentsOf: directory.appendingPathComponent(name)) else { return nil }
+            return try? JSONDecoder().decode(Entry.self, from: data)
+        }
     }
 
     /// Forgets everything, for example when somebody signs out: the next person must not see these answers.
@@ -79,39 +92,81 @@ final class OfflineFallbackProtocol: URLProtocol {
 
     private var loader: Task<Void, Never>?
 
-    /// Only reads of the database; logins, changes and everything else go their own way.
+    /// Only the database of our own server: reads are kept, changes bring the kept answers up to date.
+    /// Logins, functions and everything else go their own way.
     override static func canInit(with request: URLRequest) -> Bool {
-        guard request.httpMethod == "GET", let url = request.url, let host = databaseHost else { return false }
+        guard let url = request.url, let host = databaseHost else { return false }
         return url.host == host && url.path.hasPrefix("/rest/v1/")
     }
 
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        let request = self.request
+        var request = self.request
+        // The system hands a body over as a stream; the real request needs it as data.
+        if request.httpBody == nil, let stream = request.httpBodyStream {
+            let body = Self.readAll(stream)
+            // Setting one of the two clears the other, so the stream goes first.
+            request.httpBodyStream = nil
+            request.httpBody = body
+        }
+        let sent = request
         loader = Task { [weak self] in
             let outcome: (Data, HTTPURLResponse)?
             var failure: Error?
             do {
-                outcome = try await Self.transport(request)
+                outcome = try await Self.transport(sent)
             } catch {
                 outcome = nil
                 failure = error
             }
-            await self?.finish(request: request, outcome: outcome, failure: failure)
+            await self?.finish(request: sent, outcome: outcome, failure: failure)
         }
+    }
+
+    private static func readAll(_ stream: InputStream) -> Data {
+        var data = Data()
+        if stream.streamStatus == .notOpen { stream.open() }
+        defer { stream.close() }
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        // read blocks until bytes are there; 0 means the end, a negative number an error.
+        while true {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count <= 0 { break }
+            data.append(buffer, count: count)
+        }
+        return data
     }
 
     override func stopLoading() { loader?.cancel() }
 
     private func finish(request: URLRequest, outcome: (Data, HTTPURLResponse)?, failure: Error?) async {
         guard let url = request.url else { return }
+        if request.httpMethod != "GET" {
+            if let (data, http) = outcome {
+                if (200..<300).contains(http.statusCode) { await Self.refreshKept(after: request) }
+                deliver(http, data)
+            } else {
+                client?.urlProtocol(self, didFailWithError: failure ?? URLError(.unknown))
+            }
+            return
+        }
         if let (data, http) = outcome {
             if [200, 206].contains(http.statusCode) {
                 let headers = http.allHeaderFields.reduce(into: [String: String]()) { result, pair in
                     if let key = pair.key as? String, let value = pair.value as? String { result[key] = value }
                 }
-                Self.store.save(.init(savedAt: Date(), status: http.statusCode, headers: headers, body: data), for: url)
+                var asked = request.allHTTPHeaderFields ?? [:]
+                for key in asked.keys where ["authorization", "apikey"].contains(key.lowercased()) {
+                    asked[key] = nil
+                }
+                Self.store.save(
+                    .init(
+                        savedAt: Date(), status: http.statusCode, headers: headers, body: data,
+                        url: url.absoluteString, requestHeaders: asked
+                    ),
+                    for: url
+                )
                 await OfflineStatus.shared.markLive()
             }
             deliver(http, data)
@@ -123,6 +178,39 @@ final class OfflineFallbackProtocol: URLProtocol {
             deliver(response, kept.body)
         } else {
             client?.urlProtocol(self, didFailWithError: failure ?? URLError(.unknown))
+        }
+    }
+
+    /// After a change that worked, the kept answers of the changed table are read again, so that the offline view
+    /// shows what the server shows. A function call may change anything, so it refreshes everything kept.
+    private static func refreshKept(after change: URLRequest) async {
+        guard let changed = change.url else { return }
+        let table = changed.pathComponents.last ?? ""
+        let isFunction = changed.path.hasPrefix("/rest/v1/rpc/")
+        let login = (change.allHTTPHeaderFields ?? [:]).filter {
+            ["authorization", "apikey"].contains($0.key.lowercased())
+        }
+        for entry in store.entries() {
+            guard let address = entry.url, let url = URL(string: address) else { continue }
+            let touched = isFunction || url.path == changed.path || (!table.isEmpty && address.contains(table))
+            guard touched else { continue }
+            var read = URLRequest(url: url)
+            read.httpMethod = "GET"
+            for (key, value) in (entry.requestHeaders ?? [:]).merging(login, uniquingKeysWith: { _, new in new }) {
+                read.setValue(value, forHTTPHeaderField: key)
+            }
+            guard let (data, http) = try? await transport(read), [200, 206].contains(http.statusCode) else { continue }
+            var headers: [String: String] = [:]
+            for (key, value) in http.allHeaderFields {
+                if let key = key as? String, let value = value as? String { headers[key] = value }
+            }
+            store.save(
+                .init(
+                    savedAt: Date(), status: http.statusCode, headers: headers, body: data,
+                    url: address, requestHeaders: entry.requestHeaders
+                ),
+                for: url
+            )
         }
     }
 
