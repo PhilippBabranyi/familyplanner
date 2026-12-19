@@ -45,12 +45,37 @@ final class WatchCommandQueue {
         save(pending + [command])
     }
 
+    /// Commands that are being handled right now, by any drain in the app. Several places work off the queue (when a
+    /// command arrives, when the app opens, after sign-in); a command that is still waiting for the AI is not yet
+    /// removed, so without this a second drain would take it again and the suggestions would come twice.
+    private static let inFlight = InFlight()
+
+    private final class InFlight: @unchecked Sendable {
+        private let lock = NSLock()
+        private var commands: [WatchCommand] = []
+
+        func claim(_ command: WatchCommand) -> Bool {
+            lock.withLock {
+                if commands.contains(command) { return false }
+                commands.append(command)
+                return true
+            }
+        }
+
+        func release(_ command: WatchCommand) {
+            lock.withLock { commands.removeAll { $0 == command } }
+        }
+    }
+
     /// Runs `handle` for each waiting command and keeps those for which it says false.
+    /// A command that another drain is handling right now is left to that drain.
     func drain(_ handle: (WatchCommand) async -> Bool) async {
         var done: [WatchCommand] = []
-        for command in pending {
+        for command in pending where Self.inFlight.claim(command) {
             let finished = await handle(command)
             if finished { done.append(command) }
+            // Only after the result is known: a failed command is free to be tried again.
+            Self.inFlight.release(command)
         }
         // Read again: a command that arrived while the others were handled must not be lost.
         save(pending.filter { !done.contains($0) })
