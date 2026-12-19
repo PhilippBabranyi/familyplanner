@@ -12,7 +12,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-Nichts.
+- **9 + 21 Stufe 2** Teilen-Erweiterung: ein Foto oder Text aus einer beliebigen App an den Familienplaner teilen, die KI macht Vorschläge daraus.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -111,11 +111,14 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Prüfen und beobachten (kein Bauen)
 
-- **2** Diktat von der Uhr: Mikrofon geht, aber der Vorschlag kam nicht in der Glocke an, solange die App zu war (Fehler, Fix in PR #113). Nach dem Fix nochmal testen.
+- **2** Diktat von der Uhr: Mikrofon geht; der Vorschlag kam nicht in der Glocke an, solange die App zu war. Fix in #113 (gemergt). Nach dem TestFlight-Build nochmal testen.
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
+
+- **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113; auf dem Gerät noch zu bestätigen)
+- **21** Foto von Einladung, Brief oder Rechnung wird von der KI gelesen und als Vorschlag in die Glocke gelegt (#115, Stufe 1; Teilen aus anderen Apps = Stufe 2, mit 9)
 
 - **4** Uhr aktualisiert sich im Hintergrund: jede Push weckt die App, die schickt die Woche an Uhr und Widget (#109; `daily-digest` muss deployt sein)
 
