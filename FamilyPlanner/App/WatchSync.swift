@@ -47,12 +47,13 @@ final class WatchCommandQueue {
 
     /// Runs `handle` for each waiting command and keeps those for which it says false.
     func drain(_ handle: (WatchCommand) async -> Bool) async {
-        var left: [WatchCommand] = []
+        var done: [WatchCommand] = []
         for command in pending {
-            let done = await handle(command)
-            if !done { left.append(command) }
+            let finished = await handle(command)
+            if finished { done.append(command) }
         }
-        save(left)
+        // Read again: a command that arrived while the others were handled must not be lost.
+        save(pending.filter { !done.contains($0) })
     }
 
     private func save(_ commands: [WatchCommand]) {
@@ -94,7 +95,12 @@ final class WatchConnection: NSObject, WatchContextSending, WCSessionDelegate {
     func receive(_ userInfo: [String: Any], queue: WatchCommandQueue = WatchCommandQueue()) async {
         guard let command = WatchCommand(userInfo: userInfo) else { return }
         queue.add(command)
-        await onCommand?(command)
+        if let onCommand {
+            await onCommand(command)
+        } else {
+            // No screen yet (the watch started the app in the background): work off the queue without one.
+            await BackgroundRefresh.commandDrain?()
+        }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}

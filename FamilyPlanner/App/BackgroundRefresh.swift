@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import WidgetKit
 
 /// "The watch is up to date even when I have not opened the app": a push from the server wakes the phone, and
@@ -7,6 +8,30 @@ import WidgetKit
 enum BackgroundRefresh {
     /// Set by the app at start. Nil in UI tests and in previews: nothing is refreshed there.
     static var handler: (@MainActor () async -> Bool)?
+
+    /// Set by the app at start: works off what the watch asked for when the app runs without a screen.
+    private static var draining = false
+    static var commandDrain: (@MainActor () async -> Void)?
+
+    /// Works off the waiting requests of the watch without a screen. A dictated text is read by the AI and lands in
+    /// the bell. Requests that need the screen's models (ticking a task, the shopping list) stay in the queue until
+    /// the app is opened. Nothing is done if nobody is signed in.
+    static func drainCommands(
+        auth: AuthModel,
+        source: FamilyDataSource,
+        queue: WatchCommandQueue = WatchCommandQueue(),
+        badge: BadgeSetting? = UNUserNotificationCenter.current()
+    ) async {
+        // Several requests arrive one after the other: a second run must not send the same text again.
+        guard !draining else { return }
+        draining = true
+        defer { draining = false }
+        if auth.state != .signedIn { await auth.start() }
+        guard auth.state == .signedIn else { return }
+        let inbox = InboxViewModel(source: source, badge: badge)
+        let handler = WatchCommandHandler(tasks: nil, inbox: inbox, shopping: nil)
+        await queue.drain { await handler.perform($0) }
+    }
 
     /// Brings the alarms, the watch and the widget up to date after every load of the week.
     static func attachSync(

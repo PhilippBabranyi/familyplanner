@@ -111,7 +111,7 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Prüfen und beobachten (kein Bauen)
 
-- **2** Mikrofon beim Diktieren auf der Uhr: testen; der Text kommt als Vorschlag in der Glocke an.
+- **2** Diktat von der Uhr: Mikrofon geht, aber der Vorschlag kam nicht in der Glocke an, solange die App zu war (Fehler, Fix in PR #113). Nach dem Fix nochmal testen.
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
