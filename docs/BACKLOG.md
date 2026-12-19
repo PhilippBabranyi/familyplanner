@@ -86,9 +86,13 @@ wie ein Verwandter) und „Wer wird erinnert?" (eine Person, mehrere oder alle E
 Stand heute: nicht möglich. Termine wiederholen nur wöchentlich nach Wochentagen, nicht jährlich; eine Uhrzeit ist Pflicht;
 „Für" meint, wer den Termin hat, nicht wer Geburtstag hat; Wecker gibt es nur mit einer ausgewählten Person.
 Behelf bis dahin: Einzeltermin mit 🎂 im Titel und „Für: Alle", jedes Jahr neu.
-Offen (Fragen an den Eigentümer): Nur Familie oder auch Freunde und Klassenkameraden? Geburtsjahr optional, damit „wird 70"
-angezeigt werden kann? Wie viele Tage vorher erinnern (z. B. 7 und am Tag selbst)? Geschenk-Aufgabe automatisch oder
-pro Geburtstag wählbar? Kontakte-App als Quelle für Geburtstage (braucht Zugriffserlaubnis)?
+Antworten des Eigentümers (19.12.): Alle Freunde und Bekannte, nicht nur die Familie. Auch Todestage und ähnliche
+Gedenktage (z. B. von einer verstorbenen Verwandten); also eine Art je Anlass: Geburtstag, Todestag, Jahrestag, sonstiges,
+mit passendem Symbol (bei Todestagen ein ruhiges, kein 🎂). Geburtsjahr optional (für „wird 70"). Die Erinnerung ist pro
+Person einstellbar (jede Person wählt selbst, wie viele Tage vorher). Die Geschenk-Aufgabe ist pro Anlass wählbar, nicht
+automatisch. Kontakte-App als Quelle: unschlüssig, aber als Hilfe für den ersten Import willkommen (braucht Zugriffserlaubnis).
+Noch offen: Standardwerte für die Erinnerung (z. B. 7 Tage vorher und am Tag selbst) und ob Gedenktage in der Morgenmeldung
+leiser formuliert werden sollen.
 Technik: eigene Tabelle (Anlass: Name, Monat, Tag, optional Jahr, Tage vorher, wer erinnert wird), nicht der bestehende
 Kalender umgebaut, damit App, Uhr, Widget und Tagesmeldung nicht alle eine neue Wiederholungsart lernen müssen.
 Berührt die Datenbank (Migration, Zugriffsregeln): braucht deine Freigabe und zuerst Tests, auch mit einer fremden
