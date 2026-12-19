@@ -6,4 +6,10 @@ final class InfoPlistTests: XCTestCase {
         let text = Bundle.main.object(forInfoDictionaryKey: "NSAlarmKitUsageDescription") as? String
         XCTAssertFalse((text ?? "").isEmpty)
     }
+
+    /// "On my wife's phone the typed text is white." The app paints its own light colours (cream background, light
+    /// fields). With dark mode on the phone the system text turned white on cream. The app is light only.
+    func testTheAppIsAlwaysShownInTheLightLook() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+    }
 }
