@@ -12,7 +12,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Nichts. Offen im Review: #118 (Meldung aufs iPhone, wenn ein Diktat zu nichts führt).
+- Nichts. Nächster Punkt nach Entscheidung des Eigentümers (siehe „Als Nächstes", dazu 39).
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -105,7 +105,7 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Prüfen und beobachten (kein Bauen)
 
-- **2** Diktat von der Uhr: Mikrofon geht. Ein Satz ohne Aufgabe oder Termin (z. B. „Test Satz") führt bewusst zu keinem Vorschlag; ab #118 meldet das iPhone das. Mit einem echten Satz („Zahnarzt Donnerstag 15 Uhr") nochmal testen.
+- **2** Diktat von der Uhr: Mikrofon geht. Ein Satz ohne Aufgabe oder Termin (z. B. „Test Satz") führt bewusst zu keinem Vorschlag; ab #118 meldet das iPhone das. Das dreifache Auslesen ist mit #120 behoben; nach dem nächsten Build nochmal mit einem echten Satz testen (soll genau einen Vorschlag je Termin und Aufgabe geben).
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
@@ -113,7 +113,8 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 - **9** Teilen-Erweiterung: Foto oder Text aus einer beliebigen App (z. B. WhatsApp) an den Familienplaner teilen; die App liest es beim nächsten Öffnen und macht Vorschläge daraus (#117)
 - **21** Stufe 2: Foto teilen statt nur hochladen (#117). Stufe 1 siehe unten
-- **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113; auf dem Gerät noch zu bestätigen)
+- **2** Diktat von der Uhr landet auch bei geschlossener App in der Glocke (#113, auf dem Gerät bestätigt). Dazu: Meldung aufs iPhone, wenn die KI aus dem Diktat nichts macht (#118), und jedes Diktat wird nur einmal gelesen statt dreimal (#120)
+- **35b** Offline-Stand folgt jeder Änderung: ein verworfener Vorschlag kommt offline nicht mehr zurück (#119)
 - **21** Foto von Einladung, Brief oder Rechnung wird von der KI gelesen und als Vorschlag in die Glocke gelegt (#115, Stufe 1; Teilen aus anderen Apps = Stufe 2, mit 9)
 
 - **4** Uhr aktualisiert sich im Hintergrund: jede Push weckt die App, die schickt die Woche an Uhr und Widget (#109; `daily-digest` muss deployt sein)
