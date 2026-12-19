@@ -170,10 +170,10 @@ struct TaskBoard {
     }
 
     /// The running tasks by person. The list of `me` comes first, the others follow by name.
-    func runningLanes(me: String?) -> [PersonLane] {
+    func runningLanes(me signedIn: String?) -> [PersonLane] {
         let running = tasks.filter { $0.lane == .running && isListed($0) }
         let names = Set(running.compactMap(\.assignee))
-        let first = me.flatMap { names.contains($0) ? $0 : nil }
+        let first = signedIn.flatMap { names.contains($0) ? $0 : nil }
         let ordered = (first.map { [$0] } ?? []) + names.filter { $0 != first }.sorted()
         return ordered.map { name in PersonLane(name: name, tasks: running.filter { $0.assignee == name }) }
     }
