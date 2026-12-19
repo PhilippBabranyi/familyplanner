@@ -7,6 +7,8 @@ final class InboxViewModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     /// Why the last "suggest from copied text" gave nothing, in words for the person.
     @Published private(set) var pasteMessage: String?
+    /// What the AI made of the last text; nil if it could not be asked (or nothing was asked yet).
+    private(set) var lastTextResult: TextIntakeResult?
     @Published private(set) var isReadingText = false
 
     /// The server refuses longer texts; one message is far shorter.
@@ -47,6 +49,7 @@ final class InboxViewModel: ObservableObject {
     @discardableResult
     func suggest(fromText text: String?) async -> Bool {
         pasteMessage = nil
+        lastTextResult = nil
         let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !trimmed.isEmpty else {
             pasteMessage = "Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp."
@@ -60,7 +63,9 @@ final class InboxViewModel: ObservableObject {
         isReadingText = true
         defer { isReadingText = false }
         do {
-            switch try await source.submitText(trimmed) {
+            let result = try await source.submitText(trimmed)
+            lastTextResult = result
+            switch result {
             case .saved: await load()
             case .nothingToDo: pasteMessage = "In dem Text steht keine Aufgabe und kein Termin."
             }

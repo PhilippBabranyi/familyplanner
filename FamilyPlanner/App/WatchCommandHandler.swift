@@ -8,6 +8,8 @@ struct WatchCommandHandler {
     let inbox: InboxViewModel
     /// Nil until the shopping list exists (for example before sign-in).
     var shopping: ShoppingViewModel?
+    /// Tells the person when a dictated text led to nothing, because the watch cannot know.
+    var notifier: LocalNotifying = SystemNotifier()
 
     /// True if the request is done and can be forgotten; false if it has to be tried again later.
     func perform(_ command: WatchCommand) async -> Bool {
@@ -19,7 +21,15 @@ struct WatchCommandHandler {
             guard let shopping else { return false }
             return await shopping.putInBasket(id: id)
         case let .suggestFromText(text):
-            return await inbox.suggest(fromText: text)
+            let handled = await inbox.suggest(fromText: text)
+            if handled, inbox.lastTextResult == .nothingToDo {
+                await notifier.notify(
+                    title: "Diktat: nichts angelegt",
+                    body: "„\(text.prefix(80))“ – darin steht keine Aufgabe und kein Termin. "
+                        + "Mit Datum oder Uhrzeit klappt es."
+                )
+            }
+            return handled
         }
     }
 }
