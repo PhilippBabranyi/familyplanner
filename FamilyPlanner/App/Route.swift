@@ -19,7 +19,7 @@ enum Route: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .start: return "Start"
+        case .start: return "Home"
         case .week: return "Woche"
         case .tasks: return "Aufgaben"
         case .shopping: return "Einkauf"

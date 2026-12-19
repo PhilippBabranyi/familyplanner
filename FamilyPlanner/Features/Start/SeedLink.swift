@@ -1,5 +1,15 @@
 import SwiftUI
 
+/// How the seeds around the flower move: wide, quick swings so they look blown by the wind.
+enum SeedMotion {
+    /// Seconds for one swing from one end to the other.
+    static let duration: Double = 3
+    /// How far a seed travels to the side and upwards.
+    static let sway = CGSize(width: 16, height: -22)
+    /// Rotation in degrees to either side.
+    static let swing: Double = 8
+}
+
 /// A single drifting seed with a label. Tapping it opens a destination.
 struct SeedLink: View {
     let route: Route
@@ -34,10 +44,11 @@ struct SeedLink: View {
             }
         }
         .buttonStyle(.plain)
-        .offset(x: isDrifting ? 6 : 0, y: isDrifting ? -9 : 0)
-        .rotationEffect(.degrees(isDrifting ? 4 : -3))
+        .offset(x: isDrifting ? SeedMotion.sway.width : -SeedMotion.sway.width,
+                y: isDrifting ? SeedMotion.sway.height : 0)
+        .rotationEffect(.degrees(isDrifting ? SeedMotion.swing : -SeedMotion.swing))
         .animation(
-            animatesDrift ? .easeInOut(duration: 6).repeatForever(autoreverses: true).delay(driftDelay) : nil,
+            animatesDrift ? .easeInOut(duration: SeedMotion.duration).repeatForever(autoreverses: true).delay(driftDelay) : nil,
             value: isDrifting
         )
         .onAppear { isDrifting = animatesDrift }
