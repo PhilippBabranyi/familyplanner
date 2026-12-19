@@ -105,8 +105,10 @@ final class OfflineFallbackProtocol: URLProtocol {
         var request = self.request
         // The system hands a body over as a stream; the real request needs it as data.
         if request.httpBody == nil, let stream = request.httpBodyStream {
-            request.httpBody = Self.readAll(stream)
+            let body = Self.readAll(stream)
+            // Setting one of the two clears the other, so the stream goes first.
             request.httpBodyStream = nil
+            request.httpBody = body
         }
         let sent = request
         loader = Task { [weak self] in
