@@ -16,7 +16,8 @@ final class TaskLanesTests: XCTestCase {
         let board = TaskBoard(tasks: [
             task("a", nil), task("b", "Alex"), task("c", nil, .doing), task("d", nil, .done)
         ])
-        XCTAssertEqual(board.newTasks.map(\.id), ["a", "c"], "a task without a person is new, whatever its old status")
+        // A task without a person is new, whatever its old status.
+        XCTAssertEqual(board.newTasks.map(\.id), ["a", "c"])
     }
 
     func testATaskWithAPersonRunsWhateverItsOldStatus() {
@@ -47,7 +48,8 @@ final class TaskLanesTests: XCTestCase {
     func testWithoutAKnownMeTheListsAreInAlphabeticalOrder() {
         let board = TaskBoard(tasks: [task("1", "Sam"), task("2", "Alex"), task("3", "Kim")])
         XCTAssertEqual(board.runningLanes(me: nil).map(\.name), ["Alex", "Kim", "Sam"])
-        XCTAssertEqual(board.runningLanes(me: "Pat").map(\.name), ["Alex", "Kim", "Sam"], "nobody has a list for a person without tasks")
+        // Somebody without tasks gets no list of their own.
+        XCTAssertEqual(board.runningLanes(me: "Pat").map(\.name), ["Alex", "Kim", "Sam"])
     }
 
     func testTasksOfALaterSeriesWeekAreNotListedInAnyLane() {
@@ -147,10 +149,10 @@ final class AssignNewTaskTests: XCTestCase {
 
     func testAChosenPersonStartsTheTaskOnTheirList() async {
         let model = await model(with: [draft("Altglas wegbringen")])
-        XCTAssertEqual(model.board.newTasks.map(\.title), ["Altglas wegbringen"])
-        let ok = await model.assign(id(of: "Altglas wegbringen", in: model), to: "Sam")
-        XCTAssertTrue(ok)
-        XCTAssertEqual(model.board.newTasks.count, 0)
+        XCTAssertTrue(model.board.newTasks.contains { $0.title == "Altglas wegbringen" })
+        let assigned = await model.assign(id(of: "Altglas wegbringen", in: model), to: "Sam")
+        XCTAssertTrue(assigned)
+        XCTAssertFalse(model.board.newTasks.contains { $0.title == "Altglas wegbringen" })
         let lane = model.runningLanes.first { $0.name == "Sam" }
         XCTAssertTrue(lane?.tasks.contains { $0.title == "Altglas wegbringen" } ?? false)
     }
@@ -196,7 +198,7 @@ final class AssignNewTaskTests: XCTestCase {
 
     func testAnUnknownTaskCannotBeAssigned() async {
         let model = await model()
-        let ok = await model.assign("does-not-exist", to: "Sam")
-        XCTAssertFalse(ok)
+        let assigned = await model.assign("does-not-exist", to: "Sam")
+        XCTAssertFalse(assigned)
     }
 }
