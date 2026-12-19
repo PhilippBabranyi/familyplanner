@@ -16,14 +16,16 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**5 · Complication auf dem Zifferblatt**
-Gemeint: Nächster Termin oder „Abholung offen" direkt auf dem Zifferblatt.
-Stand: nichts gebaut. Die App Group `group.de.babranyi.familyplanner` gibt es schon (das Widget nutzt sie), im
-Apple-Konto ist also vermutlich nichts mehr nötig; es fehlt ein WidgetKit-Ziel für die Uhr.
-
-**23 · Fristen aus Mails**
-Gemeint: „Anmeldung bis 15.12." wird als eigene Frist erkannt, mit Erinnerung zwei Tage vorher, nicht nur als Termin.
-Stand: nichts gebaut.
+**40 · Aufgaben neu gestalten: „Neu" und „Läuft"**
+Gemeint: Die Aufgabenseite zeigt „Neu" (Eingang) und „Läuft" gleichzeitig, ohne umzuschalten. „Neu" sind nur Aufgaben ohne
+Zuständigen, als kleine Karten in einer Reihe oben. Antippen öffnet die Auswahl „Wer macht das?"; ohne Auswahl bleibt die
+Karte in „Neu". Mit der Auswahl läuft die Aufgabe sofort und wandert nach unten zu dieser Person. „Läuft" ist nach Person
+gruppiert, „Fertig" ist eine eingeklappte Zeile. Der Knopf „Starten" und der Personenfilter entfallen.
+Stand: Entwurf B vom Eigentümer gewählt (Entwürfe in der Design-Datei, Bildschirm „Person wählen" dabei). Vorschlag zur
+Umsetzung ohne Datenbank-Änderung: „Läuft" ergibt sich aus „hat einen Zuständigen und ist nicht fertig", „Neu" aus „hat
+keinen Zuständigen". Vor dem Bauen prüfen, wo Status und Zuständiger sonst noch gelesen werden (Uhr, Push, Tagesmeldung,
+Formulare). Eine Aufgabe, die gleich mit Zuständigem angelegt wird, erscheint direkt in „Läuft"; wird der Zuständige
+entfernt, geht sie zurück nach „Neu". Wartet auf das Go des Eigentümers.
 
 **30 · Wetter in der Morgen-Push**
 Gemeint: „Regen, Regenjacke mitgeben" in der Morgenmeldung; passt zu „Was mitbringen".
@@ -116,10 +118,15 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 - **2** Diktat von der Uhr: Mikrofon geht. Ein Satz ohne Aufgabe oder Termin (z. B. „Test Satz") führt bewusst zu keinem Vorschlag; ab #118 meldet das iPhone das. Das dreifache Auslesen ist mit #120 behoben; nach dem nächsten Build nochmal mit einem echten Satz testen (soll genau einen Vorschlag je Termin und Aufgabe geben).
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
+- **5** Complication: mit dem Bau nach #128 auf der Uhr ansehen; bei einem neuen Termin soll die Zahl innerhalb weniger Minuten erscheinen.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
 
+- **5** Complication auf dem Zifferblatt: Zahl der heutigen Dinge, 🚗 bei offener Abholung, größere Felder mit dem nächsten Termin (#126). Die Berechtigung (App Group) für Uhr-App und Complication fehlte im TestFlight-Bau und ist mit #128 nachgetragen; auf der Uhr noch bestätigen
+- **23** Fristen aus Mails und Fotos: „bis 15.12." wird eine Aufgabe, fällig zwei Tage vorher, mit „(bis 15.12.)" im Titel (#125; `mail-intake` und `text-intake` deployt)
+- **21b** Foto einer Einladung mit Eintritt an der Tageskasse gibt einen Termin mit Betrag statt Termin plus Zahlungsaufgabe (#127; `mail-intake` und `text-intake` müssen deployt werden)
+- **Hell-Modus**: Die App ist immer hell, damit die Schrift im Dunkelmodus nicht weiß auf Creme wird (#129)
 - **26** Terminkollision: Hat der eingetragene Fahrer einen eigenen Termin von 90 Minuten vor bis 15 Minuten nach der Abholung, warnen Morgen-, Abend- und Sonntags-Push (#123; `daily-digest` muss deployt werden)
 - **34** Sonntagsausblick nennt die Tage ohne eingetragenen Fahrer („Noch niemand eingetragen: Do"), schon vorher vorhanden
 - **9** Teilen-Erweiterung: Foto oder Text aus einer beliebigen App (z. B. WhatsApp) an den Familienplaner teilen; die App liest es beim nächsten Öffnen und macht Vorschläge daraus (#117)
