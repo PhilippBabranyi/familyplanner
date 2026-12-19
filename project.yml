@@ -61,6 +61,14 @@ targets:
     sources:
       - FamilyPlannerWatch
       - FamilyPlannerShared
+    dependencies:
+      - target: FamilyPlannerWatchWidget
+    entitlements:
+      path: FamilyPlannerWatch/FamilyPlannerWatch.entitlements
+      properties:
+        # The folder in which the watch app leaves today's snapshot for its complication.
+        com.apple.security.application-groups:
+          - group.de.babranyi.familyplanner
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.babranyi.familyplanner.watchkitapp
@@ -88,6 +96,26 @@ targets:
         INFOPLIST_FILE: FamilyPlannerWidget/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Familienplaner
         TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+  # The complication on the watch face: next appointment and open pickup, from the snapshot in the shared folder.
+  FamilyPlannerWatchWidget:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - FamilyPlannerWatchWidget
+      - FamilyPlannerShared
+    entitlements:
+      path: FamilyPlannerWatchWidget/FamilyPlannerWatchWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.babranyi.familyplanner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.babranyi.familyplanner.watchkitapp.widget
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: FamilyPlannerWatchWidget/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Familienplaner
         SKIP_INSTALL: YES
   # "Teilen" from any app: leaves a photo or a text in the shared folder; the app reads it when it is opened.
   FamilyPlannerShare:
