@@ -69,11 +69,18 @@ jobs:
               codesign --force --sign - "$framework"
             done
           fi
-          # The watch app inside the iOS app needs the same treatment (it has no entitlements of its own).
+          # The watch app inside the iOS app needs the same treatment. It and its complication share the App Group
+          # (the complication reads what the watch app leaves there), so both are signed with their entitlements,
+          # the complication first because it sits inside the watch app.
           for watch in "$APP"/Watch/*.app; do
             [ -d "$watch" ] || continue
+            for complication in "$watch"/PlugIns/*.appex; do
+              [ -d "$complication" ] || continue
+              echo "Signing $complication"
+              codesign --force --sign - --entitlements FamilyPlannerWatchWidget/FamilyPlannerWatchWidget.entitlements "$complication"
+            done
             echo "Signing $watch"
-            codesign --force --sign - "$watch"
+            codesign --force --sign - --entitlements FamilyPlannerWatch/FamilyPlannerWatch.entitlements "$watch"
           done
           # The widget extension carries the App Group, so it is signed with its own entitlements.
           for widget in "$APP"/PlugIns/*.appex; do
@@ -83,6 +90,23 @@ jobs:
           done
           codesign --force --sign - --entitlements FamilyPlanner/FamilyPlanner.entitlements "$APP"
           codesign -d --entitlements :- "$APP"
+
+      # Everything that shares data through the App Group must carry it, or it silently sees an empty folder (the
+      # complication once stayed empty although the watch app showed the appointment). A part without it stops the run.
+      - name: Check that every part carries the App Group
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/FamilyPlanner.xcarchive/Products/Applications/*.app)
+          missing=0
+          for part in "$APP" "$APP"/PlugIns/*.appex "$APP"/Watch/*.app "$APP"/Watch/*.app/PlugIns/*.appex; do
+            [ -d "$part" ] || continue
+            if codesign -d --entitlements :- "$part" 2>/dev/null | grep -q "group.de.babranyi.familyplanner"; then
+              echo "App Group present: $part"
+            else
+              echo "::error::App Group missing: $part"
+              missing=1
+            fi
+          done
+          exit $missing
 
       - name: Export and upload to TestFlight
         env:
