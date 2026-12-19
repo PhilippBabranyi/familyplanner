@@ -27,6 +27,11 @@ struct SeedLink: View {
 
     private var animatesDrift: Bool { !reduceMotion && !isUITesting }
 
+    private var driftAnimation: Animation? {
+        guard animatesDrift else { return nil }
+        return .easeInOut(duration: SeedMotion.duration).repeatForever(autoreverses: true).delay(driftDelay)
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: -2) {
@@ -47,10 +52,7 @@ struct SeedLink: View {
         .offset(x: isDrifting ? SeedMotion.sway.width : -SeedMotion.sway.width,
                 y: isDrifting ? SeedMotion.sway.height : 0)
         .rotationEffect(.degrees(isDrifting ? SeedMotion.swing : -SeedMotion.swing))
-        .animation(
-            animatesDrift ? .easeInOut(duration: SeedMotion.duration).repeatForever(autoreverses: true).delay(driftDelay) : nil,
-            value: isDrifting
-        )
+        .animation(driftAnimation, value: isDrifting)
         .onAppear { isDrifting = animatesDrift }
         .accessibilityLabel(route.title)
         .accessibilityIdentifier("seed-\(route.rawValue)")
