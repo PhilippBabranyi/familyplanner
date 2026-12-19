@@ -54,8 +54,10 @@ final class TaskLanesTests: XCTestCase {
 
     func testTasksOfALaterSeriesWeekAreNotListedInAnyLane() {
         var board = TaskBoard(tasks: [
-            task("soon", nil, series: "s", dueOn: "2026-12-20"), task("later", nil, series: "s", dueOn: "2027-02-01"),
-            task("soon2", "Alex", series: "s", dueOn: "2026-12-21"), task("later2", "Alex", series: "s", dueOn: "2027-02-02")
+            task("soon", nil, series: "s", dueOn: "2026-12-20"),
+            task("later", nil, series: "s", dueOn: "2027-02-01"),
+            task("soon2", "Alex", series: "s", dueOn: "2026-12-21"),
+            task("later2", "Alex", series: "s", dueOn: "2027-02-02")
         ])
         board.shownUntil = "2026-12-26"
         XCTAssertEqual(board.newTasks.map(\.id), ["soon"])
