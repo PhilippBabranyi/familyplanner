@@ -124,10 +124,11 @@ final class OfflineFallbackProtocol: URLProtocol {
 
     private static func readAll(_ stream: InputStream) -> Data {
         var data = Data()
-        stream.open()
+        if stream.streamStatus == .notOpen { stream.open() }
         defer { stream.close() }
         var buffer = [UInt8](repeating: 0, count: 4096)
-        while stream.hasBytesAvailable {
+        // read blocks until bytes are there; 0 means the end, a negative number an error.
+        while true {
             let count = stream.read(&buffer, maxLength: buffer.count)
             if count <= 0 { break }
             data.append(buffer, count: count)
