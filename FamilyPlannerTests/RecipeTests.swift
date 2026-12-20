@@ -161,7 +161,7 @@ final class RecipeFlowTests: XCTestCase {
         await model.loadTargets()
         model.setPeople(2)
         let result = await model.addToList()
-        XCTAssertEqual(result, RecipeAddResult(listName: "Einkauf", added: 4, skipped: 0))
+        XCTAssertEqual(result, RecipeAddResult(listName: "Einkauf", added: 4, merged: 0, skipped: 0))
         let lists = try await demo.loadLists()
         XCTAssertEqual(lists.map(\.name), ["Einkauf"])
         XCTAssertEqual(lists.first?.kind, .shopping)
@@ -202,7 +202,7 @@ final class RecipeFlowTests: XCTestCase {
         XCTAssertEqual(items.map(\.name), ["Mehl", "Milch"])
     }
 
-    func testWhatIsAlreadyOnTheListIsNotAddedTwice() async throws {
+    func testWhatIsAlreadyOnTheListGetsTheAmountAddedUp() async throws {
         let demo = await source()
         let list = try await demo.createList(name: "Wocheneinkauf", kind: .shopping)
         _ = try await demo.addListItem(listId: list.id, draft: CustomListItemDraft(name: "mehl", quantity: "1 kg"))
@@ -210,9 +210,12 @@ final class RecipeFlowTests: XCTestCase {
         await model.read(photo: Data([1]))
         await model.loadTargets()
         let result = await model.addToList()
-        XCTAssertEqual(result, RecipeAddResult(listName: "Wocheneinkauf", added: 3, skipped: 1))
+        XCTAssertEqual(result, RecipeAddResult(listName: "Wocheneinkauf", added: 3, merged: 1, skipped: 0))
         let after = try await demo.loadListItems(listId: list.id)
         XCTAssertEqual(after.count, 4)
+        let flour = try XCTUnwrap(after.first { $0.name == "mehl" })
+        XCTAssertEqual(flour.quantity, "1,25 kg")
+        XCTAssertEqual(flour.note, "+250 g Pfannkuchen")
     }
 
     func testAFinishedItemOnTheListDoesNotBlockANewOne() async throws {

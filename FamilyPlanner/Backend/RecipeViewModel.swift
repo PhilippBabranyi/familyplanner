@@ -4,6 +4,8 @@ import Foundation
 struct RecipeItem: Identifiable, Equatable {
     let line: RecipeLine
     var isSelected: Bool
+    /// What the list already says about this ingredient, nil if it is not on it.
+    var hint: String?
 
     var id: Int { line.id }
     var name: String { line.name }
@@ -19,7 +21,11 @@ enum RecipeTarget: Hashable {
 
 struct RecipeAddResult: Equatable {
     let listName: String
+    /// New entries.
     let added: Int
+    /// Entries on the list whose amount was added up.
+    let merged: Int
+    /// Not touched: on the list already and no amount to add.
     let skipped: Int
 }
 
@@ -41,6 +47,8 @@ final class RecipeViewModel: ObservableObject {
 
     private let source: FamilyDataSource
     private var unselected: Set<Int> = []
+    /// What is on the chosen list now, to show and to add up with.
+    private var existing: [CustomListItem] = []
 
     init(source: FamilyDataSource) {
         self.source = source
@@ -90,6 +98,17 @@ final class RecipeViewModel: ObservableObject {
         shoppingLists = lists
         if case let .list(chosen) = target, lists.contains(chosen) { return }
         target = lists.first.map { .list($0) } ?? .new
+        await refreshExisting()
+    }
+
+    /// Looks at the chosen list again (after another list was chosen) and updates the hints.
+    func refreshExisting() async {
+        if case let .list(list) = target {
+            existing = (try? await source.loadListItems(listId: list.id)) ?? []
+        } else {
+            existing = []
+        }
+        rebuild()
     }
 
     /// Puts the selected ingredients on the list (a new shopping list if that was chosen). Nil if nothing was done.
@@ -102,16 +121,28 @@ final class RecipeViewModel: ObservableObject {
         do {
             let list = try await listToAddTo()
             let onList = try await source.loadListItems(listId: list.id)
-            let open = Set(onList.filter { !$0.isDone }.map { $0.name.lowercased() })
-            var added = 0
-            for item in chosen where !open.contains(item.name.lowercased()) {
-                let draft = CustomListItemDraft(
-                    name: item.name, quantity: item.quantity, note: recipe?.title ?? "", section: item.section
-                )
-                _ = try await source.addListItem(listId: list.id, draft: draft)
-                added += 1
+            let title = recipe?.title ?? ""
+            let actions = RecipeMerge.plan(lines: chosen.map(\.line), existing: onList, recipeTitle: title)
+            var added = 0, merged = 0, skipped = 0
+            for action in actions {
+                switch action {
+                case let .addNew(line):
+                    let draft = CustomListItemDraft(
+                        name: line.name, quantity: line.quantity, note: recipe?.title ?? "", section: line.section
+                    )
+                    _ = try await source.addListItem(listId: list.id, draft: draft)
+                    added += 1
+                case let .addUp(item, quantity, note):
+                    var draft = item.draft
+                    draft.quantity = quantity
+                    draft.note = note
+                    try await source.updateListItem(id: item.id, draft: draft)
+                    merged += 1
+                case .alreadyThere:
+                    skipped += 1
+                }
             }
-            let result = RecipeAddResult(listName: list.name, added: added, skipped: chosen.count - added)
+            let result = RecipeAddResult(listName: list.name, added: added, merged: merged, skipped: skipped)
             confirmation = Self.confirmationText(result)
             message = nil
             return result
@@ -122,9 +153,12 @@ final class RecipeViewModel: ObservableObject {
     }
 
     static func confirmationText(_ result: RecipeAddResult) -> String {
-        var text = result.added == 1
-            ? "1 Zutat steht auf der Liste „\(result.listName)“."
-            : "\(result.added) Zutaten stehen auf der Liste „\(result.listName)“."
+        var text = switch result.added {
+        case 0: "Auf der Liste „\(result.listName)“ gibt es keine neuen Zutaten."
+        case 1: "1 Zutat steht auf der Liste „\(result.listName)“."
+        default: "\(result.added) Zutaten stehen auf der Liste „\(result.listName)“."
+        }
+        if result.merged > 0 { text += " Bei \(result.merged) wurde die Menge ergänzt." }
         if result.skipped > 0 {
             text += result.skipped == 1 ? " 1 war schon drauf." : " \(result.skipped) waren schon drauf."
         }
@@ -141,6 +175,10 @@ final class RecipeViewModel: ObservableObject {
     }
 
     private func rebuild() {
-        items = (recipe?.scaled(to: people) ?? []).map { RecipeItem(line: $0, isSelected: !unselected.contains($0.id)) }
+        items = (recipe?.scaled(to: people) ?? []).map {
+            RecipeItem(
+                line: $0, isSelected: !unselected.contains($0.id), hint: RecipeMerge.hint(for: $0, existing: existing)
+            )
+        }
     }
 }
