@@ -90,6 +90,9 @@ final class InboxViewModel: ObservableObject {
         }
     }
 
+    /// The model for the "Rezept" button: it reads a recipe photo and fills a shopping list.
+    func makeRecipeModel() -> RecipeViewModel { RecipeViewModel(source: source) }
+
     /// Sends a photo of a document (invitation, letter, invoice) to be read and shows the suggestions that come back.
     /// True if the photo was dealt with, false if the server could not be reached.
     @discardableResult

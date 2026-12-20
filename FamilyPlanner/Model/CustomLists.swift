@@ -1,14 +1,14 @@
 import Foundation
 
 /// A free-form list of the family, e.g. a packing list. Its items are loaded separately.
-struct CustomList: Identifiable, Equatable {
+struct CustomList: Identifiable, Hashable {
     let id: String
     var name: String
     var kind: CustomListKind = .general
 }
 
 /// What a list is for. It decides the icon and a few details, nothing else.
-enum CustomListKind: CaseIterable, Equatable {
+enum CustomListKind: CaseIterable, Hashable {
     case shopping, packing, tasks, general
 
     var title: String {

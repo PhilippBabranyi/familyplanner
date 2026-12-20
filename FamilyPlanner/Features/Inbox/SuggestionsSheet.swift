@@ -23,6 +23,7 @@ struct SuggestionsSheet: View {
                         PasteTextButton(inbox: inbox)
                         PhotoSuggestButton(inbox: inbox)
                     }
+                    RecipePhotoButton(inbox: inbox)
                     ReadMessage(inbox: inbox)
                     ForEach(week.openPickups()) { pickup in
                         OpenPickupCard(pickup: pickup, accounts: week.accounts, label: pickup.label) { member in

@@ -10,6 +10,7 @@
 // secret ANTHROPIC_API_KEY. Nothing secret is stored in this file.
 
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
+import { createRecipeReader, type RecipeReader } from "../_shared/recipe.ts";
 import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
 
 /** The signed-in person: who they are and which family they belong to. */
@@ -47,6 +48,8 @@ export interface Store {
 export interface Dependencies {
   store: Store;
   analyze: Analyzer;
+  /** Reads a photo of a recipe. Missing: recipe calls are answered with 503. */
+  readRecipe?: RecipeReader;
   push: PushSender;
   /** Today in Europe/Berlin as YYYY-MM-DD. */
   today: () => string;
@@ -112,6 +115,8 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     const photo = parsed.image as { mediaType?: unknown; data?: unknown } | undefined;
     const text = parsed.text;
     let image: { mediaType: string; data: string } | undefined;
+    const wantsRecipe = parsed.recipe === true;
+    if (wantsRecipe && photo === undefined) return json({ error: "image missing" }, 400);
     if (photo !== undefined) {
       if (
         typeof photo !== "object" || photo === null || typeof photo.data !== "string" || photo.data.length === 0 ||
@@ -122,6 +127,17 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       if (bytes > MAX_BODY_BYTES) return json({ error: "too large" }, 413);
       if (typeof text !== "string" || text.trim().length === 0) return json({ error: "text missing" }, 400);
       if (text.length > MAX_TEXT_CHARS) return json({ error: "text too long" }, 413);
+    }
+
+    // A recipe is only read and handed back: nothing is saved, nothing lands in the bell, no push.
+    if (wantsRecipe && image) {
+      if (!deps.readRecipe) return json({ error: "recipe unavailable" }, 503);
+      try {
+        return json({ recipe: await deps.readRecipe(image) });
+      } catch (error) {
+        console.error("recipe failed", error instanceof Error ? error.message : "unknown error");
+        return json({ error: "analysis unavailable" }, 503);
+      }
     }
 
     const hourAgo = new Date(deps.now().getTime() - 3600 * 1000);
@@ -233,6 +249,10 @@ if (!Deno.env.get("TEXT_INTAKE_TEST")) {
     Deno.env.get("ANTHROPIC_API_KEY"),
     Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
   );
+  const readRecipe = createRecipeReader(
+    Deno.env.get("ANTHROPIC_API_KEY"),
+    Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
+  );
   const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
   const keyPem = Deno.env.get("APNS_KEY_P8");
   const keyId = Deno.env.get("APNS_KEY_ID");
@@ -242,5 +262,5 @@ if (!Deno.env.get("TEXT_INTAKE_TEST")) {
     : null;
   if (!apns) console.error("push is off: APNS_KEY_P8, APNS_KEY_ID or APNS_TEAM_ID is not set");
   const push = createApnsSender(apns);
-  Deno.serve((req) => handleRequest(req, { store, analyze, push, today, now: () => new Date() }));
+  Deno.serve((req) => handleRequest(req, { store, analyze, readRecipe, push, today, now: () => new Date() }));
 }
