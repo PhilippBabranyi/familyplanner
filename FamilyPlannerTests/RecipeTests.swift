@@ -372,16 +372,18 @@ final class RecipeMergeTests: XCTestCase {
     }
 
     func testTheHintTellsWhatHappens() {
+        func hint(_ new: RecipeLine, _ existing: [CustomListItem]) -> String? {
+            RecipeMerge.hint(for: new, existing: existing)
+        }
+        XCTAssertEqual(hint(line("Mehl", "250 g"), [item("Mehl", "500 g")]), "steht schon drauf: 500 g → 750 g")
+        XCTAssertEqual(hint(line("Salz", ""), [item("Salz")]), "steht schon drauf")
         XCTAssertEqual(
-            plan([line("Mehl", "250 g")], [item("Mehl", "500 g")])[0].hint, "steht schon drauf: 500 g → 750 g"
-        )
-        XCTAssertEqual(plan([line("Salz", "")], [item("Salz")])[0].hint, "steht schon drauf")
-        XCTAssertEqual(
-            plan([line("Zucker", "2 EL")], [item("Zucker", "500 g")])[0].hint,
+            hint(line("Zucker", "2 EL"), [item("Zucker", "500 g")]),
             "steht schon drauf: 500 g (andere Einheit, eigener Eintrag)"
         )
-        XCTAssertNil(plan([line("Rotkohl", "1 Stk")], [item("Rotkohl", "1 Stk", done: true)])[0].hint)
-        XCTAssertNil(plan([line("Speck", "4 Stk")], [item("Rotkohl", "1 Stk")])[0].hint)
+        XCTAssertEqual(hint(line("Salz", ""), [item("Salz", "1 Pck")]), "steht schon drauf: 1 Pck (eigener Eintrag)")
+        XCTAssertNil(hint(line("Rotkohl", "1 Stk"), [item("Rotkohl", "1 Stk", done: true)]))
+        XCTAssertNil(hint(line("Speck", "4 Stk"), [item("Rotkohl", "1 Stk")]))
     }
 }
 

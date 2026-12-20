@@ -112,7 +112,12 @@ struct RecipeSheet: View {
                             HStack {
                                 Image(systemName: item.isSelected ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(item.isSelected ? Theme.accent : Theme.seed)
-                                Text(item.name).foregroundStyle(Theme.text)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.name).foregroundStyle(Theme.text)
+                                    if let hint = item.hint {
+                                        Text(hint).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                                    }
+                                }
                                 Spacer()
                                 Text(item.quantity).foregroundStyle(Theme.muted)
                             }
@@ -122,6 +127,7 @@ struct RecipeSheet: View {
                     }
                 }
             }
+            .onChange(of: model.target) { _, _ in Task { await model.refreshExisting() } }
             .navigationTitle("Rezept")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
