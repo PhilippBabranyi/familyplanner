@@ -89,14 +89,14 @@ final class RecipeScalingTests: XCTestCase {
 
 @MainActor
 final class RecipeFlowTests: XCTestCase {
-    private func source(recipe: Recipe? = pancakes) -> DemoDataSource {
+    private func source(recipe: Recipe? = pancakes) async -> DemoDataSource {
         let source = DemoDataSource()
-        source.recipeToRead = recipe
+        await source.setRecipeToRead(recipe)
         return source
     }
 
     func testAReadRecipeStartsWithItsOwnPortionsAndEverythingSelected() async {
-        let model = RecipeViewModel(source: source())
+        let model = RecipeViewModel(source: await source())
         await model.read(photo: Data([1, 2, 3]))
         XCTAssertEqual(model.recipe, pancakes)
         XCTAssertEqual(model.people, 4)
@@ -105,7 +105,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testChangingThePeopleChangesTheAmounts() async {
-        let model = RecipeViewModel(source: source())
+        let model = RecipeViewModel(source: await source())
         await model.read(photo: Data([1]))
         model.setPeople(8)
         XCTAssertEqual(model.items.map(\.quantity), ["500 g", "1 l", "6", ""])
@@ -114,7 +114,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testAPhotoWithoutRecipeSaysSo() async {
-        let model = RecipeViewModel(source: source(recipe: nil))
+        let model = RecipeViewModel(source: await source(recipe: nil))
         await model.read(photo: Data([1]))
         XCTAssertNil(model.recipe)
         XCTAssertEqual(model.message, "Auf dem Foto habe ich kein Rezept mit Zutaten gefunden.")
@@ -122,15 +122,15 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testAPhotoThatCannotBeReadAsksForAnotherOne() async {
-        let model = RecipeViewModel(source: source())
+        let model = RecipeViewModel(source: await source())
         await model.read(photo: nil)
         XCTAssertNil(model.recipe)
         XCTAssertEqual(model.message, "Das Foto konnte nicht gelesen werden. Bitte ein anderes versuchen.")
     }
 
     func testWhenTheServerFailsThereIsAFriendlyMessage() async {
-        let demo = source()
-        demo.recipeFails = true
+        let demo = await source()
+        await demo.setRecipeFails(true)
         let model = RecipeViewModel(source: demo)
         await model.read(photo: Data([1]))
         XCTAssertNil(model.recipe)
@@ -138,14 +138,14 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testWithoutAShoppingListANewOneIsOffered() async {
-        let model = RecipeViewModel(source: source())
+        let model = RecipeViewModel(source: await source())
         await model.loadTargets()
         XCTAssertEqual(model.target, .new)
         XCTAssertEqual(model.newListName, "Einkauf")
     }
 
     func testAShoppingListIsPreselectedAndOtherKindsAreNotOffered() async throws {
-        let demo = source()
+        let demo = await source()
         _ = try await demo.createList(name: "Packliste", kind: .packing)
         let groceries = try await demo.createList(name: "Wocheneinkauf", kind: .shopping)
         let model = RecipeViewModel(source: demo)
@@ -155,7 +155,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testAddingToANewListCreatesAShoppingList() async throws {
-        let demo = source()
+        let demo = await source()
         let model = RecipeViewModel(source: demo)
         await model.read(photo: Data([1]))
         await model.loadTargets()
@@ -173,7 +173,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testAddingToAnExistingListKeepsWhatIsThere() async throws {
-        let demo = source()
+        let demo = await source()
         let list = try await demo.createList(name: "Wocheneinkauf", kind: .shopping)
         _ = try await demo.addListItem(listId: list.id, draft: CustomListItemDraft(name: "Butter"))
         let model = RecipeViewModel(source: demo)
@@ -189,7 +189,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testWhatIsNotWantedStaysOff() async throws {
-        let demo = source()
+        let demo = await source()
         let model = RecipeViewModel(source: demo)
         await model.read(photo: Data([1]))
         await model.loadTargets()
@@ -203,7 +203,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testWhatIsAlreadyOnTheListIsNotAddedTwice() async throws {
-        let demo = source()
+        let demo = await source()
         let list = try await demo.createList(name: "Wocheneinkauf", kind: .shopping)
         _ = try await demo.addListItem(listId: list.id, draft: CustomListItemDraft(name: "mehl", quantity: "1 kg"))
         let model = RecipeViewModel(source: demo)
@@ -211,11 +211,12 @@ final class RecipeFlowTests: XCTestCase {
         await model.loadTargets()
         let result = await model.addToList()
         XCTAssertEqual(result, RecipeAddResult(listName: "Wocheneinkauf", added: 3, skipped: 1))
-        XCTAssertEqual(try await demo.loadListItems(listId: list.id).count, 4)
+        let after = try await demo.loadListItems(listId: list.id)
+        XCTAssertEqual(after.count, 4)
     }
 
     func testAFinishedItemOnTheListDoesNotBlockANewOne() async throws {
-        let demo = source()
+        let demo = await source()
         let list = try await demo.createList(name: "Wocheneinkauf", kind: .shopping)
         let old = try await demo.addListItem(listId: list.id, draft: CustomListItemDraft(name: "Mehl"))
         try await demo.setListItemDone(id: old.id, done: true)
@@ -227,7 +228,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testNothingSelectedAddsNothingAndCreatesNoList() async throws {
-        let demo = source()
+        let demo = await source()
         let model = RecipeViewModel(source: demo)
         await model.read(photo: Data([1]))
         await model.loadTargets()
@@ -235,11 +236,12 @@ final class RecipeFlowTests: XCTestCase {
         XCTAssertFalse(model.canAdd)
         let result = await model.addToList()
         XCTAssertNil(result)
-        XCTAssertTrue(try await demo.loadLists().isEmpty)
+        let lists = try await demo.loadLists()
+        XCTAssertTrue(lists.isEmpty)
     }
 
     func testABlankNameForTheNewListFallsBackToEinkauf() async throws {
-        let demo = source()
+        let demo = await source()
         let model = RecipeViewModel(source: demo)
         await model.read(photo: Data([1]))
         await model.loadTargets()
@@ -249,7 +251,7 @@ final class RecipeFlowTests: XCTestCase {
     }
 
     func testAfterAddingTheSheetCanBeClosedAndTheRecipeIsDone() async {
-        let model = RecipeViewModel(source: source())
+        let model = RecipeViewModel(source: await source())
         await model.read(photo: Data([1]))
         await model.loadTargets()
         _ = await model.addToList()
