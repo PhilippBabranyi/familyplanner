@@ -82,6 +82,7 @@ protocol FamilyDataSource {
     /// Deletes the list with all its items.
     func deleteList(id: String) async throws
     func renameList(id: String, name: String) async throws
+    func setListKind(id: String, kind: CustomListKind) async throws
     func loadListItems(listId: String) async throws -> [CustomListItem]
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem
     func updateListItem(id: String, draft: CustomListItemDraft) async throws

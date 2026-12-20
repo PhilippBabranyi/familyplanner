@@ -76,6 +76,20 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// Gives an existing list another kind (icon, groups, "im Korb"); the items stay as they are.
+    @discardableResult
+    func changeKind(of list: CustomList, to kind: CustomListKind) async -> Bool {
+        do {
+            try await source.setListKind(id: list.id, kind: kind)
+            if let index = lists.firstIndex(where: { $0.id == list.id }) { lists[index].kind = kind }
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = "Die Art der Liste konnte nicht geändert werden."
+            return false
+        }
+    }
+
     @discardableResult
     func delete(_ list: CustomList) async -> Bool {
         do {

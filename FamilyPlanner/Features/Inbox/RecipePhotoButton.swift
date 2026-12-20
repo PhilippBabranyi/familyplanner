@@ -96,8 +96,8 @@ struct RecipeSheet: View {
                     }
                 }
                 Section("Auf welche Liste?") {
-                    Picker("Einkaufsliste", selection: $model.target) {
-                        ForEach(model.shoppingLists) { Text($0.name).tag(RecipeTarget.list($0)) }
+                    Picker("Liste", selection: $model.target) {
+                        ForEach(model.shoppingLists + model.otherLists) { Text($0.name).tag(RecipeTarget.list($0)) }
                         Text("Neue Einkaufsliste").tag(RecipeTarget.new)
                     }
                     .accessibilityIdentifier("recipe-list")

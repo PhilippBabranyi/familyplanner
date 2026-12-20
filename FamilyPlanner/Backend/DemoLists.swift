@@ -22,6 +22,11 @@ extension DemoDataSource {
         customLists[index].name = name
     }
 
+    func setListKind(id: String, kind: CustomListKind) async throws {
+        guard let index = customLists.firstIndex(where: { $0.id == id }) else { return }
+        customLists[index].kind = kind
+    }
+
     func deleteList(id: String) async throws {
         customLists.removeAll { $0.id == id }
         customItems[id] = nil

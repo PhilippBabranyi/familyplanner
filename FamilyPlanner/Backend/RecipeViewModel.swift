@@ -32,6 +32,8 @@ final class RecipeViewModel: ObservableObject {
     @Published private(set) var people = Recipe.defaultPeople
     @Published private(set) var items: [RecipeItem] = []
     @Published private(set) var shoppingLists: [CustomList] = []
+    /// Lists of another kind: the ingredients can go there too.
+    @Published private(set) var otherLists: [CustomList] = []
     @Published var target: RecipeTarget = .new
     @Published var newListName = RecipeViewModel.newListDefaultName
     @Published private(set) var isReading = false
@@ -86,9 +88,11 @@ final class RecipeViewModel: ObservableObject {
 
     /// Looks for the shopping lists that exist; the first one is preselected, without any a new one is offered.
     func loadTargets() async {
-        let lists = ((try? await source.loadLists()) ?? []).filter { $0.kind == .shopping }
+        let all = (try? await source.loadLists()) ?? []
+        let lists = all.filter { $0.kind == .shopping }
         shoppingLists = lists
-        if case let .list(chosen) = target, lists.contains(chosen) { return }
+        otherLists = all.filter { $0.kind != .shopping }
+        if case let .list(chosen) = target, all.contains(chosen) { return }
         target = lists.first.map { .list($0) } ?? .new
     }
 

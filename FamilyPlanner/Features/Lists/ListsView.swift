@@ -149,6 +149,13 @@ struct ListsView: View {
                 renameName = list.name
                 toRename = list
             }
+            Menu("Art ändern", systemImage: list.kind.systemImage) {
+                ForEach(CustomListKind.allCases, id: \.self) { kind in
+                    Button(kind.title, systemImage: kind.systemImage) {
+                        Task { await model.changeKind(of: list, to: kind) }
+                    }
+                }
+            }
             Button("Kopieren (als Vorlage)", systemImage: "doc.on.doc") {
                 copyName = "\(list.name) (Kopie)"
                 toCopy = list

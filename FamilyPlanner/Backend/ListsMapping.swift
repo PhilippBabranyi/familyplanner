@@ -93,6 +93,10 @@ extension SupabaseDataSource {
         return row.makeList()
     }
 
+    func setListKind(id: String, kind: CustomListKind) async throws {
+        try await client.from("custom_lists").update(["kind": kind.databaseValue]).eq("id", value: id).execute()
+    }
+
     func deleteList(id: String) async throws {
         try await client.from("custom_lists").delete().eq("id", value: id).execute()
     }
@@ -130,4 +134,9 @@ extension SupabaseDataSource {
     func deleteListItem(id: String) async throws {
         try await client.from("custom_list_items").delete().eq("id", value: id).execute()
     }
+}
+
+extension FamilyDataSource {
+    // Sources without lists (tests) cannot change a list.
+    func setListKind(id: String, kind: CustomListKind) async throws { throw DataSourceError.unsupported }
 }
