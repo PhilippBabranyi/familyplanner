@@ -75,3 +75,15 @@ enum RecipeQuantity {
 struct RecipeAnswer: Decodable {
     let recipe: Recipe?
 }
+
+extension Recipe {
+    /// A small invented recipe for the demo data.
+    static let demo = Recipe(
+        title: "Pfannkuchen", servings: 4,
+        ingredients: [
+            RecipeIngredient(name: "Mehl", amount: 250, unit: "g", group: "Backen"),
+            RecipeIngredient(name: "Milch", amount: 0.5, unit: "l", group: "Sonstiges"),
+            RecipeIngredient(name: "Eier", amount: 3, unit: "", group: "Sonstiges")
+        ]
+    )
+}

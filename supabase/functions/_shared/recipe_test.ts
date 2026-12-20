@@ -1,11 +1,11 @@
 // Run with: deno test --allow-env supabase/functions/_shared
 import { assertEquals, assertRejects, assertStringIncludes } from "jsr:@std/assert@1";
 import { AnalysisUnavailable } from "./analyze.ts";
-import { checkRecipe, createRecipeReader, RECIPE_PROMPT } from "./recipe.ts";
+import { checkRecipe, createRecipeReader, RECIPE_PROMPT, type Recipe } from "./recipe.ts";
 
 const image = { mediaType: "image/jpeg", data: "AAAA" };
 
-const good = {
+const good: Recipe = {
   title: "Pfannkuchen",
   servings: 4,
   ingredients: [

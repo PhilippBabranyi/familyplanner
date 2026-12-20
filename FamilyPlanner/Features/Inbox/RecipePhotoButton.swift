@@ -28,7 +28,7 @@ struct RecipePhotoButton: View {
                 }
                 .accessibilityIdentifier("recipe-library")
             } label: {
-                Label(model.isReading ? "Ich lese das Rezept …" : "Rezept → Einkaufsliste", systemImage: "fork.knife")
+                Label(model.isReading ? "Ich lese das Rezept …" : "Rezept → Einkauf", systemImage: "fork.knife")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .frame(maxWidth: .infinity, minHeight: 48)

@@ -103,11 +103,6 @@ extension FamilyDataSource {
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw DataSourceError.unsupported }
     func loadLastMailAt() async throws -> Date? { nil }
     func submitText(_ text: String) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
-    func readRecipe(_ jpeg: Data) async throws -> Recipe? {
-        if recipeFails { throw DataSourceError.unsupported }
-        return recipeToRead
-    }
-
     func submitPhoto(_ jpeg: Data) async throws -> TextIntakeResult { throw DataSourceError.unsupported }
     func readRecipe(_ jpeg: Data) async throws -> Recipe? { throw DataSourceError.unsupported }
     func setCashReady(sourceId: String, day: String, ready: Bool) async throws {}
@@ -153,14 +148,7 @@ actor DemoDataSource: FamilyDataSource {
     var customLists: [CustomList] = []
     var customItems: [String: [CustomListItem]] = [:]
     /// What a photo of a recipe gives: a small invented recipe, or nothing. `recipeFails`: the server is down.
-    var recipeToRead: Recipe? = Recipe(
-        title: "Pfannkuchen", servings: 4,
-        ingredients: [
-            RecipeIngredient(name: "Mehl", amount: 250, unit: "g", group: "Backen"),
-            RecipeIngredient(name: "Milch", amount: 0.5, unit: "l", group: "Sonstiges"),
-            RecipeIngredient(name: "Eier", amount: 3, unit: "", group: "Sonstiges")
-        ]
-    )
+    var recipeToRead: Recipe? = .demo
     var recipeFails = false
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.
     private(set) var calendarLoads = 0
