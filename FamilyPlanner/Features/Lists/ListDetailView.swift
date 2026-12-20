@@ -8,16 +8,75 @@ struct ListDetailView: View {
     @State private var target: ListItemTarget?
     @State private var deleting: CustomListItem?
     @State private var askToMakeTasks = false
-    @State private var swipeClaim = SwipeClaim()
 
+    /// A native list scrolls and swipes the way the system does; a hand-made swipe gesture once got in the way of
+    /// scrolling.
     var body: some View {
-        ScrollView {
+        List {
+            header.listCard(top: 24)
+            ForEach(model.content.sections) { section in
+                Text(section.title.uppercased())
+                    .font(.system(size: 12, weight: .bold))
+                    .tracking(1.2)
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+                    .listCard()
+                ForEach(section.items) { item in
+                    ListItemRow(
+                        item: item, assignee: assigneeName(item),
+                        toggle: { Task { await model.toggle(item) } },
+                        edit: { target = ListItemTarget(item: item) }
+                    )
+                    .listCard()
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button { deleting = item } label: { Label("Löschen", systemImage: "trash") }
+                            .tint(.red)
+                    }
+                    .contextMenu {
+                        Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
+                        Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
+                    }
+                }
+            }
+            Color.clear.frame(height: 100).listCard()
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .listRowSpacing(10)
+        .scrollIndicators(.hidden)
+        .refreshable { await model.open(list) }
+        .task { await model.open(list) }
+        .sheet(item: $target) { target in
+            ListItemForm(
+                existing: target.item, sections: model.content.sectionTitles(for: list.kind), members: model.members
+            ) { draft in
+                if let item = target.item { return await model.update(item, with: draft) }
+                return await model.add(draft, to: list)
+            }
+        }
+        .confirmationDialog(
+            "Als Aufgaben übernehmen?", isPresented: $askToMakeTasks, titleVisibility: .visible
+        ) {
+            Button("Aufgaben anlegen") { Task { await model.makeTasks() } }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Aus \(model.content.openTaskDrafts.count) offenen Einträgen werden Aufgaben, die Liste bleibt.")
+        }
+        .confirmDelete(
+            $deleting, title: "Eintrag löschen?", name: { $0.name },
+            onDelete: { item in Task { await model.remove(item) } }
+        )
+    }
+
+    private var header: some View {
             VStack(alignment: .leading, spacing: 10) {
                 Button(action: close) {
                     Label("Listen", systemImage: "chevron.left")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Theme.muted)
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("list-back")
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: list.kind.systemImage)
@@ -60,55 +119,7 @@ struct ListDetailView: View {
                         .frame(maxWidth: .infinity, minHeight: 90)
                         .accessibilityIdentifier("list-empty")
                 }
-                ForEach(model.content.sections) { section in
-                    Text(section.title.uppercased())
-                        .font(.system(size: 12, weight: .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(Theme.muted)
-                        .padding(.horizontal, 8)
-                        .padding(.top, 6)
-                    ForEach(section.items) { item in
-                        ListItemRow(
-                            item: item, assignee: assigneeName(item),
-                            toggle: { Task { await model.toggle(item) } },
-                            edit: { target = ListItemTarget(item: item) }
-                        )
-                        .swipeToDelete(claim: swipeClaim, onDelete: { deleting = item })
-                        .contextMenu {
-                            Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
-                            Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
-                        }
-                    }
-                }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-            .padding(.bottom, 110)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollIndicators(.hidden)
-        .refreshable { await model.open(list) }
-        .task { await model.open(list) }
-        .sheet(item: $target) { target in
-            ListItemForm(
-                existing: target.item, sections: model.content.sectionTitles(for: list.kind), members: model.members
-            ) { draft in
-                if let item = target.item { return await model.update(item, with: draft) }
-                return await model.add(draft, to: list)
-            }
-        }
-        .confirmationDialog(
-            "Als Aufgaben übernehmen?", isPresented: $askToMakeTasks, titleVisibility: .visible
-        ) {
-            Button("Aufgaben anlegen") { Task { await model.makeTasks() } }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Aus \(model.content.openTaskDrafts.count) offenen Einträgen werden Aufgaben, die Liste bleibt.")
-        }
-        .confirmDelete(
-            $deleting, title: "Eintrag löschen?", name: { $0.name },
-            onDelete: { item in Task { await model.remove(item) } }
-        )
     }
 
     private var addButton: some View {
@@ -194,5 +205,14 @@ private struct ListItemRow: View {
         .frame(minHeight: 52)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .accessibilityIdentifier("list-item-\(item.id)")
+    }
+}
+
+private extension View {
+    /// A row of the list without the look of a table row: no background, no line, the screen's side margins.
+    func listCard(top: CGFloat = 0) -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: top, leading: 20, bottom: 0, trailing: 20))
     }
 }
