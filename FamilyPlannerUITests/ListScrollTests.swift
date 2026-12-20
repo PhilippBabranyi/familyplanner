@@ -42,6 +42,8 @@ final class ListScrollTests: XCTestCase {
 
         let before = first.frame.minY
         app.swipeUp()
-        XCTAssertLessThan(first.frame.minY, before - 100, "the list has to move when the finger swipes up")
+        // A native list drops the rows that left the screen, so a moved entry may be gone altogether.
+        let moved = !first.exists || first.frame.minY < before - 100
+        XCTAssertTrue(moved, "the list has to move when the finger swipes up")
     }
 }
