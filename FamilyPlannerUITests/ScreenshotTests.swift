@@ -54,6 +54,17 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["tab-lists"].tap()
         XCTAssertTrue(app.buttons["lists-kind"].waitForExistence(timeout: 5))
         capture("06a-lists")
+        addShoppingListWithTomatoes(in: app)
+        capture("06b-shopping-list")
+
+        // The dandelion button leads back to the start screen from anywhere.
+        XCTAssertTrue(app.buttons["tab-start"].waitForExistence(timeout: 5))
+        app.buttons["tab-start"].tap()
+        XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 5))
+    }
+
+    /// Creates a list "Wocheneinkauf" with one item. Shopping is a kind of list, and it is the default kind.
+    private func addShoppingListWithTomatoes(in app: XCUIApplication) {
         let input = app.textFields["lists-input"]
         input.tap()
         input.typeText("Wocheneinkauf")
@@ -66,12 +77,6 @@ final class ScreenshotTests: XCTestCase {
         itemName.typeText("Tomaten")
         app.buttons["list-form-save"].tap()
         XCTAssertTrue(app.staticTexts["Tomaten"].waitForExistence(timeout: 5))
-        capture("06b-shopping-list")
-
-        // The dandelion button leads back to the start screen from anywhere.
-        XCTAssertTrue(app.buttons["tab-start"].waitForExistence(timeout: 5))
-        app.buttons["tab-start"].tap()
-        XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 5))
     }
 
     private func capture(_ name: String) {
