@@ -277,7 +277,8 @@ final class RecipeOnAnyListTests: XCTestCase {
         XCTAssertEqual(result, RecipeAddResult(listName: "Weihnachten", added: 4, skipped: 0))
         let items = try await demo.loadListItems(listId: xmas.id)
         XCTAssertEqual(items.count, 4)
-        XCTAssertEqual(try await demo.loadLists().count, 1, "no extra list was created")
+        let stored = try await demo.loadLists()
+        XCTAssertEqual(stored.count, 1, "no extra list was created")
     }
 
     func testAShoppingListStillComesFirst() async throws {
@@ -297,7 +298,8 @@ final class ChangeListKindTests: XCTestCase {
     func testTheKindOfAnExistingListCanBeChanged() async throws {
         let demo = DemoDataSource()
         let model = ListsViewModel(source: demo)
-        let list = try XCTUnwrap(await model.create(name: "Weihnachten"))
+        let created = await model.create(name: "Weihnachten")
+        let list = try XCTUnwrap(created)
         let changed = await model.changeKind(of: list, to: .shopping)
         XCTAssertTrue(changed)
         XCTAssertEqual(model.lists.first?.kind, .shopping)
