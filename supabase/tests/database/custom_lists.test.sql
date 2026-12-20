@@ -1,6 +1,6 @@
 -- Tests for free-form lists (pgTAP). All people and data are invented.
 begin;
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -56,6 +56,22 @@ select throws_ok(
   $$insert into public.custom_lists (family_id, name)
     values ('00000000-0000-0000-0000-0000000000f2', 'Not mine')$$,
   '42501', null, 'nobody can create a list in another family'
+);
+
+-- Kind of list: ordinary by default, shopping/packing/tasks allowed, anything else refused.
+select is(
+  (select kind from public.custom_lists where id = '00000000-0000-0000-0000-0000000000c1'),
+  'general', 'a list made without a kind is an ordinary list'
+);
+select lives_ok(
+  $$insert into public.custom_lists (family_id, name, kind)
+    values ('00000000-0000-0000-0000-0000000000f1', 'Groceries', 'shopping')$$,
+  'a shopping list can be created'
+);
+select throws_ok(
+  $$insert into public.custom_lists (family_id, name, kind)
+    values ('00000000-0000-0000-0000-0000000000f1', 'Odd', 'bogus')$$,
+  '23514', null, 'an unknown kind is refused'
 );
 
 -- A single item can be deleted, and it is really gone (not only hidden).
