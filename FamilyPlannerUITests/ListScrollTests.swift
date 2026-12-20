@@ -6,14 +6,15 @@ final class ListScrollTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func addItem(_ name: String, in app: XCUIApplication) {
+    /// A native list only builds the rows that are on the screen, so only the first entries can be looked for.
+    private func addItem(_ name: String, in app: XCUIApplication, verify: Bool) {
         app.buttons["list-add-item"].tap()
         let field = app.textFields["list-form-name"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText(name)
         app.buttons["list-form-save"].tap()
-        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
+        if verify { XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5)) }
     }
 
     func testTheListStillScrollsAfterAnEntryWasEdited() {
@@ -30,7 +31,7 @@ final class ListScrollTests: XCTestCase {
         app.buttons["lists-add"].tap()
         XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
         let names = (1...20).map { "Eintrag \(String(format: "%02d", $0))" }
-        names.forEach { addItem($0, in: app) }
+        for (index, name) in names.enumerated() { addItem(name, in: app, verify: index < 3) }
 
         // Edit the first entry and come back.
         app.staticTexts[names[0]].tap()
