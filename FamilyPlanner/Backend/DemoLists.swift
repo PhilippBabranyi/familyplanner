@@ -1,6 +1,14 @@
 import Foundation
 
 extension DemoDataSource {
+    func setRecipeToRead(_ recipe: Recipe?) { recipeToRead = recipe }
+    func setRecipeFails(_ fails: Bool) { recipeFails = fails }
+
+    func readRecipe(_ jpeg: Data) async throws -> Recipe? {
+        if recipeFails { throw DataSourceError.unsupported }
+        return recipeToRead
+    }
+
     func loadLists() async throws -> [CustomList] { customLists }
 
     func createList(name: String, kind: CustomListKind) async throws -> CustomList {

@@ -15,9 +15,12 @@ struct PhotoIntakeBody: Encodable {
     }
 
     let image: Image
+    /// Set for a recipe: the function only reads it and hands it back.
+    var recipe: Bool?
 
-    init(jpeg: Data) {
+    init(jpeg: Data, recipe: Bool? = nil) {
         image = Image(mediaType: "image/jpeg", data: jpeg.base64EncodedString())
+        self.recipe = recipe
     }
 }
 
@@ -27,6 +30,13 @@ extension SupabaseDataSource {
             "text-intake", options: FunctionInvokeOptions(body: PhotoIntakeBody(jpeg: jpeg))
         )
         return answer.nothingToDo ? .nothingToDo : .saved(answer.saved)
+    }
+
+    func readRecipe(_ jpeg: Data) async throws -> Recipe? {
+        let answer: RecipeAnswer = try await client.functions.invoke(
+            "text-intake", options: FunctionInvokeOptions(body: PhotoIntakeBody(jpeg: jpeg, recipe: true))
+        )
+        return answer.recipe
     }
 
     func submitText(_ text: String) async throws -> TextIntakeResult {
