@@ -258,3 +258,60 @@ final class RecipeFlowTests: XCTestCase {
         XCTAssertEqual(model.confirmation, "4 Zutaten stehen auf der Liste „Einkauf“.")
     }
 }
+
+/// "Weihnachten is no shopping list, but I want the ingredients on it."
+@MainActor
+final class RecipeOnAnyListTests: XCTestCase {
+    func testOtherListsCanBeChosenToo() async throws {
+        let demo = DemoDataSource()
+        await demo.setRecipeToRead(pancakes)
+        let xmas = try await demo.createList(name: "Weihnachten")
+        let model = RecipeViewModel(source: demo)
+        await model.read(photo: Data([1]))
+        await model.loadTargets()
+        XCTAssertEqual(model.shoppingLists, [])
+        XCTAssertEqual(model.otherLists, [xmas])
+        XCTAssertEqual(model.target, .new, "without a shopping list a new one is still the first offer")
+        model.target = .list(xmas)
+        let result = await model.addToList()
+        XCTAssertEqual(result, RecipeAddResult(listName: "Weihnachten", added: 4, skipped: 0))
+        let items = try await demo.loadListItems(listId: xmas.id)
+        XCTAssertEqual(items.count, 4)
+        XCTAssertEqual(try await demo.loadLists().count, 1, "no extra list was created")
+    }
+
+    func testAShoppingListStillComesFirst() async throws {
+        let demo = DemoDataSource()
+        _ = try await demo.createList(name: "Weihnachten")
+        let groceries = try await demo.createList(name: "Wocheneinkauf", kind: .shopping)
+        let model = RecipeViewModel(source: demo)
+        await model.loadTargets()
+        XCTAssertEqual(model.target, .list(groceries))
+        XCTAssertEqual(model.otherLists.map(\.name), ["Weihnachten"])
+    }
+}
+
+/// "A list that was made before the kinds existed can be given a kind afterwards."
+@MainActor
+final class ChangeListKindTests: XCTestCase {
+    func testTheKindOfAnExistingListCanBeChanged() async throws {
+        let demo = DemoDataSource()
+        let model = ListsViewModel(source: demo)
+        let list = try XCTUnwrap(await model.create(name: "Weihnachten"))
+        let changed = await model.changeKind(of: list, to: .shopping)
+        XCTAssertTrue(changed)
+        XCTAssertEqual(model.lists.first?.kind, .shopping)
+        let stored = try await demo.loadLists()
+        XCTAssertEqual(stored.first?.kind, .shopping)
+        XCTAssertEqual(stored.first?.name, "Weihnachten")
+    }
+
+    func testAFailingChangeKeepsTheOldKindAndSaysSo() async throws {
+        let model = ListsViewModel(source: ReadOnlySource())
+        await model.load()
+        let list = CustomList(id: "x", name: "Alt")
+        let changed = await model.changeKind(of: list, to: .packing)
+        XCTAssertFalse(changed)
+        XCTAssertEqual(model.errorMessage, "Die Art der Liste konnte nicht geändert werden.")
+    }
+}
