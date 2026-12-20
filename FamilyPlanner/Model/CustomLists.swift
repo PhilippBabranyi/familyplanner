@@ -4,6 +4,53 @@ import Foundation
 struct CustomList: Identifiable, Equatable {
     let id: String
     var name: String
+    var kind: CustomListKind = .general
+}
+
+/// What a list is for. It decides the icon and a few details, nothing else.
+enum CustomListKind: CaseIterable, Equatable {
+    case shopping, packing, tasks, general
+
+    var title: String {
+        switch self {
+        case .shopping: "Einkauf"
+        case .packing: "Packliste"
+        case .tasks: "Aufgaben"
+        case .general: "Sonstiges"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .shopping: "cart"
+        case .packing: "suitcase"
+        case .tasks: "checklist"
+        case .general: "list.bullet"
+        }
+    }
+
+    /// The word in the database.
+    var databaseValue: String {
+        switch self {
+        case .shopping: "shopping"
+        case .packing: "packing"
+        case .tasks: "tasks"
+        case .general: "general"
+        }
+    }
+
+    /// An unknown or missing word gives an ordinary list, so that a newer database never breaks the app.
+    init(databaseValue: String?) {
+        self = Self.allCases.first { $0.databaseValue == databaseValue } ?? .general
+    }
+
+    /// Headings offered when adding an item: the groups of the supermarket for a shopping list.
+    var suggestedSections: [String] {
+        self == .shopping ? ShoppingGroup.allCases.map(\.rawValue) : []
+    }
+
+    /// What ticking an item off means.
+    var doneWord: String { self == .shopping ? "im Korb" : "erledigt" }
 }
 
 struct CustomListItem: Identifiable, Equatable {
@@ -82,14 +129,21 @@ struct CustomListContent: Equatable {
     var doneCount: Int { items.filter(\.isDone).count }
 
     /// "14 von 32 erledigt", nil for an empty list.
-    var progressText: String? {
-        items.isEmpty ? nil : "\(doneCount) von \(items.count) erledigt"
+    var progressText: String? { progressText(for: .general) }
+
+    /// "14 von 32 im Korb" for a shopping list, nil for an empty list.
+    func progressText(for kind: CustomListKind) -> String? {
+        items.isEmpty ? nil : "\(doneCount) von \(items.count) \(kind.doneWord)"
     }
 
     /// The headings already used, to offer them again when adding an item.
-    var sectionTitles: [String] {
+    var sectionTitles: [String] { sectionTitles(for: .general) }
+
+    /// The same, plus the headings that the kind of list suggests.
+    func sectionTitles(for kind: CustomListKind) -> [String] {
         var titles: [String] = []
         for item in items where !item.section.isEmpty && !titles.contains(item.section) { titles.append(item.section) }
+        for suggested in kind.suggestedSections where !titles.contains(suggested) { titles.append(suggested) }
         return titles
     }
 

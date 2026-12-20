@@ -28,6 +28,10 @@ final class SeedSpreadTests: XCTestCase {
         XCTAssertGreaterThanOrEqual((rows.max() ?? 0) - (rows.min() ?? 0), 0.37)
     }
 
+    func testThereIsNoSeedForShoppingAnymore() {
+        XCTAssertEqual(Set(StartView.seedRoutes), [.week, .tasks, .lists, .more])
+    }
+
     func testBothSidesOfTheFlowerHaveAtLeastTwoSeeds() {
         let spots = StartView.seedSpots
         XCTAssertGreaterThanOrEqual(spots.filter { $0.x < 0.5 }.count, 2)

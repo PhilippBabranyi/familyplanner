@@ -76,7 +76,7 @@ protocol FamilyDataSource {
 
     // Free-form lists (packing list, ...)
     func loadLists() async throws -> [CustomList]
-    func createList(name: String) async throws -> CustomList
+    func createList(name: String, kind: CustomListKind) async throws -> CustomList
     /// Deletes the list with all its items.
     func deleteList(id: String) async throws
     func renameList(id: String, name: String) async throws
@@ -114,7 +114,10 @@ extension FamilyDataSource {
     func deleteAbsence(id: String) async throws { throw DataSourceError.unsupported }
     // Sources without lists (tests) have none.
     func loadLists() async throws -> [CustomList] { [] }
-    func createList(name: String) async throws -> CustomList { throw DataSourceError.unsupported }
+    func createList(name: String, kind: CustomListKind) async throws -> CustomList {
+        throw DataSourceError.unsupported
+    }
+    func createList(name: String) async throws -> CustomList { try await createList(name: name, kind: .general) }
     func deleteList(id: String) async throws { throw DataSourceError.unsupported }
     func renameList(id: String, name: String) async throws { throw DataSourceError.unsupported }
     func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws { throw DataSourceError.unsupported }

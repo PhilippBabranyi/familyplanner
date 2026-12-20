@@ -18,9 +18,8 @@ struct StartView: View {
     static let seedSpots = [
         Placement(route: .week, x: 0.14, y: 0.10, tilt: -18, delay: 1.5),
         Placement(route: .tasks, x: 0.86, y: 0.18, tilt: 26, delay: 3),
-        Placement(route: .shopping, x: 0.13, y: 0.30, tilt: -30, delay: 0.8),
-        Placement(route: .more, x: 0.84, y: 0.38, tilt: 38, delay: 2),
-        Placement(route: .lists, x: 0.22, y: 0.49, tilt: 22, delay: 2.6)
+        Placement(route: .more, x: 0.84, y: 0.40, tilt: 38, delay: 2),
+        Placement(route: .lists, x: 0.20, y: 0.48, tilt: 22, delay: 2.6)
     ]
 
     /// The destinations that have a floating seed on the dandelion.

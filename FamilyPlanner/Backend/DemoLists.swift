@@ -3,8 +3,8 @@ import Foundation
 extension DemoDataSource {
     func loadLists() async throws -> [CustomList] { customLists }
 
-    func createList(name: String) async throws -> CustomList {
-        let list = CustomList(id: UUID().uuidString, name: name)
+    func createList(name: String, kind: CustomListKind) async throws -> CustomList {
+        let list = CustomList(id: UUID().uuidString, name: name, kind: kind)
         customLists.append(list)
         return list
     }

@@ -20,11 +20,15 @@ struct ListDetailView: View {
                 }
                 .accessibilityIdentifier("list-back")
                 HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: list.kind.systemImage)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
                     Text(list.name)
                         .font(Theme.display(32))
                         .foregroundStyle(Theme.text)
                     Spacer()
-                    if let progress = model.content.progressText {
+                    if let progress = model.content.progressText(for: list.kind) {
                         Text(progress)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.text)
@@ -87,7 +91,7 @@ struct ListDetailView: View {
         .task { await model.open(list) }
         .sheet(item: $target) { target in
             ListItemForm(
-                existing: target.item, sections: model.content.sectionTitles, members: model.members
+                existing: target.item, sections: model.content.sectionTitles(for: list.kind), members: model.members
             ) { draft in
                 if let item = target.item { return await model.update(item, with: draft) }
                 return await model.add(draft, to: list)

@@ -1,14 +1,14 @@
 import XCTest
 @testable import FamilyPlanner
 
-/// "Einkauf and Listen belong in the permanent bar at the bottom, not hidden under Mehr."
+/// "Einkauf is just a kind of list: everything lives under Listen, in the permanent bar at the bottom."
 final class RouteTests: XCTestCase {
-    func testShoppingAndListsHaveTheirOwnButtonInTheBar() {
-        XCTAssertEqual(Route.tabs, [.start, .week, .tasks, .shopping, .lists, .more])
+    func testTheBarHasNoSeparateShoppingButton() {
+        XCTAssertEqual(Route.tabs, [.start, .week, .tasks, .lists, .more])
+        XCTAssertFalse(Route.allCases.map(\.title).contains("Einkauf"))
     }
 
-    func testShoppingAndListsAreHighlightedOnTheirOwnButton() {
-        XCTAssertEqual(Route.shopping.tab, .shopping)
+    func testListsAreHighlightedOnTheirOwnButton() {
         XCTAssertEqual(Route.lists.tab, .lists)
     }
 

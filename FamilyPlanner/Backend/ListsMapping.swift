@@ -4,6 +4,13 @@ import Supabase
 struct CustomListRow: Decodable {
     let id: UUID
     let name: String
+    let kind: String?
+
+    static let columns = "id,name,kind"
+
+    func makeList() -> CustomList {
+        CustomList(id: id.uuidString, name: name, kind: CustomListKind(databaseValue: kind))
+    }
 }
 
 struct CustomListItemRow: Decodable {
@@ -48,10 +55,11 @@ struct CustomListItemChange: Encodable {
 struct NewCustomListRow: Encodable {
     let familyId: UUID
     let name: String
+    let kind: String
 
     enum CodingKeys: String, CodingKey {
         case familyId = "family_id"
-        case name
+        case name, kind
     }
 }
 
@@ -74,15 +82,15 @@ struct NewCustomListItemRow: Encodable {
 extension SupabaseDataSource {
     func loadLists() async throws -> [CustomList] {
         let rows: [CustomListRow] = try await client.from("custom_lists")
-            .select("id,name").order("created_at").execute().value
-        return rows.map { CustomList(id: $0.id.uuidString, name: $0.name) }
+            .select(CustomListRow.columns).order("created_at").execute().value
+        return rows.map { $0.makeList() }
     }
 
-    func createList(name: String) async throws -> CustomList {
+    func createList(name: String, kind: CustomListKind) async throws -> CustomList {
         let row: CustomListRow = try await client.from("custom_lists")
-            .insert(NewCustomListRow(familyId: try await familyId(), name: name))
-            .select("id,name").single().execute().value
-        return CustomList(id: row.id.uuidString, name: row.name)
+            .insert(NewCustomListRow(familyId: try await familyId(), name: name, kind: kind.databaseValue))
+            .select(CustomListRow.columns).single().execute().value
+        return row.makeList()
     }
 
     func deleteList(id: String) async throws {
