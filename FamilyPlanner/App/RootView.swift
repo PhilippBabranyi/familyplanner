@@ -204,8 +204,6 @@ struct RootView: View {
             WeekView(model: week, openTask: openTask)
         case .tasks:
             TasksView(model: tasks)
-        case .shopping:
-            ShoppingView(model: shopping)
         case .lists:
             ListsView(model: lists)
         case .more:

@@ -49,11 +49,24 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["lane-Sam"].waitForExistence(timeout: 5))
         capture("05e-task-running")
 
-        XCTAssertTrue(app.buttons["tab-shopping"].waitForExistence(timeout: 5))
-        app.buttons["tab-shopping"].tap()
-        XCTAssertTrue(app.buttons["item-tomatoes"].waitForExistence(timeout: 5))
-        app.buttons["item-tomatoes"].tap()
-        capture("06-shopping")
+        // Shopping is a kind of list now.
+        XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 5))
+        app.buttons["tab-lists"].tap()
+        XCTAssertTrue(app.buttons["lists-kind"].waitForExistence(timeout: 5))
+        capture("06a-lists")
+        let input = app.textFields["lists-input"]
+        input.tap()
+        input.typeText("Wocheneinkauf")
+        app.buttons["lists-add"].tap()
+        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
+        app.buttons["list-add-item"].tap()
+        let itemName = app.textFields["list-form-name"]
+        XCTAssertTrue(itemName.waitForExistence(timeout: 5))
+        itemName.tap()
+        itemName.typeText("Tomaten")
+        app.buttons["list-form-save"].tap()
+        XCTAssertTrue(app.staticTexts["Tomaten"].waitForExistence(timeout: 5))
+        capture("06b-shopping-list")
 
         // The dandelion button leads back to the start screen from anywhere.
         XCTAssertTrue(app.buttons["tab-start"].waitForExistence(timeout: 5))

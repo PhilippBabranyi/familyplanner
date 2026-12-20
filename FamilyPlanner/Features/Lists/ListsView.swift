@@ -4,6 +4,7 @@ import SwiftUI
 struct ListsView: View {
     @ObservedObject var model: ListsViewModel
     @State private var draft = ""
+    @State private var newKind: CustomListKind = .shopping
     @State private var openList: CustomList?
     @State private var toDelete: CustomList?
     @State private var toCopy: CustomList?
@@ -33,7 +34,7 @@ struct ListsView: View {
                 }
                 addRow
                 if model.lists.isEmpty {
-                    Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Packliste.")
+                    Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
@@ -76,6 +77,7 @@ struct ListsView: View {
 
     private var addRow: some View {
         HStack(spacing: 10) {
+            kindMenu
             TextField("Neue Liste", text: $draft)
                 .font(.system(size: 15))
                 .submitLabel(.done)
@@ -97,9 +99,36 @@ struct ListsView: View {
         }
     }
 
+    /// Which kind the next list will be; the icon of the kind is shown on the button.
+    private var kindMenu: some View {
+        Menu {
+            ForEach(CustomListKind.allCases, id: \.self) { kind in
+                Button {
+                    newKind = kind
+                } label: {
+                    Label(kind.title, systemImage: kind.systemImage)
+                }
+                .accessibilityIdentifier("lists-kind-\(kind.databaseValue)")
+            }
+        } label: {
+            Image(systemName: newKind.systemImage)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 52, height: 52)
+                .background(Theme.surface, in: Circle())
+        }
+        .accessibilityLabel("Art der Liste: \(newKind.title)")
+        .accessibilityIdentifier("lists-kind")
+    }
+
     private func row(_ list: CustomList) -> some View {
         // A tap gesture, not a Button: a Button would also fire when the finger lifts after a swipe.
-        HStack {
+        HStack(spacing: 12) {
+            Image(systemName: list.kind.systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .frame(width: 22)
+                .accessibilityHidden(true)
             Text(list.name)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.text)
@@ -132,6 +161,7 @@ struct ListsView: View {
     private func create() {
         let name = draft
         draft = ""
-        Task { openList = await model.create(name: name) }
+        let kind = newKind
+        Task { openList = await model.create(name: name, kind: kind) }
     }
 }

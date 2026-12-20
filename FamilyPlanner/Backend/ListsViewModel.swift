@@ -43,11 +43,11 @@ final class ListsViewModel: ObservableObject {
     }
 
     @discardableResult
-    func create(name: String) async -> CustomList? {
+    func create(name: String, kind: CustomListKind = .general) async -> CustomList? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         do {
-            let list = try await source.createList(name: trimmed)
+            let list = try await source.createList(name: trimmed, kind: kind)
             lists.append(list)
             errorMessage = nil
             return list
@@ -172,7 +172,7 @@ final class ListsViewModel: ObservableObject {
     func duplicate(_ list: CustomList, as name: String) async -> CustomList? {
         do {
             let drafts = CustomListContent(items: try await source.loadListItems(listId: list.id)).templateCopy
-            guard let copy = await create(name: name) else { return nil }
+            guard let copy = await create(name: name, kind: list.kind) else { return nil }
             for draft in drafts { _ = try await source.addListItem(listId: copy.id, draft: draft) }
             errorMessage = nil
             return copy

@@ -71,7 +71,7 @@ extension WeekViewModel {
             if let template {
                 drafts = CustomListContent(items: try await source.loadListItems(listId: template.id)).templateCopy
             }
-            let list = try await source.createList(name: PackingList.name(forTrip: label))
+            let list = try await source.createList(name: PackingList.name(forTrip: label), kind: .packing)
             for draft in drafts { _ = try await source.addListItem(listId: list.id, draft: draft) }
         }
     }

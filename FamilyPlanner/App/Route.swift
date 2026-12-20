@@ -3,7 +3,6 @@ enum Route: String, CaseIterable, Identifiable {
     case start
     case week
     case tasks
-    case shopping
     case lists
     case diagnosis
     case notifications
@@ -15,14 +14,13 @@ enum Route: String, CaseIterable, Identifiable {
     var tab: Route { self == .diagnosis || self == .notifications ? .more : self }
 
     /// Destinations shown in the floating tab bar. The start screen (the dandelion) is always the first one.
-    static let tabs: [Route] = [.start, .week, .tasks, .shopping, .lists, .more]
+    static let tabs: [Route] = [.start, .week, .tasks, .lists, .more]
 
     var title: String {
         switch self {
         case .start: return "Home"
         case .week: return "Woche"
         case .tasks: return "Aufgaben"
-        case .shopping: return "Einkauf"
         case .lists: return "Listen"
         case .diagnosis: return "Diagnose"
         case .notifications: return "Benachrichtigungen"
@@ -35,7 +33,6 @@ enum Route: String, CaseIterable, Identifiable {
         case .start: return "leaf"
         case .week: return "calendar"
         case .tasks: return "checkmark.square"
-        case .shopping: return "cart"
         case .lists: return "list.bullet"
         case .diagnosis: return "stethoscope"
         case .notifications: return "bell"
