@@ -39,6 +39,8 @@ final class ScreenshotTests: XCTestCase {
         titleField.typeText("Fahrrad reparieren")
         capture("05b-new-task")
         app.buttons["task-save"].tap()
+        // The list was scrolled down before; "Neu" is at the top.
+        for _ in 0..<3 { app.swipeDown() }
         // A task nobody has yet lands in "Neu". Choosing a person starts it.
         XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
         capture("05c-task-new")
