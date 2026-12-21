@@ -11,13 +11,14 @@ struct NotificationsView: View {
     }
 
     var body: some View {
-        ScrollView {
+        List {
             VStack(alignment: .leading, spacing: 14) {
                 Button(action: back) {
                     Label("Mehr", systemImage: "chevron.left")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Theme.muted)
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("notifications-back")
                 Text("Benachrichtigungen")
                     .font(Theme.display(32))
@@ -31,16 +32,17 @@ struct NotificationsView: View {
                         .foregroundStyle(Theme.pickupOpen)
                         .accessibilityIdentifier("notifications-error")
                 }
-                ForEach(PushKind.allCases) { kind in
-                    row(kind)
-                }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-            .padding(.bottom, 120)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .listCard(top: 24)
+            ForEach(PushKind.allCases) { kind in
+                row(kind).listCard()
+            }
+            listEnd()
         }
+        .screenList(spacing: 14)
+        .refreshable { await model.load() }
         .task { await model.load() }
+        .accessibilityIdentifier("screen-notifications")
     }
 
     private func row(_ kind: PushKind) -> some View {

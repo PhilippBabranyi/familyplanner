@@ -66,7 +66,22 @@ final class NativeScrollingTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 10))
         app.buttons["tab-more"].tap()
         app.buttons["open-diagnosis"].tap()
-        XCTAssertTrue(app.scrollViews["screen-diagnosis"].waitForExistence(timeout: 5), "the diagnosis scrolls")
+        XCTAssertTrue(
+            app.collectionViews["screen-diagnosis"].waitForExistence(timeout: 5),
+            "the diagnosis is a native list"
+        )
+    }
+
+    func testMoreAndNotificationsAreNativeListsToo() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 10))
+        app.buttons["tab-more"].tap()
+        XCTAssertTrue(app.collectionViews["screen-more"].waitForExistence(timeout: 5), "Mehr is a native list")
+        app.buttons["open-notifications"].tap()
+        XCTAssertTrue(
+            app.collectionViews["screen-notifications"].waitForExistence(timeout: 5),
+            "the notifications are a native list"
+        )
     }
 
     /// Creates a list, which opens it, and goes back to the overview.
