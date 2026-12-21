@@ -18,7 +18,8 @@ final class NativeScrollingTests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         entry.swipeLeft()
         let delete = app.buttons["Löschen"].firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        if !delete.waitForExistence(timeout: 5) { print(app.debugDescription) }
+        XCTAssertTrue(delete.exists)
         delete.tap()
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "swiping and tapping Löschen asks")
     }
@@ -45,7 +46,7 @@ final class NativeScrollingTests: XCTestCase {
         app.buttons["tab-lists"].tap()
         createList("Urlaub", in: app)
         XCTAssertTrue(app.collectionViews["screen-lists"].waitForExistence(timeout: 5), "the overview is a native list")
-        swipeAndDelete(row("Urlaub", in: app), in: app, asks: "Liste löschen?")
+        swipeAndDelete(app.collectionViews["screen-lists"].cells.element(boundBy: 1), in: app, asks: "Liste löschen?")
     }
 
     func testALongListOverviewMovesWhenTheFingerSwipesUp() {
