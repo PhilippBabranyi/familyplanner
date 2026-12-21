@@ -45,7 +45,7 @@ final class NativeScrollingTests: XCTestCase {
         app.buttons["tab-lists"].tap()
         createList("Urlaub", in: app)
         XCTAssertTrue(app.collectionViews["screen-lists"].waitForExistence(timeout: 5), "the overview is a native list")
-        swipeAndDelete(app.staticTexts["Urlaub"], in: app, asks: "Liste löschen?")
+        swipeAndDelete(row("Urlaub", in: app), in: app, asks: "Liste löschen?")
     }
 
     func testALongListOverviewMovesWhenTheFingerSwipesUp() {
@@ -54,7 +54,7 @@ final class NativeScrollingTests: XCTestCase {
         app.buttons["tab-lists"].tap()
         let names = (1...14).map { "Liste \(String(format: "%02d", $0))" }
         for name in names { createList(name, in: app) }
-        let first = app.staticTexts[names[0]]
+        let first = row(names[0], in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         let before = first.frame.minY
         app.swipeUp()
@@ -82,6 +82,12 @@ final class NativeScrollingTests: XCTestCase {
             app.collectionViews["screen-notifications"].waitForExistence(timeout: 5),
             "the notifications are a native list"
         )
+    }
+
+    /// The row of a list in the overview, whatever the system makes of it (a cell, a button).
+    private func row(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
     /// Creates a list, which opens it, and goes back to the overview.

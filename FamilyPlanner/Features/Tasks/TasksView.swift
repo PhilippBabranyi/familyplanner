@@ -221,6 +221,8 @@ struct TasksView: View {
                 TaskCard(task: task, actionTitle: actionTitle, advance: action)
             }
         }
+        // The buttons inside the card (Erledigt) stay reachable on their own, next to the tap that opens the task.
+        .accessibilityElement(children: .contain)
         .contentShape(Rectangle())
         .onTapGesture { editor = TaskEditorTarget(task: task) }
         .listCard()
