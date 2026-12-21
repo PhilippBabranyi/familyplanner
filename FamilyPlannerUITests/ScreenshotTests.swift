@@ -29,7 +29,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["advance-gift"].waitForExistence(timeout: 5))
         capture("05-tasks")
         app.buttons["advance-gift"].tap()
-        XCTAssertTrue(app.buttons["status-Fertig"].waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollTo(app.buttons["status-Fertig"], in: app))
 
         // Create a task through the plus button.
         app.buttons["add-task"].tap()
@@ -39,6 +39,8 @@ final class ScreenshotTests: XCTestCase {
         titleField.typeText("Fahrrad reparieren")
         capture("05b-new-task")
         app.buttons["task-save"].tap()
+        // The list was scrolled down before; "Neu" is at the top.
+        for _ in 0..<3 { app.swipeDown() }
         // A task nobody has yet lands in "Neu". Choosing a person starts it.
         XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
         capture("05c-task-new")
@@ -46,7 +48,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["assign-Sam"].waitForExistence(timeout: 5))
         capture("05d-assign")
         app.buttons["assign-Sam"].tap()
-        XCTAssertTrue(app.buttons["lane-Sam"].waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollTo(app.buttons["lane-Sam"], in: app))
         capture("05e-task-running")
 
         // Shopping is a kind of list now.
@@ -61,6 +63,12 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-start"].waitForExistence(timeout: 5))
         app.buttons["tab-start"].tap()
         XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 5))
+    }
+
+    /// A native list only builds the rows near the screen, so a row further down has to be scrolled to first.
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        for _ in 0..<6 where !element.waitForExistence(timeout: 2) { app.swipeUp() }
+        return element.exists
     }
 
     /// Creates a list "Wocheneinkauf" with one item. Shopping is a kind of list, and it is the default kind.

@@ -33,6 +33,14 @@ Everything committed here is visible to the world, forever (including history).
 - Lint and tests must pass before a PR is marked ready.
 - Prefer boring, well-documented solutions over clever ones; a single person will maintain this.
 
+## App look and feel (guardrails)
+
+The owner wants one consistent app. Deviate from these rules only deliberately, and say so in the PR.
+
+- **Native first.** Use the standard iOS/SwiftUI component for every basic function (scrolling, lists, swipe actions, pull to refresh, navigation, sheets, forms, alerts). Only the look (colours, shapes, fonts) is ours. No hand-made gestures or scroll containers for things the system already does; they broke scrolling once (custom swipe-to-delete).
+- **Same behaviour on every page.** All pages are built from the same modules (`screenList`, `listCard`, `SwipeDeleteAction`, ...), so that scrolling, pull to refresh and swiping an entry feel identical everywhere. A new page reuses these modules; if one is missing, it is added to `FamilyPlanner/Design/` and used by all pages, not built once for a single page.
+- **Good look and feel always counts.** A page is not finished if it scrolls badly, jumps, or behaves differently from the others, even if all tests are green. Basic behaviour has a UI test (see `NativeScrollingTests`).
+
 ## Planned stack (decisions so far)
 
 - iOS: SwiftUI, native. Xcode project generated from a text spec (XcodeGen), `.xcodeproj` not committed.

@@ -9,107 +9,69 @@ struct WeekView: View {
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
     @State private var deleting: StoredCalendarItem?
-    @State private var swipeClaim = SwipeClaim()
 
     /// In the current week the selected day defaults to today, in any other week to Monday.
     private var day: Weekday { selectedDay ?? (model.isShowingCurrentWeek ? model.todayWeekday : .monday) }
     private var plan: WeekPlan { model.shownPlan }
 
     var body: some View {
-        ScrollView {
+        List {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(rangeTitle)
-                        .font(.system(size: 12, weight: .semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(Theme.muted)
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(weekTitle)
-                            .font(Theme.display(36))
-                            .foregroundStyle(Theme.text)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        Spacer(minLength: 8)
-                        Button { showsPickups = true } label: {
-                            Image(systemName: "gearshape")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Theme.text)
-                                .frame(width: 40, height: 40)
-                                .background(Theme.surface, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Pickup und Ferien")
-                        .accessibilityIdentifier("open-pickups")
-                    }
-                }
-
+                header
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
                 if let notice = model.savedNotice {
                     NoticeBanner(message: notice)
                 }
-
                 weekNavigator
-
                 if !plan.cashEntries.isEmpty {
                     WeekCashCard(entries: plan.cashEntries) { entry in
                         Task { _ = await model.setCashReady(entry, ready: !entry.isReady) }
                     }
                 }
-
                 dayPicker
-
                 ForEach(model.children) { child in
                     let childPlan = model.shownWeekPlan(for: child.id)
                     if childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil {
                         PickupCard(model: model, day: day, child: child)
                     }
                 }
-
                 DayChips(model: model, plan: plan, day: day)
-
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     EmptyDayText()
                 }
+            }
+            .listCard(top: 24)
+            // Changing the day by swiping sideways works on this block only; the entries below belong to the list,
+            // where a swipe to the left uncovers Löschen and everything else is plain scrolling.
+            .simultaneousGesture(daySwipe)
 
-                ForEach(plan.items(on: day)) { item in
-                    WeekItemRow(item: item)
-                        .contentShape(Rectangle())
-                        .onTapGesture { edit(item) }
-                        .swipeToDelete(
-                            claim: swipeClaim,
-                            onDelete: { askToDelete(item) },
-                            isEnabled: item.taskId == nil
-                        )
-                        .contextMenu {
-                            Button("Bearbeiten") { edit(item) }
-                            if item.taskId == nil, item.sourceId != nil {
-                                Button(item.cancelled ? "Findet doch statt" : "Ausgefallen") {
-                                    Task { _ = await model.setCancelled(item, cancelled: !item.cancelled) }
-                                }
-                            }
-                            if item.taskId == nil {
-                                Button("Löschen", role: .destructive) { askToDelete(item) }
+            ForEach(plan.items(on: day)) { item in
+                WeekItemRow(item: item)
+                    .contentShape(Rectangle())
+                    .onTapGesture { edit(item) }
+                    .listCard()
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if item.taskId == nil {
+                            SwipeDeleteAction { askToDelete(item) }
+                        }
+                    }
+                    .contextMenu {
+                        Button("Bearbeiten") { edit(item) }
+                        if item.taskId == nil, item.sourceId != nil {
+                            Button(item.cancelled ? "Findet doch statt" : "Ausgefallen") {
+                                Task { _ = await model.setCancelled(item, cancelled: !item.cancelled) }
                             }
                         }
-                }
+                        if item.taskId == nil {
+                            Button("Löschen", role: .destructive) { askToDelete(item) }
+                        }
+                    }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-            .padding(.bottom, 110)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            listEnd()
         }
-        .scrollIndicators(.hidden)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 40).onEnded { drag in
-                // A swipe on an entry belongs to the entry (Löschen button), it does not change the day.
-                if swipeClaim.consume() { return }
-                // Only a clearly horizontal swipe changes the day; vertical scrolling is left alone.
-                guard abs(drag.translation.width) > 2 * abs(drag.translation.height) else { return }
-                selectedDay = model.moveDay(from: day, by: drag.translation.width < 0 ? 1 : -1)
-            }
-        )
+        .screenList()
         .onAppear { if let focused = model.takeFocusedDay() { selectedDay = focused } }
         .onChange(of: model.focusedDay) { _, requested in
             if requested != nil { selectedDay = model.takeFocusedDay() }
@@ -137,6 +99,41 @@ struct WeekView: View {
         }
         .sheet(isPresented: $showsPickups) {
             PickupSheet(model: model)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(rangeTitle)
+                .font(.system(size: 12, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(Theme.muted)
+            HStack(alignment: .firstTextBaseline) {
+                Text(weekTitle)
+                    .font(Theme.display(36))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 8)
+                Button { showsPickups = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.surface, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Pickup und Ferien")
+                .accessibilityIdentifier("open-pickups")
+            }
+        }
+    }
+
+    /// Only a clearly horizontal swipe changes the day; vertical scrolling is left alone.
+    private var daySwipe: some Gesture {
+        DragGesture(minimumDistance: 40).onEnded { drag in
+            guard abs(drag.translation.width) > 2 * abs(drag.translation.height) else { return }
+            selectedDay = model.moveDay(from: day, by: drag.translation.width < 0 ? 1 : -1)
         }
     }
 

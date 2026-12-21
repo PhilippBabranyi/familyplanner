@@ -28,22 +28,27 @@ struct MoreView: View {
     let signOut: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Mehr")
-                .font(Theme.display(36))
-                .foregroundStyle(Theme.text)
-            Text("Anlässe, Reisen und die Bibliothek folgen.")
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.muted)
+        List {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Mehr")
+                    .font(Theme.display(36))
+                    .foregroundStyle(Theme.text)
+                Text("Anlässe, Reisen und die Bibliothek folgen.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.muted)
+            }
+            .listCard(top: 24)
             moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }
+                .listCard()
             moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }
-            BackupButton(source: source)
+                .listCard()
+            BackupButton(source: source).listCard()
             moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out", action: signOut)
-            Spacer()
+                .listCard()
+            listEnd()
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .screenList(spacing: 14)
+        .accessibilityIdentifier("screen-more")
     }
 
     private func moreButton(

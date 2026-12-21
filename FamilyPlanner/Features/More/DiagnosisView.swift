@@ -11,32 +11,35 @@ struct DiagnosisView: View {
     private var summary: String { DiagnosisReport.summary(of: lines) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Button(action: back) {
-                Label("Mehr", systemImage: "chevron.left")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
+        List {
+            VStack(alignment: .leading, spacing: 14) {
+                Button(action: back) {
+                    Label("Mehr", systemImage: "chevron.left")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("diagnosis-back")
+                Text("Diagnose")
+                    .font(Theme.display(36))
+                    .foregroundStyle(Theme.text)
+                if !lines.isEmpty {
+                    Text(summary)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(summary == "Alles in Ordnung" ? Theme.accent : Theme.pickupOpen)
+                        .accessibilityIdentifier("diagnosis-summary")
+                }
             }
-            .accessibilityIdentifier("diagnosis-back")
-            Text("Diagnose")
-                .font(Theme.display(36))
-                .foregroundStyle(Theme.text)
-            if !lines.isEmpty {
-                Text(summary)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(summary == "Alles in Ordnung" ? Theme.accent : Theme.pickupOpen)
-                    .accessibilityIdentifier("diagnosis-summary")
-            }
+            .listCard(top: 24)
             ForEach(lines) { line in
-                row(line)
+                row(line).listCard()
             }
-            Spacer()
+            listEnd()
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .task { await refresh() }
+        .screenList(spacing: 14)
         .refreshable { await refresh() }
+        .task { await refresh() }
+        .accessibilityIdentifier("screen-diagnosis")
     }
 
     private func row(_ line: DiagnosisLine) -> some View {

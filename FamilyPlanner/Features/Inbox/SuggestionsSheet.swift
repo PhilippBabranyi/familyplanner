@@ -14,7 +14,7 @@ struct SuggestionsSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            List {
                 VStack(spacing: 14) {
                     if let message = inbox.errorMessage {
                         ErrorBanner(message: message)
@@ -25,6 +25,9 @@ struct SuggestionsSheet: View {
                     }
                     RecipePhotoButton(inbox: inbox)
                     ReadMessage(inbox: inbox)
+                }
+                .listCard(top: 20)
+                Group {
                     ForEach(week.openPickups()) { pickup in
                         OpenPickupCard(pickup: pickup, accounts: week.accounts, label: pickup.label) { member in
                             Task {
@@ -42,22 +45,26 @@ struct SuggestionsSheet: View {
                             .frame(maxWidth: .infinity, minHeight: 140)
                             .accessibilityIdentifier("suggestions-empty")
                     }
-                    ForEach(inbox.suggestions) { suggestion in
-                        SuggestionCard(
-                            suggestion: suggestion,
-                            accept: { accepting = suggestion },
-                            dismiss: { Task { await inbox.decide(suggestion.id, .dismissed) } },
-                            openMail: {
-                                // Gmail's app cannot open one single mail from a link, so the subject is copied
-                                // for the search field there.
-                                UIPasteboard.general.string = suggestion.subject
-                                if let link = suggestion.link { openURL(link) }
-                            }
-                        )
-                    }
                 }
-                .padding(20)
+                .listCard()
+                ForEach(inbox.suggestions) { suggestion in
+                    SuggestionCard(
+                        suggestion: suggestion,
+                        accept: { accepting = suggestion },
+                        dismiss: { Task { await inbox.decide(suggestion.id, .dismissed) } },
+                        openMail: {
+                            // Gmail's app cannot open one single mail from a link, so the subject is copied
+                            // for the search field there.
+                            UIPasteboard.general.string = suggestion.subject
+                            if let link = suggestion.link { openURL(link) }
+                        }
+                    )
+                    .listCard()
+                }
+                listEnd()
             }
+            .screenList(spacing: 14)
+            .accessibilityIdentifier("screen-suggestions")
             .background(Theme.background)
             .navigationTitle("Neu für euch")
             .navigationBarTitleDisplayMode(.inline)
