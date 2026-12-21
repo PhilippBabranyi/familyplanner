@@ -1,0 +1,82 @@
+import XCTest
+
+/// "Scrolling is difficult in the calendar, the tasks and the diagnosis, not only in a list."
+/// Every screen has to scroll like the rest of iOS, and swiping an entry to the left has to ask for deletion.
+final class NativeScrollingTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitesting"]
+        app.launch()
+        return app
+    }
+
+    private func swipeAndDelete(_ entry: XCUIElement, in app: XCUIApplication, asks question: String) {
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.swipeLeft()
+        let delete = app.buttons["Löschen"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "swiping and tapping Löschen asks")
+    }
+
+    func testTheWeekIsAScrollingListAndEntriesCanBeSwipedAway() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 10))
+        app.buttons["seed-week"].tap()
+        XCTAssertTrue(app.collectionViews["screen-week"].waitForExistence(timeout: 5), "the week is a native list")
+        swipeAndDelete(app.staticTexts["Zahnarzt anrufen"], in: app, asks: "Termin löschen?")
+    }
+
+    func testTheTasksAreAScrollingListAndEntriesCanBeSwipedAway() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["tab-tasks"].waitForExistence(timeout: 10))
+        app.buttons["tab-tasks"].tap()
+        XCTAssertTrue(app.collectionViews["screen-tasks"].waitForExistence(timeout: 5), "the tasks are a native list")
+        swipeAndDelete(app.staticTexts["Geschenk für Oma besorgen"], in: app, asks: "Aufgabe löschen?")
+    }
+
+    func testTheListOverviewIsAScrollingListAndEntriesCanBeSwipedAway() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 10))
+        app.buttons["tab-lists"].tap()
+        createList("Urlaub", in: app)
+        XCTAssertTrue(app.collectionViews["screen-lists"].waitForExistence(timeout: 5), "the overview is a native list")
+        swipeAndDelete(app.staticTexts["Urlaub"], in: app, asks: "Liste löschen?")
+    }
+
+    func testALongListOverviewMovesWhenTheFingerSwipesUp() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 10))
+        app.buttons["tab-lists"].tap()
+        let names = (1...14).map { "Liste \(String(format: "%02d", $0))" }
+        for name in names { createList(name, in: app) }
+        let first = app.staticTexts[names[0]]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let before = first.frame.minY
+        app.swipeUp()
+        XCTAssertTrue(!first.exists || first.frame.minY < before - 100, "the overview has to move")
+    }
+
+    func testTheDiagnosisCanBeScrolled() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 10))
+        app.buttons["tab-more"].tap()
+        app.buttons["open-diagnosis"].tap()
+        XCTAssertTrue(app.scrollViews["screen-diagnosis"].waitForExistence(timeout: 5), "the diagnosis scrolls")
+    }
+
+    /// Creates a list, which opens it, and goes back to the overview.
+    private func createList(_ name: String, in app: XCUIApplication) {
+        let input = app.textFields["lists-input"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText(name)
+        app.buttons["lists-add"].tap()
+        XCTAssertTrue(app.buttons["list-back"].waitForExistence(timeout: 5))
+        app.buttons["list-back"].tap()
+    }
+}
