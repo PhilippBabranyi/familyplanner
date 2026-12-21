@@ -11,7 +11,6 @@ struct ListsView: View {
     @State private var toRename: CustomList?
     @State private var renameName = ""
     @State private var copyName = ""
-    @State private var swipeClaim = SwipeClaim()
 
     var body: some View {
         if let list = openList {
@@ -24,7 +23,7 @@ struct ListsView: View {
     }
 
     private var overview: some View {
-        ScrollView {
+        List {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Listen")
                     .font(Theme.display(36))
@@ -33,24 +32,28 @@ struct ListsView: View {
                     ErrorBanner(message: message)
                 }
                 addRow
-                if model.lists.isEmpty {
-                    Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 90)
-                        .accessibilityIdentifier("lists-empty")
-                }
-                ForEach(model.lists) { list in
-                    row(list)
-                }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-            .padding(.bottom, 110)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .listCard(top: 24)
+            if model.lists.isEmpty {
+                Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 90)
+                    .accessibilityIdentifier("lists-empty")
+                    .listCard()
+            }
+            ForEach(model.lists) { list in
+                row(list)
+                    .listCard()
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        SwipeDeleteAction { toDelete = list }
+                    }
+            }
+            listEnd()
         }
-        .scrollIndicators(.hidden)
+        .screenList()
+        .accessibilityIdentifier("screen-lists")
         .refreshable { await model.load() }
         .task { await model.load() }
         .confirmDelete(
@@ -143,7 +146,6 @@ struct ListsView: View {
         .contentShape(Capsule())
         .onTapGesture { openList = list }
         .accessibilityAddTraits(.isButton)
-        .swipeToDelete(claim: swipeClaim, onDelete: { toDelete = list })
         .contextMenu {
             Button("Bearbeiten", systemImage: "pencil") {
                 renameName = list.name

@@ -207,12 +207,3 @@ private struct ListItemRow: View {
         .accessibilityIdentifier("list-item-\(item.id)")
     }
 }
-
-private extension View {
-    /// A row of the list without the look of a table row: no background, no line, the screen's side margins.
-    func listCard(top: CGFloat = 0) -> some View {
-        listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: top, leading: 20, bottom: 0, trailing: 20))
-    }
-}

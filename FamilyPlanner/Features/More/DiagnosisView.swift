@@ -11,6 +11,16 @@ struct DiagnosisView: View {
     private var summary: String { DiagnosisReport.summary(of: lines) }
 
     var body: some View {
+        ScrollView {
+            content
+        }
+        .scrollIndicators(.hidden)
+        .refreshable { await refresh() }
+        .task { await refresh() }
+        .accessibilityIdentifier("screen-diagnosis")
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Button(action: back) {
                 Label("Mehr", systemImage: "chevron.left")
@@ -30,13 +40,11 @@ struct DiagnosisView: View {
             ForEach(lines) { line in
                 row(line)
             }
-            Spacer()
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
+        .padding(.bottom, 110)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task { await refresh() }
-        .refreshable { await refresh() }
     }
 
     private func row(_ line: DiagnosisLine) -> some View {
