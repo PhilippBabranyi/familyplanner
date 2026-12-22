@@ -1,6 +1,6 @@
 -- Tests for free-form lists (pgTAP). All people and data are invented.
 begin;
-select plan(25);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -162,6 +162,31 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is(
   (select position from public.custom_list_items where id = '00000000-0000-0000-0000-0000000000e2'),
   3, 'a guest cannot reorder the items'
+);
+
+-- Archiving a list
+select is(
+  (select archived_at from public.custom_lists where id = '00000000-0000-0000-0000-0000000000c2'),
+  null, 'a new list is not archived'
+);
+select lives_ok(
+  $$update public.custom_lists set archived_at = now() where id = '00000000-0000-0000-0000-0000000000c2'$$,
+  'a family member can archive a list'
+);
+select isnt(
+  (select archived_at from public.custom_lists where id = '00000000-0000-0000-0000-0000000000c2'),
+  null, 'the list is archived'
+);
+select lives_ok(
+  $$update public.custom_lists set archived_at = null where id = '00000000-0000-0000-0000-0000000000c2'$$,
+  'a family member can open it again'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
+update public.custom_lists set archived_at = now() where id = '00000000-0000-0000-0000-0000000000c2';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+select is(
+  (select archived_at from public.custom_lists where id = '00000000-0000-0000-0000-0000000000c2'),
+  null, 'a person of another family cannot archive the list'
 );
 
 select * from finish();

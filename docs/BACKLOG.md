@@ -112,6 +112,7 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **46** Listen archivieren statt löschen: Knopf „Archivieren" in der Liste, Wischen und Menü in der Übersicht; Archiv am Ende der Übersicht, beim Öffnen der Seite immer eingeklappt, mit „Wieder öffnen". Archivierte Listen erscheinen nicht auf der Uhr und nicht als Ziel für Rezepte. Die vier Knöpfe in der Liste stehen zu zweit nebeneinander mit kurzen Wörtern. Dazu: Listen umbenennen ging in der echten Datenbank nicht (Funktion fehlte), jetzt ja. Spalte `archived_at` per SQL (Migration `20261222140000_list_archive.sql`)
 - **41** Alle Seiten sind echte, native Listen: gleiches Scrollen, Herunterziehen und Wischen überall (#138, #139). Die Leitplanken „Native first", „Gleiche Bausteine auf jeder Seite" und „Gutes Look and Feel zählt" stehen in `CLAUDE.md`; das Grundverhalten hat einen UI-Test (`NativeScrollingTests`)
 - **42** Uhr zeigt die Listen statt der alten Einkaufsliste: alle Listen mit Zahl der offenen Einträge, Antippen hakt ab, Überschriften wie in der App (#140, #144)
 - **43** Rezept per Foto: die KI liest die Zutaten, sie landen in einer beliebigen Einkaufsliste, Doppeltes wird zusammengelegt (`text-intake` deployt)

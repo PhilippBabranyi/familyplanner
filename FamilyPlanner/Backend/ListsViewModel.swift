@@ -87,6 +87,29 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// The lists that are in use, and the finished ones in the archive.
+    var openLists: [CustomList] { lists.filter { !$0.isArchived } }
+    var archivedLists: [CustomList] { lists.filter(\.isArchived) }
+
+    /// Puts a finished list into the archive, or takes it out again. Shown at once, undone if saving fails.
+    @discardableResult
+    func setArchived(_ list: CustomList, _ archived: Bool) async -> Bool {
+        guard let index = lists.firstIndex(where: { $0.id == list.id }) else { return false }
+        let previous = lists
+        lists[index].isArchived = archived
+        do {
+            try await source.setListArchived(id: list.id, archived: archived)
+            errorMessage = nil
+            await afterChange?()
+            return true
+        } catch {
+            lists = previous
+            errorMessage = archived ? "Die Liste konnte nicht archiviert werden."
+                : "Die Liste konnte nicht wieder geöffnet werden."
+            return false
+        }
+    }
+
     @discardableResult
     func delete(_ list: CustomList) async -> Bool {
         do {
