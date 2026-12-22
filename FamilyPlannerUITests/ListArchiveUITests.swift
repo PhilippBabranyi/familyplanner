@@ -10,6 +10,15 @@ final class ListArchiveUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
+    /// A native list only builds the rows that are on the screen, and the archive is at the end of 16 lists.
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        var tries = 0
+        while !element.exists && tries < 8 {
+            app.swipeUp()
+            tries += 1
+        }
+    }
+
     func testAListGoesIntoTheClosedArchiveAndCanComeBack() {
         let app = XCUIApplication()
         app.launchArguments = ["-uitesting", "-seed-long-lists"]
@@ -22,20 +31,23 @@ final class ListArchiveUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["list-archive"].waitForExistence(timeout: 5))
         app.buttons["list-archive"].tap()
-        XCTAssertTrue(app.buttons["lists-archive-header"].waitForExistence(timeout: 5), "back at the overview")
+        XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 5), "back at the overview")
+        let header = app.buttons["lists-archive-header"]
+        scrollTo(header, in: app)
+        XCTAssertTrue(header.exists, "the archive is at the end")
         XCTAssertFalse(row("Einkauf", in: app).exists, "the archive is closed, the list is not shown")
 
-        app.buttons["lists-archive-header"].tap()
+        header.tap()
         let archived = row("Einkauf", in: app)
-        XCTAssertTrue(archived.waitForExistence(timeout: 5), "it is in the archive")
+        scrollTo(archived, in: app)
+        XCTAssertTrue(archived.exists, "it is in the archive")
         archived.tap()
         XCTAssertTrue(app.buttons["list-archive"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["list-archive"].label, "Wieder öffnen")
         app.buttons["list-archive"].tap()
         app.buttons["list-back"].tap()
         XCTAssertTrue(row("Einkauf", in: app).waitForExistence(timeout: 5))
-        let gone = NSPredicate(format: "exists == false")
-        expectation(for: gone, evaluatedWith: app.buttons["lists-archive-header"])
-        waitForExpectations(timeout: 5)
+        for _ in 0..<8 where !app.buttons["lists-archive-header"].exists { app.swipeUp() }
+        XCTAssertFalse(app.buttons["lists-archive-header"].exists, "nothing is archived anymore")
     }
 }
