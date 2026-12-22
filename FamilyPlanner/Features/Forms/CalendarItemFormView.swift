@@ -13,6 +13,7 @@ struct CalendarItemFormView: View {
 
     @State private var title: String
     @State private var note: String
+    @State private var place: String
     @State private var date: Date
     @State private var time: Date
     @State private var isSeries: Bool
@@ -43,6 +44,7 @@ struct CalendarItemFormView: View {
         let end = FormDates.date(fromISO: existing?.repeatUntil)
         _title = State(initialValue: existing?.title ?? prefill?.title ?? "")
         _note = State(initialValue: existing?.note ?? prefill?.note ?? "")
+        _place = State(initialValue: existing?.place ?? "")
         _date = State(initialValue: start)
         _time = State(initialValue: FormDates.date(from: existing?.time ?? prefill?.time ?? .at(9, 0)))
         _isSeries = State(initialValue: existing?.isSeries ?? false)
@@ -64,6 +66,8 @@ struct CalendarItemFormView: View {
                     TextField("Notiz (z. B. Buch mitnehmen)", text: $note, axis: .vertical)
                         .lineLimit(1...4)
                         .accessibilityIdentifier("item-note")
+                    TextField("Ort (z. B. Schwimmbad Essen)", text: $place)
+                        .accessibilityIdentifier("item-place")
                     PersonPicker(title: "Für", noneLabel: "Alle", members: members, selection: $assigneeId)
                 }
                 Section {
@@ -161,7 +165,8 @@ struct CalendarItemFormView: View {
             assigneeId: assigneeId,
             cashCents: FormDates.cents(from: cash),
             alarmMinutes: AlarmFields.ringsFor(assigneeId) ? alarmMinutes : nil,
-            source: existing == nil ? source : nil
+            source: existing == nil ? source : nil,
+            place: place
         )
         Task {
             if await onSave(draft) {

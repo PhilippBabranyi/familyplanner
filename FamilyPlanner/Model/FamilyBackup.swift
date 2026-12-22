@@ -20,6 +20,7 @@ enum FamilyBackup {
     private struct Entry: Encodable {
         var title: String
         var note: String?
+        var place: String?
         var startsOn: String
         var time: String
         var weekdays: [String]
@@ -119,7 +120,8 @@ enum FamilyBackup {
 
     private static func entry(_ item: StoredCalendarItem) -> Entry {
         Entry(
-            title: item.title, note: item.note, startsOn: item.startsOn, time: item.time.description,
+            title: item.title, note: item.note, place: item.place, startsOn: item.startsOn,
+            time: item.time.description,
             weekdays: item.weekdays.sorted { $0.rawValue < $1.rawValue }.map(\.shortName),
             repeatUntil: item.repeatUntil, skipHolidays: item.skipHolidays, assignee: item.assignee,
             cashCents: item.cashCents, alarmMinutes: item.alarmMinutes

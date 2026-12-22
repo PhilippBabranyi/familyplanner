@@ -1,6 +1,7 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { type DayWeather, fetchWeather, type Hour, weatherLine } from "./weather.ts";
+import { addRain, type DayWeather, fetchWeather, type Hour, placeNamed, rainAround, weatherLine } from "./weather.ts";
+import { buildDigest, type CalendarItem, type ChildData, type FamilyData, planDay } from "./digest.ts";
 
 /** A day with the same dry weather every hour, changed by `overrides` (hour -> values). */
 function day(temp: number, overrides: Record<number, Partial<Hour>> = {}, min = temp, max = temp): DayWeather {
@@ -103,4 +104,123 @@ Deno.test("a broken weather service gives no weather instead of an error", async
   assertEquals(await fetchWeather("Musterstadt", "2026-12-23", fetcher), null);
   const broken = () => Promise.reject(new Error("offline"));
   assertEquals(await fetchWeather("Musterstadt", "2026-12-23", broken), null);
+});
+
+// ---- Rain at the place of an appointment and at the school ----
+
+const PLACES = [{ name: "Zuhause", search: "Musterstadt" }, { name: "Schule", search: "Beispielburg" }];
+
+function swimming(place: string | null): CalendarItem {
+  return {
+    title: "Schwimmen", startsOn: "2026-12-03", atTime: "15:30:00", weekdays: [], repeatUntil: null,
+    skipHolidays: false, assignee: null, cashCents: null, place,
+  };
+}
+
+const kim: ChildData = {
+  id: "c-kim", name: "Kim", pickupNotes: [], pickupNoteOverrides: {},
+  pickups: { 4: "16:20:00" }, pickupRemind: {}, pickupDrivers: {}, pickupOverrides: {},
+};
+
+function planWith(items: CalendarItem[], children: ChildData[] = []) {
+  const family: FamilyData = { children, items, holidays: [], tasks: [] };
+  return planDay(family, "2026-12-03"); // a Thursday
+}
+
+/** A lookup that knows the weather of some places and counts how often it was asked. */
+function lookup(known: Record<string, DayWeather | "fail">) {
+  const asked: string[] = [];
+  const fn = (search: string) => {
+    asked.push(search);
+    const answer = known[search];
+    return answer === "fail" ? Promise.reject(new Error("down")) : Promise.resolve(answer ?? null);
+  };
+  return { fn, asked };
+}
+
+const rainAt = (hour: number) => day(6, { [hour]: { rainMm: 2, rainChance: 90 } });
+
+Deno.test("rain in the hour of the appointment or the hour after counts, later rain does not", () => {
+  assertEquals(rainAround(rainAt(15), "15:30"), true);
+  assertEquals(rainAround(rainAt(16), "15:30"), true);
+  assertEquals(rainAround(rainAt(17), "15:30"), false);
+  assertEquals(rainAround(rainAt(14), "15:30"), false);
+});
+
+Deno.test("an appointment with its own place gets the rain mark of that place, not of home", async () => {
+  const { fn, asked } = lookup({ "Schwimmbad Essen": rainAt(15), Musterstadt: day(6) });
+  const plan = await addRain(planWith([swimming("Schwimmbad Essen")]), PLACES, fn);
+  assertEquals(plan.items[0].rain, true);
+  assertEquals(asked, ["Schwimmbad Essen"]);
+});
+
+Deno.test("a place that is the name of a family place uses the town of that family place", async () => {
+  const { fn, asked } = lookup({ Beispielburg: rainAt(15) });
+  const plan = await addRain(planWith([swimming("Schule")]), PLACES, fn);
+  assertEquals(plan.items[0].rain, true);
+  assertEquals(asked, ["Beispielburg"]);
+});
+
+Deno.test("an appointment without a place asks nothing and gets no mark", async () => {
+  const { fn, asked } = lookup({});
+  const plan = await addRain(planWith([swimming(null)]), PLACES, fn);
+  assertEquals(plan.items[0].rain, undefined);
+  assertEquals(asked, []);
+});
+
+Deno.test("dry weather at the place gives no rain mark", async () => {
+  const { fn } = lookup({ "Schwimmbad Essen": day(6) });
+  const plan = await addRain(planWith([swimming("Schwimmbad Essen")]), PLACES, fn);
+  assertEquals(plan.items[0].rain, false);
+});
+
+Deno.test("the same place is asked only once even if several things happen there", async () => {
+  const { fn, asked } = lookup({ Beispielburg: rainAt(16) });
+  const plan = await addRain(planWith([swimming("Schule")], [kim]), PLACES, fn);
+  assertEquals(asked, ["Beispielburg"]);
+  assertEquals(plan.children[0].rain, true);
+});
+
+Deno.test("rain at the school at pickup time marks the pickup", async () => {
+  const { fn } = lookup({ Beispielburg: rainAt(16) });
+  const plan = await addRain(planWith([], [kim]), PLACES, fn);
+  assertEquals(plan.children[0].rain, true);
+  assertStringIncludes(buildDigest("morning", plan, () => 0).body, "Pickup Kim 16:20");
+  assertStringIncludes(buildDigest("morning", plan, () => 0).body, "☔");
+});
+
+Deno.test("without a place called Schule the pickup is not marked", async () => {
+  const { fn, asked } = lookup({});
+  const plan = await addRain(planWith([], [kim]), [{ name: "Zuhause", search: "Musterstadt" }], fn);
+  assertEquals(plan.children[0].rain, undefined);
+  assertEquals(asked, []);
+});
+
+Deno.test("a weather service that fails leaves the plan without marks", async () => {
+  const { fn } = lookup({ "Schwimmbad Essen": "fail", Beispielburg: "fail" });
+  const plan = await addRain(planWith([swimming("Schwimmbad Essen")], [kim]), PLACES, fn);
+  assertEquals(plan.items[0].rain, undefined);
+  assertEquals(plan.children[0].rain, undefined);
+});
+
+Deno.test("no weather service at all gives the plan back as it is", async () => {
+  const before = planWith([swimming("Schwimmbad Essen")]);
+  assertEquals(await addRain(before, PLACES, undefined), before);
+});
+
+Deno.test("the push shows the place after the title and the rain mark behind it", async () => {
+  const { fn } = lookup({ "Schwimmbad Essen": rainAt(15) });
+  const plan = await addRain(planWith([swimming("Schwimmbad Essen")]), PLACES, fn);
+  assertStringIncludes(buildDigest("morning", plan, () => 0).body, "15:30 Schwimmen @ Schwimmbad Essen ☔");
+});
+
+Deno.test("an appointment with a place but dry weather shows the place without a mark", async () => {
+  const { fn } = lookup({ "Schwimmbad Essen": day(6) });
+  const plan = await addRain(planWith([swimming("  Schwimmbad Essen ")]), PLACES, fn);
+  assertEquals(buildDigest("morning", plan, () => 0).body, "15:30 Schwimmen @ Schwimmbad Essen");
+});
+
+Deno.test("a place name is found whatever the capital letters", () => {
+  assertEquals(placeNamed(PLACES, " SCHULE ")?.search, "Beispielburg");
+  assertEquals(placeNamed(PLACES, "Opa"), null);
 });

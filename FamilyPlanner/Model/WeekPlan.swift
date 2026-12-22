@@ -10,6 +10,8 @@ struct WeekItem: Identifiable {
     let time: TimeOfDay
     let title: String
     var note: String?
+    /// Where it takes place, nil for no place.
+    var place: String?
     /// Display name of the person the item is for, nil if it is for everyone.
     var assignee: String?
     var tag: ItemTag?

@@ -22,6 +22,8 @@ struct StoredCalendarItem: Identifiable {
     let id: String
     var title: String
     var note: String?
+    /// Where the item takes place ("Schwimmbad Essen"); nil or empty: no place. Gives the weather there.
+    var place: String?
     /// First (or only) day, `yyyy-MM-dd`.
     var startsOn: String
     var time: TimeOfDay
@@ -46,7 +48,7 @@ struct StoredCalendarItem: Identifiable {
         CalendarItemDraft(
             id: nil, title: title, note: note ?? "", startsOn: startsOn, time: time, weekdays: weekdays,
             repeatUntil: repeatUntil, skipHolidays: skipHolidays, assigneeId: assigneeId, cashCents: cashCents,
-            alarmMinutes: alarmMinutes, source: source
+            alarmMinutes: alarmMinutes, source: source, place: place ?? ""
         )
     }
 }
@@ -152,4 +154,14 @@ struct CalendarItemDraft {
     var alarmMinutes: Int?
     /// Set when the item comes from a mail suggestion. Only used when creating.
     var source: MailSource?
+    /// Where it takes place; empty for none.
+    var place = ""
+
+    /// The longest place the database accepts.
+    static let placeLimit = 100
+
+    /// A place as it is saved: without surrounding blanks and not longer than `placeLimit`.
+    static func cleanedPlace(_ text: String) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(placeLimit))
+    }
 }
