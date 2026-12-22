@@ -3,6 +3,7 @@ import Foundation
 extension DemoDataSource {
     func setRecipeToRead(_ recipe: Recipe?) { recipeToRead = recipe }
     func setRecipeFails(_ fails: Bool) { recipeFails = fails }
+    func setReorderFails(_ fails: Bool) { reorderFails = fails }
 
     func readRecipe(_ jpeg: Data) async throws -> Recipe? {
         if recipeFails { throw DataSourceError.unsupported }
@@ -58,5 +59,15 @@ extension DemoDataSource {
 
     func deleteListItem(id: String) async throws {
         for listId in customItems.keys { customItems[listId]?.removeAll { $0.id == id } }
+    }
+
+    func reorderListItems(ids: [String]) async throws {
+        if reorderFails { throw DataSourceError.unsupported }
+        for (listId, items) in customItems {
+            let wanted = ids.compactMap { id in items.first { $0.id == id } }
+            guard !wanted.isEmpty else { continue }
+            let rest = items.filter { item in !ids.contains(item.id) }
+            customItems[listId] = wanted + rest
+        }
     }
 }

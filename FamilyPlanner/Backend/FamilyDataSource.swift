@@ -87,6 +87,8 @@ protocol FamilyDataSource {
     func updateListItem(id: String, draft: CustomListItemDraft) async throws
     func setListItemDone(id: String, done: Bool) async throws
     func deleteListItem(id: String) async throws
+    /// Saves the order of the items: the first id comes first.
+    func reorderListItems(ids: [String]) async throws
 
     // People
     func loadMembers() async throws -> [Member]
@@ -132,6 +134,7 @@ extension FamilyDataSource {
     func updateListItem(id: String, draft: CustomListItemDraft) async throws { throw DataSourceError.unsupported }
     func setListItemDone(id: String, done: Bool) async throws { throw DataSourceError.unsupported }
     func deleteListItem(id: String) async throws { throw DataSourceError.unsupported }
+    func reorderListItems(ids: [String]) async throws { throw DataSourceError.unsupported }
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.
@@ -150,6 +153,7 @@ actor DemoDataSource: FamilyDataSource {
     /// What a photo of a recipe gives: a small invented recipe, or nothing. `recipeFails`: the server is down.
     var recipeToRead: Recipe? = .demo
     var recipeFails = false
+    var reorderFails = false
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.
     private(set) var calendarLoads = 0
     /// The texts that were sent to be read, and what the pretend server answers (for the tests).

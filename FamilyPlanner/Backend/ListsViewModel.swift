@@ -133,6 +133,37 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// Dragging: the open items of one heading in a new order. `from` and `to` are as in `onMove`.
+    func reorder(section title: String, from offsets: IndexSet, to destination: Int) async {
+        await save(order: content.reordered(section: title, from: offsets, to: destination))
+    }
+
+    /// Puts the item under another heading, at the end of it.
+    func move(_ item: CustomListItem, toSection title: String) async {
+        let stored = CustomListContent.storedSection(forTitle: title)
+        guard item.section != stored else { return }
+        var draft = item.draft
+        draft.section = stored
+        await save(order: content.moving(itemId: item.id, toSection: title), changing: item, to: draft)
+    }
+
+    /// Shows the new order at once and saves it; if saving fails, the old order is back.
+    private func save(
+        order: [CustomListItem], changing item: CustomListItem? = nil, to draft: CustomListItemDraft? = nil
+    ) async {
+        let previous = content
+        content.items = order
+        do {
+            if let item, let draft { try await source.updateListItem(id: item.id, draft: draft) }
+            try await source.reorderListItems(ids: order.map(\.id))
+            errorMessage = nil
+            await afterChange?()
+        } catch {
+            content = previous
+            errorMessage = "Die Reihenfolge konnte nicht gespeichert werden."
+        }
+    }
+
     func remove(_ item: CustomListItem) async {
         let previous = content
         content.items.removeAll { $0.id == item.id }

@@ -100,7 +100,7 @@ extension SupabaseDataSource {
     func loadListItems(listId: String) async throws -> [CustomListItem] {
         let rows: [CustomListItemRow] = try await client.from("custom_list_items")
             .select(CustomListItemRow.columns).eq("list_id", value: listId)
-            .order("created_at").execute().value
+            .order("position").order("created_at").execute().value
         return rows.map { $0.makeItem() }
     }
 
@@ -129,5 +129,9 @@ extension SupabaseDataSource {
 
     func deleteListItem(id: String) async throws {
         try await client.from("custom_list_items").delete().eq("id", value: id).execute()
+    }
+
+    func reorderListItems(ids: [String]) async throws {
+        try await client.rpc("reorder_list_items", params: ["p_ids": ids]).execute()
     }
 }

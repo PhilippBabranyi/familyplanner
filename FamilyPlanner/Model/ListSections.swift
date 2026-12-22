@@ -15,6 +15,37 @@ extension CustomListContent {
     }
 }
 
+extension CustomListContent {
+    /// The heading as it is stored in an item, for the heading as it is shown ("Allgemein" is no heading).
+    static func storedSection(forTitle title: String) -> String { title == generalTitle ? "" : title }
+
+    /// All items, with the open ones of one heading in the order that dragging gave (`from` and `to` as in
+    /// `onMove`: the position is counted before anything was taken out).
+    func reordered(section title: String, from offsets: IndexSet, to destination: Int) -> [CustomListItem] {
+        let stored = Self.storedSection(forTitle: title)
+        var open = items.filter { $0.section == stored && !$0.isDone }
+        let moved = offsets.sorted().compactMap { open.indices.contains($0) ? open[$0] : nil }
+        let before = offsets.filter { $0 < destination }.count
+        for offset in offsets.sorted().reversed() where open.indices.contains(offset) { open.remove(at: offset) }
+        open.insert(contentsOf: moved, at: min(max(destination - before, 0), open.count))
+        var queue = ArraySlice(open)
+        return items.map { item in
+            item.section == stored && !item.isDone ? queue.removeFirst() : item
+        }
+    }
+
+    /// All items, with this one under another heading, at the end of it.
+    func moving(itemId: String, toSection title: String) -> [CustomListItem] {
+        guard var moved = items.first(where: { $0.id == itemId }) else { return items }
+        let stored = Self.storedSection(forTitle: title)
+        var rest = items.filter { $0.id != itemId }
+        moved.section = stored
+        let last = rest.lastIndex { $0.section == stored }
+        rest.insert(moved, at: last.map { $0 + 1 } ?? rest.count)
+        return rest
+    }
+}
+
 /// Which headings of a list are folded. Everything is open, except the ticked-off items at the bottom.
 struct ListFolding: Equatable {
     private(set) var collapsed: Set<String> = []
