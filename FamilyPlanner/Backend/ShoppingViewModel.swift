@@ -44,25 +44,6 @@ final class ShoppingViewModel: ObservableObject {
         await afterChange?()
     }
 
-    /// A tap on the watch: the item goes into the basket (and stays there if it already is). True if it is done and
-    /// the request can be forgotten, false if it has to be tried again later. An item that is gone counts as done.
-    func putInBasket(id: String) async -> Bool {
-        if !list.items.contains(where: { $0.id == id }) { await load() }
-        guard let item = list.items.first(where: { $0.id == id }) else { return errorMessage == nil }
-        if item.isInBasket { return true }
-        let previous = list
-        list.toggle(id)
-        do {
-            try await source.setInBasket(id: id, inBasket: true)
-            errorMessage = nil
-        } catch {
-            list = previous
-            return false
-        }
-        await afterChange?()
-        return true
-    }
-
     func add(name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }

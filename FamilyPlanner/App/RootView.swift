@@ -5,7 +5,6 @@ struct RootView: View {
     @ObservedObject var auth: AuthModel
     let dataSource: FamilyDataSource
     @StateObject private var tasks: TasksViewModel
-    @StateObject private var shopping: ShoppingViewModel
     @StateObject private var lists: ListsViewModel
     @StateObject private var week: WeekViewModel
     @StateObject private var inbox: InboxViewModel
@@ -21,17 +20,16 @@ struct RootView: View {
         self.dataSource = dataSource
         let tasksModel = TasksViewModel(source: dataSource)
         _tasks = StateObject(wrappedValue: tasksModel)
-        let shoppingModel = ShoppingViewModel(source: dataSource)
-        _shopping = StateObject(wrappedValue: shoppingModel)
-        _lists = StateObject(wrappedValue: ListsViewModel(source: dataSource))
+        let listsModel = ListsViewModel(source: dataSource)
+        _lists = StateObject(wrappedValue: listsModel)
         let weekModel = WeekViewModel(
             source: dataSource, now: now, clock: dataSource is DemoDataSource ? nil : { Date() }
         )
         // The demo (previews and UI tests) never sets real alarms and never talks to a watch.
         if !(dataSource is DemoDataSource) {
             BackgroundRefresh.attachSync(to: weekModel, source: dataSource)
-            // What is bought or added changes the list on the watch.
-            shoppingModel.afterChange = { [weak weekModel] in await weekModel?.load() }
+            // What is ticked or added in a list changes the lists on the watch.
+            listsModel.afterChange = { [weak weekModel] in await weekModel?.load() }
         }
         // A task saved or deleted in the task list shows up in the week and sets its alarm right away.
         tasksModel.afterChange = { [weak weekModel] in await weekModel?.load() }
@@ -39,8 +37,8 @@ struct RootView: View {
         // command in the queue first; if it cannot be done now (not signed in, no network), it is tried again later.
         let badge = UNUserNotificationCenter.current()
         let inboxModel = InboxViewModel(source: dataSource, badge: badge)
-        WatchConnection.shared.onCommand = { [weak tasksModel, weak shoppingModel] _ in
-            let handler = WatchCommandHandler(tasks: tasksModel, inbox: inboxModel, shopping: shoppingModel)
+        WatchConnection.shared.onCommand = { [weak tasksModel, weak listsModel] _ in
+            let handler = WatchCommandHandler(tasks: tasksModel, inbox: inboxModel, lists: listsModel)
             await WatchCommandQueue().drain { await handler.perform($0) }
         }
         _week = StateObject(wrappedValue: weekModel)
@@ -73,7 +71,7 @@ struct RootView: View {
             await week.load()
             await inbox.load()
             await inbox.processShared()
-            let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, shopping: shopping)
+            let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, lists: lists)
             await WatchCommandQueue().drain { await handler.perform($0) }
             await PushPermission.request()
             openSuggestionsIfRequested()
@@ -86,11 +84,10 @@ struct RootView: View {
             // Coming back to the app: show what the family entered in the meantime.
             Task {
                 // What the watch asked for while the app was closed is done first, so that the bell is up to date.
-                let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, shopping: shopping)
+                let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, lists: lists)
                 await WatchCommandQueue().drain { await handler.perform($0) }
                 await week.load()
                 await tasks.load()
-                await shopping.load()
                 await inbox.load()
                 await inbox.processShared()
                 await AutoBackup.standard().runIfDue(source: dataSource)
