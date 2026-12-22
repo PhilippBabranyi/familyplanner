@@ -1,6 +1,6 @@
 -- Tests for free-form lists (pgTAP). All people and data are invented.
 begin;
-select plan(15);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -97,6 +97,71 @@ select throws_ok(
   $$insert into public.custom_lists (family_id, name)
     values ('00000000-0000-0000-0000-0000000000f1', 'Guest list')$$,
   '42501', null, 'a guest cannot create a list'
+);
+
+-- The order of the items (Sam is a family member, the guest and the stranger are not).
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+insert into public.custom_lists (id, family_id, name)
+values ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000f1', 'Order list');
+insert into public.custom_list_items (id, family_id, list_id, name) values
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000f1',
+   '00000000-0000-0000-0000-0000000000c2', 'First'),
+  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000f1',
+   '00000000-0000-0000-0000-0000000000c2', 'Second'),
+  ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000f1',
+   '00000000-0000-0000-0000-0000000000c2', 'Third');
+select is(
+  (select array_agg(name order by position) from public.custom_list_items
+   where list_id = '00000000-0000-0000-0000-0000000000c2'),
+  array['First', 'Second', 'Third'], 'a new item goes to the end of its list'
+);
+select is(
+  (select count(distinct position)::int from public.custom_list_items
+   where list_id = '00000000-0000-0000-0000-0000000000c2'),
+  3, 'every item has its own place'
+);
+select lives_ok(
+  $$select public.place_list_items('[{"id":"00000000-0000-0000-0000-0000000000e3"},{"id":"00000000-0000-0000-0000-0000000000e1"},{"id":"00000000-0000-0000-0000-0000000000e2"}]'::jsonb)$$,
+  'a family member can reorder the items'
+);
+select is(
+  (select array_agg(name order by position) from public.custom_list_items
+   where list_id = '00000000-0000-0000-0000-0000000000c2'),
+  array['Third', 'First', 'Second'], 'the items come in the new order'
+);
+select lives_ok(
+  $$select public.place_list_items('[
+    {"id":"00000000-0000-0000-0000-0000000000e3"},
+    {"id":"00000000-0000-0000-0000-0000000000e1","section":"Moved"},
+    {"id":"00000000-0000-0000-0000-0000000000e2"}]'::jsonb)$$,
+  'a family member can put an item under another heading'
+);
+select is(
+  (select section from public.custom_list_items where id = '00000000-0000-0000-0000-0000000000e1'),
+  'Moved', 'the heading is changed together with the place'
+);
+-- Somebody from another family changes nothing.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
+select lives_ok(
+  $$select public.place_list_items('[{"id":"00000000-0000-0000-0000-0000000000e1"},{"id":"00000000-0000-0000-0000-0000000000e2"},{"id":"00000000-0000-0000-0000-0000000000e3"}]'::jsonb)$$,
+  'a person of another family may call it, and changes nothing'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+select is(
+  (select array_agg(name order by position) from public.custom_list_items
+   where list_id = '00000000-0000-0000-0000-0000000000c2'),
+  array['Third', 'First', 'Second'], 'a person of another family cannot reorder the items'
+);
+-- A guest sees no item, so cannot move one either.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+select lives_ok(
+  $$select public.place_list_items('[{"id":"00000000-0000-0000-0000-0000000000e2"}]'::jsonb)$$,
+  'a guest may call it, and changes nothing'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+select is(
+  (select position from public.custom_list_items where id = '00000000-0000-0000-0000-0000000000e2'),
+  3, 'a guest cannot reorder the items'
 );
 
 select * from finish();

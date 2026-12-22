@@ -39,6 +39,13 @@ extension SupabaseDataSource {
         return answer.recipe
     }
 
+    func sortList(kind: String, items: [ListSortItem]) async throws -> ListSortProposal? {
+        let answer: ListSortAnswer = try await client.functions.invoke(
+            "text-intake", options: FunctionInvokeOptions(body: ListSortBody(sortList: .init(kind: kind, items: items)))
+        )
+        return answer.sorted
+    }
+
     func submitText(_ text: String) async throws -> TextIntakeResult {
         let answer: TextIntakeAnswer = try await client.functions.invoke(
             "text-intake", options: FunctionInvokeOptions(body: ["text": text])

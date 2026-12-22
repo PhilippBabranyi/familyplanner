@@ -9,6 +9,8 @@ struct ListDetailView: View {
     @State private var deleting: CustomListItem?
     @State private var askToMakeTasks = false
     @State private var folding = ListFolding()
+    @State private var editMode: EditMode = .inactive
+    @State private var moving: CustomListItem?
 
     /// A native list scrolls and swipes the way the system does; a hand-made swipe gesture once got in the way of
     /// scrolling.
@@ -23,6 +25,9 @@ struct ListDetailView: View {
                 .listCard()
                 if !folding.isCollapsed(section.title) {
                     ForEach(section.items) { item in itemRow(item) }
+                        .onMove { offsets, destination in
+                            Task { await model.reorder(section: section.title, from: offsets, to: destination) }
+                        }
                 }
             }
             if !model.content.doneItems.isEmpty {
@@ -38,6 +43,7 @@ struct ListDetailView: View {
             listEnd()
         }
         .screenList()
+        .environment(\.editMode, $editMode)
         .refreshable { await model.open(list) }
         .task { await model.open(list) }
         .sheet(item: $target) { target in
@@ -56,10 +62,52 @@ struct ListDetailView: View {
         } message: {
             Text("Aus \(model.content.openTaskDrafts.count) offenen Einträgen werden Aufgaben, die Liste bleibt.")
         }
+        .confirmationDialog(
+            "Verschieben nach", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }),
+            titleVisibility: .visible, presenting: moving
+        ) { item in
+            ForEach(moveTargets(for: item), id: \.self) { title in
+                Button(title) { Task { await model.move(item, toSection: title) } }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { item in
+            Text(item.name)
+        }
+        .sheet(isPresented: Binding(get: { model.sortProposal != nil }, set: { if !$0 { model.discardSort() } })) {
+            if let proposal = model.sortProposal {
+                ListSortSheet(
+                    sections: model.content.previewSections(for: proposal),
+                    mergeCount: model.content.removedIds(by: proposal).count,
+                    apply: { Task { await model.applySort() } },
+                    cancel: { model.discardSort() }
+                )
+            }
+        }
         .confirmDelete(
             $deleting, title: "Eintrag löschen?", name: { $0.name },
             onDelete: { item in Task { await model.remove(item) } }
         )
+    }
+
+    /// The headings an item can go to: the ones in use, the ones the kind of list suggests, and "Allgemein".
+    private func moveTargets(for item: CustomListItem) -> [String] {
+        var titles = model.content.sectionTitles(for: list.kind)
+        if !item.section.isEmpty { titles.insert(CustomListContent.generalTitle, at: 0) }
+        return titles.filter { $0 != item.section }
+    }
+
+    private var reorderButton: some View {
+        Button {
+            withAnimation { editMode = editMode == .active ? .inactive : .active }
+        } label: {
+            Label(editMode == .active ? "Fertig" : "Reihenfolge ändern", systemImage: "arrow.up.arrow.down")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.surface, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("list-reorder")
     }
 
     private func itemRow(_ item: CustomListItem) -> some View {
@@ -72,8 +120,13 @@ struct ListDetailView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             SwipeDeleteAction { deleting = item }
         }
+        .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            Button { moving = item } label: { Label("Verschieben", systemImage: "arrow.right.circle") }
+                .tint(Theme.accent)
+        }
         .contextMenu {
             Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
+            Button("Verschieben", systemImage: "arrow.right.circle") { moving = item }
             Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
         }
     }
@@ -151,6 +204,10 @@ struct ListDetailView: View {
                         .accessibilityIdentifier("list-notice")
                 }
                 addButton
+                if model.content.items.count > 1 {
+                    reorderButton
+                    ListSortButton(model: model, list: list)
+                }
                 if !model.content.openTaskDrafts.isEmpty {
                     makeTasksButton
                 }

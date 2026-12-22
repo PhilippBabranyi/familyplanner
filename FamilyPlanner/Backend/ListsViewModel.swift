@@ -4,18 +4,22 @@ import Foundation
 @MainActor
 final class ListsViewModel: ObservableObject {
     @Published private(set) var lists: [CustomList] = []
-    @Published private(set) var content = CustomListContent(items: [])
+    @Published var content = CustomListContent(items: [])
     @Published private(set) var members: [Member] = []
-    @Published private(set) var errorMessage: String?
+    @Published var errorMessage: String?
     /// A short confirmation of the last action ("3 Aufgaben angelegt"), cleared when a list is opened.
-    @Published private(set) var notice: String?
+    @Published var notice: String?
+    /// The AI's proposal for the open list; shown as a preview until the person agrees or cancels.
+    @Published var sortProposal: ListSortProposal?
+    @Published var isSorting = false
 
     /// Called after every change of a list (not after loading), so that the watch shows the new state.
     var afterChange: (() async -> Void)?
 
-    private let source: FamilyDataSource
+    let source: FamilyDataSource
     /// Items that were deleted here. An answer that was asked for before the deletion must not bring them back.
-    private var deletedItemIds: Set<String> = []
+    var deletedItemIds: Set<String> = []
+    var openListId: String?
 
     init(source: FamilyDataSource) {
         self.source = source
@@ -35,6 +39,8 @@ final class ListsViewModel: ObservableObject {
     func open(_ list: CustomList) async {
         content = CustomListContent(items: [])
         notice = nil
+        sortProposal = nil
+        openListId = list.id
         do {
             let loaded = try await source.loadListItems(listId: list.id)
             content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })
@@ -139,6 +145,31 @@ final class ListsViewModel: ObservableObject {
         } catch {
             content = previous
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
+        }
+    }
+
+    /// Dragging: the open items of one heading in a new order. `from` and `to` are as in `onMove`.
+    func reorder(section title: String, from offsets: IndexSet, to destination: Int) async {
+        await save(order: content.reordered(section: title, from: offsets, to: destination))
+    }
+
+    /// Puts the item under another heading, at the end of it.
+    func move(_ item: CustomListItem, toSection title: String) async {
+        guard item.section != CustomListContent.storedSection(forTitle: title) else { return }
+        await save(order: content.moving(itemId: item.id, toSection: title))
+    }
+
+    /// Shows the new order at once and saves it; if saving fails, the old order is back.
+    private func save(order: [CustomListItem]) async {
+        let previous = content
+        content.items = order
+        do {
+            try await source.placeListItems(order.map { ListItemPlacement(id: $0.id, section: $0.section) })
+            errorMessage = nil
+            await afterChange?()
+        } catch {
+            content = previous
+            errorMessage = "Die Reihenfolge konnte nicht gespeichert werden."
         }
     }
 
