@@ -16,22 +16,6 @@ extension TaskStatus {
     }
 }
 
-extension ShoppingGroup {
-    /// Value stored in the `shopping_items.category` column.
-    var databaseValue: String {
-        switch self {
-        case .produce: return "produce"
-        case .baking: return "baking"
-        case .household: return "household"
-        case .other: return "other"
-        }
-    }
-
-    init(databaseValue: String) {
-        self = Self.allCases.first(where: { $0.databaseValue == databaseValue }) ?? .other
-    }
-}
-
 enum DueText {
     /// "bis 28.11." for a date in `yyyy-MM-dd` format, "ohne Datum" for nil or unreadable values.
     static func make(from isoDate: String?) -> String {
@@ -138,30 +122,6 @@ struct MemberRow: Decodable {
     }
 }
 
-struct ShoppingItemRow: Decodable {
-    let id: UUID
-    let name: String
-    let quantity: String
-    let category: String
-    let inBasket: Bool
-    let label: String?
-
-    enum CodingKeys: String, CodingKey {
-        case id, name, quantity, category, label
-        case inBasket = "in_basket"
-    }
-}
-
-struct NewShoppingRow: Encodable {
-    let familyId: UUID
-    let name: String
-
-    enum CodingKeys: String, CodingKey {
-        case familyId = "family_id"
-        case name
-    }
-}
-
 extension TaskRow {
     /// The columns the app reads from `tasks`.
     static let columns = "id,title,assignee,assignee_person,due_on,due_time,status,cash_cents,series_id,"
@@ -185,19 +145,6 @@ extension TaskRow {
             doneAt: doneAt.flatMap(DatabaseDates.parse),
             archived: archivedAt != nil,
             note: note ?? ""
-        )
-    }
-}
-
-extension ShoppingItemRow {
-    func makeItem() -> ShoppingItem {
-        ShoppingItem(
-            id: id.uuidString,
-            name: name,
-            quantity: quantity,
-            group: ShoppingGroup(databaseValue: category),
-            isInBasket: inBasket,
-            label: label
         )
     }
 }

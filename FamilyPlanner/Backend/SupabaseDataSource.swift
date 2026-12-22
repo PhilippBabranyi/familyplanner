@@ -92,33 +92,6 @@ actor SupabaseDataSource: FamilyDataSource {
         try await client.rpc("register_device", params: ["device_token": token]).execute()
     }
 
-    // MARK: Shopping
-
-    func loadShoppingList() async throws -> ShoppingList {
-        let rows: [ShoppingItemRow] = try await client.from("shopping_items")
-            .select("id,name,quantity,category,in_basket,label")
-            .order("created_at")
-            .execute().value
-        return ShoppingList(items: rows.map { $0.makeItem() })
-    }
-
-    func addShoppingItem(name: String) async throws -> ShoppingItem {
-        let familyId = try await familyId()
-        let row: ShoppingItemRow = try await client.from("shopping_items")
-            .insert(NewShoppingRow(familyId: familyId, name: name))
-            .select("id,name,quantity,category,in_basket,label")
-            .single()
-            .execute().value
-        return row.makeItem()
-    }
-
-    func setInBasket(id: String, inBasket: Bool) async throws {
-        try await client.from("shopping_items")
-            .update(["in_basket": inBasket])
-            .eq("id", value: id)
-            .execute()
-    }
-
     // MARK: Calendar
 
     func loadCalendar() async throws -> [CalendarData] {

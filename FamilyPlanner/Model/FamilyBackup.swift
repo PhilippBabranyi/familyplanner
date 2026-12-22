@@ -3,7 +3,7 @@ import Foundation
 /// A readable copy of all the family's data as one JSON file, for keeping safe. It is made on the phone from what
 /// the signed-in person can see, and it is not meant to be loaded back automatically (see docs/backup.md).
 enum FamilyBackup {
-    static let version = 1
+    static let version = 2
 
     private struct File: Encodable {
         var app = "Familienplaner"
@@ -13,7 +13,7 @@ enum FamilyBackup {
         var calendar: [Entry]
         var holidays: [Holiday]
         var tasks: [TaskEntry]
-        var shopping: [ShoppingEntry]
+        var lists: [ListEntry]
         var pickups: [Pickup]
     }
 
@@ -47,11 +47,18 @@ enum FamilyBackup {
         var note: String?
     }
 
-    private struct ShoppingEntry: Encodable {
+    private struct ListEntry: Encodable {
+        var name: String
+        var kind: String
+        var items: [ListItemEntry]
+    }
+
+    private struct ListItemEntry: Encodable {
         var name: String
         var quantity: String
-        var group: String
-        var inBasket: Bool
+        var note: String
+        var section: String
+        var done: Bool
     }
 
     private struct Pickup: Encodable {
@@ -65,12 +72,11 @@ enum FamilyBackup {
     static func make(from source: FamilyDataSource, now: Date = Date()) async throws -> Data {
         async let calendars = source.loadCalendar()
         async let board = source.loadTasks()
-        async let shopping = source.loadShoppingList()
         async let members = source.loadMembers()
         let loaded = try await calendars
         let taskBoard = try await board
-        let shoppingList = try await shopping
         let memberList = try await members
+        let listEntries = try await listEntries(from: source)
         let shared = loaded.first ?? CalendarData()
         let file = File(
             createdAt: ISO8601DateFormatter().string(from: now),
@@ -78,14 +84,30 @@ enum FamilyBackup {
             calendar: shared.items.map(entry),
             holidays: shared.holidays.map { Holiday(name: $0.name, startsOn: $0.startsOn, endsOn: $0.endsOn) },
             tasks: taskBoard.tasks.map(taskEntry),
-            shopping: shoppingList.items.map {
-                ShoppingEntry(name: $0.name, quantity: $0.quantity, group: $0.group.rawValue, inBasket: $0.isInBasket)
-            },
+            lists: listEntries,
             pickups: loaded.flatMap(pickups)
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(file)
+    }
+
+    /// All free-form lists (shopping, packing, ...) with their items. Any list that cannot be read makes the backup
+    /// fail, as for the rest.
+    private static func listEntries(from source: FamilyDataSource) async throws -> [ListEntry] {
+        var entries: [ListEntry] = []
+        for list in try await source.loadLists() {
+            let items = try await source.loadListItems(listId: list.id)
+            entries.append(ListEntry(
+                name: list.name, kind: list.kind.databaseValue,
+                items: items.map {
+                    ListItemEntry(
+                        name: $0.name, quantity: $0.quantity, note: $0.note, section: $0.section, done: $0.isDone
+                    )
+                }
+            ))
+        }
+        return entries
     }
 
     static func fileName(now: Date) -> String {

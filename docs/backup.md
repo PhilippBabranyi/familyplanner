@@ -5,7 +5,7 @@ Two kinds of backup, for two different risks.
 ## 1. File from the app (what you can read and keep)
 
 "Mehr > Backup erstellen" reads everything the signed-in person can see (calendar, tasks including finished ones,
-shopping list, pickup times, holidays) and writes one readable JSON file, `familienplaner-backup-<day>.json`. Then
+lists with their items, pickup times, holidays) and writes one readable JSON file, `familienplaner-backup-<day>.json`. Then
 "Backup sichern" opens the share sheet: save it to Files (iCloud Drive), AirDrop it, or mail it to yourself.
 
 - The app also does this by itself: when you open it and the newest backup is a week old, it saves a file into

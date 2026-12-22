@@ -17,7 +17,7 @@ final class BackupTests: XCTestCase {
     func testTheFileSaysWhatItIsAndWhenItWasMade() async throws {
         let file = try await backup()
         XCTAssertEqual(file["app"] as? String, "Familienplaner")
-        XCTAssertEqual(file["version"] as? Int, 1)
+        XCTAssertEqual(file["version"] as? Int, 2)
         XCTAssertEqual(file["createdAt"] as? String, ISO8601DateFormatter().string(from: moment))
     }
 
@@ -46,9 +46,24 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(done?["status"] as? String, "done")
     }
 
-    func testTheShoppingListIsInIt() async throws {
+    func testTheListsAreInItWithTheirItems() async throws {
+        let demo = DemoDataSource()
+        let list = try await demo.createList(name: "Einkauf", kind: .shopping)
+        _ = try await demo.addListItem(
+            listId: list.id, draft: CustomListItemDraft(name: "Tomaten", quantity: "500 g", section: "Obst & Gemüse")
+        )
+        let data = try await FamilyBackup.make(from: demo, now: moment)
+        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let lists = file["lists"] as? [[String: Any]] ?? []
+        XCTAssertEqual(lists.first?["name"] as? String, "Einkauf")
+        XCTAssertEqual(lists.first?["kind"] as? String, "shopping")
+        let first = try XCTUnwrap(lists.first)
+        XCTAssertEqual(titles("items", in: first, field: "name"), ["Tomaten"])
+    }
+
+    func testABackupWithoutListsHasAnEmptyListArray() async throws {
         let file = try await backup()
-        XCTAssertTrue(titles("shopping", in: file, field: "name").contains("Tomaten"))
+        XCTAssertEqual((file["lists"] as? [Any])?.count, 0)
     }
 
     func testThePickupTimesAreInIt() async throws {
