@@ -22,12 +22,21 @@ struct TodaySnapshot: Codable, Equatable {
         var note: String? = nil
     }
 
-    /// One open item of the shopping list.
-    struct ShoppingLine: Codable, Equatable, Identifiable {
+    /// One open item of a list.
+    struct ListLine: Codable, Equatable, Identifiable {
         let id: String
         let name: String
         /// "2 Pakete", empty if no amount was entered.
         var quantity: String = ""
+    }
+
+    /// One of the family's lists with what is still open in it.
+    struct WatchList: Codable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        /// The name of the SF Symbol of the kind of list (cart, suitcase, ...).
+        let icon: String
+        var lines: [ListLine]
     }
 
     /// "Donnerstag, 3. Dezember".
@@ -45,9 +54,9 @@ struct TodaySnapshot: Codable, Equatable {
     var pickupOpen: Bool? = nil
     /// Who is away today, e.g. "Skiurlaub · Sam, Alex" or "Abwesend · Familie". Nil: nobody. Older snapshots lack it.
     var away: String? = nil
-    /// What is still to buy, in the order of the shopping list. Nil on the days of the week and on snapshots made
-    /// before the list was sent. An empty list means that nothing is to be bought.
-    var shopping: [ShoppingLine]? = nil
+    /// The lists with what is still open, in the order of the app. Nil on the days of the week and on snapshots made
+    /// before the lists were sent. An empty array means that there is no list.
+    var lists: [WatchList]? = nil
     /// The following days (tomorrow first), for the week on the watch. Nil on a snapshot of a following day itself,
     /// and on snapshots made before the week existed.
     var days: [TodaySnapshot]? = nil
@@ -61,15 +70,15 @@ enum PersonColors {
 /// A request from the watch to the phone. The watch has no login, so the phone does the saving.
 enum WatchCommand: Equatable {
     case completeTask(id: String)
-    /// A tap on an item of the shopping list on the watch: it goes into the basket.
-    case putInBasket(id: String)
+    /// A tap on an item of a list on the watch: it is ticked off.
+    case tickListItem(id: String)
     /// Something dictated on the watch: the phone lets the AI read it and puts the suggestion into the bell.
     case suggestFromText(String)
 
     var userInfo: [String: Any] {
         switch self {
         case let .completeTask(id): return ["command": "completeTask", "id": id]
-        case let .putInBasket(id): return ["command": "putInBasket", "id": id]
+        case let .tickListItem(id): return ["command": "tickListItem", "id": id]
         case let .suggestFromText(text): return ["command": "suggestText", "text": text]
         }
     }
@@ -81,9 +90,9 @@ enum WatchCommand: Equatable {
         case "completeTask":
             guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
             self = .completeTask(id: id)
-        case "putInBasket":
+        case "tickListItem":
             guard let id = userInfo["id"] as? String, !id.isEmpty else { return nil }
-            self = .putInBasket(id: id)
+            self = .tickListItem(id: id)
         case "suggestText":
             let text = (userInfo["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !text.isEmpty else { return nil }
@@ -107,18 +116,25 @@ extension TodaySnapshot {
                     cancelled: entry.cancelled, note: entry.note
                 )
             },
-            cash: cash, pickupOpen: pickupOpen, away: away, shopping: shopping, days: days
+            cash: cash, pickupOpen: pickupOpen, away: away, lists: lists, days: days
         )
     }
 }
 
 extension TodaySnapshot {
-    /// The same list with this item taken off, so the watch answers a tap at once.
-    func boughtOff(shoppingId: String) -> TodaySnapshot {
+    /// The same lists with this item taken off, so the watch answers a tap at once.
+    func ticked(listItemId: String) -> TodaySnapshot {
         var copy = self
-        copy.shopping = shopping?.filter { $0.id != shoppingId }
+        copy.lists = lists?.map { list in
+            var changed = list
+            changed.lines.removeAll { $0.id == listItemId }
+            return changed
+        }
         return copy
     }
+
+    /// How many items are still open in all lists together.
+    var openListItemCount: Int { lists?.reduce(0) { $0 + $1.lines.count } ?? 0 }
 }
 
 extension TodaySnapshot {

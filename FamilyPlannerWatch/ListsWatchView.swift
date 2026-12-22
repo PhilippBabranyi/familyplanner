@@ -1,0 +1,94 @@
+import SwiftUI
+
+/// The card at the end of today that opens the lists.
+struct ListsEntryCard: View {
+    let openCount: Int
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack {
+                Label("Listen", systemImage: "list.bullet")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(WatchTheme.text)
+                Spacer(minLength: 0)
+                Text(openCount == 0 ? "nichts offen" : "\(openCount) offen")
+                    .font(.system(size: 12))
+                    .foregroundStyle(WatchTheme.muted)
+            }
+            .watchCard()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// All lists with the number of open items. A tap opens the list.
+struct ListsWatchView: View {
+    let lists: [TodaySnapshot.WatchList]
+    let open: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DayHeader(small: "Deine", big: "Listen")
+            if lists.isEmpty {
+                Text("Noch keine Liste.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
+            }
+            ForEach(lists) { list in
+                Button { open(list.id) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: list.icon).foregroundStyle(WatchTheme.muted)
+                        Text(list.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(WatchTheme.text)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(list.lines.isEmpty ? "–" : "\(list.lines.count)")
+                            .font(.system(size: 12))
+                            .foregroundStyle(WatchTheme.muted)
+                    }
+                    .watchCard()
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// What is still open in one list. A tap ticks the item off and it disappears from here.
+struct ListWatchView: View {
+    let list: TodaySnapshot.WatchList?
+    let tick: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DayHeader(small: "Noch offen", big: list?.name ?? "Liste")
+            if list?.lines.isEmpty ?? true {
+                Text("Nichts offen.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
+            }
+            ForEach(list?.lines ?? []) { line in
+                Button { tick(line.id) } label: { row(line) }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func row(_ line: TodaySnapshot.ListLine) -> some View {
+        HStack(spacing: 8) {
+            Text(line.quantity.isEmpty ? line.name : "\(line.name) · \(line.quantity)")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(WatchTheme.text)
+            Spacer(minLength: 0)
+            Image(systemName: "circle").foregroundStyle(WatchTheme.muted)
+        }
+        .watchCard()
+    }
+}
+
+private extension View {
+    /// The look of a row on the watch.
+    func watchCard() -> some View {
+        padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(WatchTheme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(WatchTheme.cardEdge))
+    }
+}

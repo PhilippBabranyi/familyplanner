@@ -49,11 +49,11 @@ extension TodaySnapshot {
         calendars: [CalendarData],
         members: [Member],
         now: Date,
-        shopping: [ShoppingItem]? = nil,
+        lists: [WatchList]? = nil,
         calendar: Calendar = WeekBuilder.calendar()
     ) -> TodaySnapshot {
         var today = make(calendars: calendars, members: members, now: now, calendar: calendar)
-        today.shopping = shopping.map(shoppingLines)
+        today.lists = lists
         today.days = (1...6).compactMap { offset in
             calendar.date(byAdding: .day, value: offset, to: now).map {
                 make(calendars: calendars, members: members, now: $0, calendar: calendar)
@@ -62,16 +62,20 @@ extension TodaySnapshot {
         return today
     }
 
-    /// The open items in the order of the shopping list (by category), so that the watch shows what the phone shows.
-    /// Only the first ones are sent: the watch is for the quick look in the shop, not for a long list.
-    static let shoppingLimit = 40
+    /// Only the first items of a list and the first lists are sent: the watch is for a quick look.
+    static let listLineLimit = 40
+    static let watchListLimit = 12
 
-    static func shoppingLines(_ items: [ShoppingItem]) -> [ShoppingLine] {
-        ShoppingList(items: items).sections
-            .filter { $0.title != ShoppingList.basketTitle }
-            .flatMap(\.items)
-            .prefix(shoppingLimit)
-            .map { ShoppingLine(id: $0.id, name: $0.name, quantity: $0.quantity) }
+    /// The lists as the watch shows them: only the open items, in the order of the list in the app (items without a
+    /// heading first, then the headings).
+    static func watchLists(_ lists: [(list: CustomList, items: [CustomListItem])]) -> [WatchList] {
+        lists.prefix(watchListLimit).map { entry in
+            let open = CustomListContent(items: entry.items).sections.flatMap(\.items).filter { !$0.isDone }
+            return WatchList(
+                id: entry.list.id, name: entry.list.name, icon: entry.list.kind.systemImage,
+                lines: open.prefix(listLineLimit).map { ListLine(id: $0.id, name: $0.name, quantity: $0.quantity) }
+            )
+        }
     }
 
     private static func entry(_ item: WeekItem) -> Entry {

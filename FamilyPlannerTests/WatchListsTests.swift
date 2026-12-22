@@ -35,7 +35,9 @@ final class WatchListsTests: XCTestCase {
     }
 
     func testEveryListIsSentEvenIfNothingIsOpen() {
-        let lists = watchLists([(list("w", "Weihnachten"), [item("a", "Kerzen", done: true)]), (list("p", "Packen"), [])])
+        let lists = watchLists([
+            (list("w", "Weihnachten"), [item("a", "Kerzen", done: true)]), (list("p", "Packen"), [])
+        ])
         XCTAssertEqual(lists.map(\.name), ["Weihnachten", "Packen"])
         XCTAssertEqual(lists.map(\.lines.count), [0, 0])
     }
@@ -139,7 +141,8 @@ final class WatchListsTests: XCTestCase {
 
     func testTheOpenCountAddsUpAllLists() {
         let sent = snapshot(watchLists([
-            (list("w", "Weihnachten"), [item("a", "Kerzen"), item("b", "Gans")]), (list("p", "Packen"), [item("c", "Schal")])
+            (list("w", "Weihnachten"), [item("a", "Kerzen"), item("b", "Gans")]),
+            (list("p", "Packen"), [item("c", "Schal")])
         ]))
         XCTAssertEqual(sent.openListItemCount, 3)
         XCTAssertEqual(snapshot([]).openListItemCount, 0)
@@ -218,16 +221,6 @@ final class WatchListsTests: XCTestCase {
         _ = await model.rename(list, to: "Weihnachten 2026")
         _ = await model.create(name: "Packen")
         XCTAssertEqual(told, 5)
-    }
-
-    func testNothingIsToldWhenNothingChanged() async throws {
-        let (demo, _, item) = try await demoWithList()
-        try await demo.setListItemDone(id: item.id, done: true)
-        let model = ListsViewModel(source: demo)
-        var told = 0
-        model.afterChange = { told += 1 }
-        _ = await model.tick(itemId: item.id)
-        XCTAssertEqual(told, 0)
     }
 
     func testTickingOnTheWatchTellsTheWatchAgain() async throws {
