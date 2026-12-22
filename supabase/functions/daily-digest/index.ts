@@ -16,6 +16,7 @@ import {
   type Clock,
   cleanupDue,
   dueSlots,
+  eventReminders,
   type FamilyData,
   leaveNudge,
   type LogSlot,
@@ -170,6 +171,31 @@ async function sendPickupReminders(familyId: string, clock: Clock, deps: Depende
   return sent;
 }
 
+/**
+ * Sends the reminder an hour before an appointment, once per appointment and day: to the person it is for, or to the
+ * whole family if it is for everybody. Returns how many were sent.
+ */
+async function sendEventReminders(familyId: string, clock: Clock, deps: Dependencies): Promise<number> {
+  const data = await deps.store.loadFamilyData(familyId);
+  let sent = 0;
+  for (const reminder of eventReminders(data, clock)) {
+    const slot: LogSlot = `event:${reminder.itemId}`;
+    if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
+    try {
+      const tokens = await tokensFor(deps, familyId, "events", reminder.userId ?? undefined);
+      if (tokens.length > 0) {
+        const { invalid } = await deps.push(tokens, { ...reminder.message, day: clock.date });
+        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+      }
+      sent++;
+    } catch (error) {
+      await deps.store.releaseSlot(familyId, clock.date, slot);
+      throw error;
+    }
+  }
+  return sent;
+}
+
 /** Tells people about the entries that others made since the last run. Returns how many pushes were sent. */
 async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<number> {
   const { entries, cursor } = await deps.store.loadNewEntries(familyId, deps.now());
@@ -252,6 +278,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         } catch (error) {
           fail("digest failed", error);
         }
+      }
+      try {
+        for (let i = await sendEventReminders(familyId, clock, deps); i > 0; i--) sent.push("event");
+      } catch (error) {
+        fail("event reminder failed", error);
       }
       try {
         for (let i = await sendPickupReminders(familyId, clock, deps); i > 0; i--) sent.push("pickup");
@@ -410,6 +441,8 @@ async function createStore(): Promise<Store> {
       return {
         children,
         items: (items.data ?? []).map((row) => ({
+          id: row.id as string,
+          assigneeId: (row.assignee as string | null) ?? null,
           title: row.title as string,
           startsOn: row.starts_on as string,
           atTime: row.at_time as string,

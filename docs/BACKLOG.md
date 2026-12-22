@@ -23,10 +23,10 @@ Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wett
 Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Es fehlt der Sonntagsabend (die Wochen-Push
 hat noch kein Wetter).
 
-**48 · Erinnerung vor Terminen (pro Person, „X Minuten vorher")**
-Gemeint: Wie bei der Abholung eine Meldung kurz vor einem normalen Termin („Zahnarzt in 1 Stunde"), pro Person
-einstellbar. Berührt Datenbank und Formular.
-Stand: nichts gebaut. Heute gibt es die Erinnerung nur für die Abholung.
+**48b · Erinnerungszeit pro Termin einstellbar (wie bei Google Kalender oder Outlook)**
+Gemeint: Im Termin wählen, wie lange vorher die Push kommt (z. B. keine, 15 Minuten, 1 Stunde, 1 Tag). Heute ist es fest
+eine Stunde (siehe Erledigt 48).
+Stand: nichts gebaut. Berührt Datenbank (Spalte am Termin) und Formular.
 
 **49 · Erinnerung für Aufgaben (heute fällig, überfällig)**
 Gemeint: Eine eigene Meldung für Aufgaben, die heute fällig oder überfällig sind, nicht nur die Tagesliste.
@@ -124,6 +124,11 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **48** Erinnerung vor Terminen (einfache Variante): 60 Minuten vor einem Termin kommt eine Push („⏰ Gleich: Zahnarzt",
+  mit Uhrzeit, Ort und Notiz). Termin für eine Person: nur diese Person. Termin für „Alle" oder für ein Kind ohne Handy:
+  die ganze Familie. Nicht bei ausgefallenen Terminen und nicht, wenn die Person abwesend ist. Der Wecker bleibt
+  unverändert. Eigener Schalter „Terminerinnerung" bei den Mitteilungen. Spalte `events` und Protokoll-Eintrag per SQL
+  (Migration `20261222230000_event_reminder.sql`); `daily-digest` muss deployt werden
 - **47** Ort bei Terminen (#152): Feld „Ort" im Termin-Formular, der Ort steht in der Woche am Termin, im Backup und kommt
   beim „Rückgängig" zurück. In Morgen- und Abend-Push steht „15:30 Schwimmen @ Schwimmbad Essen", mit ☔ wenn es dort um
   die Zeit regnet. Ist der Ort der Name eines Familienorts (z. B. „Schule"), gilt der Ort dahinter. Die Abholung

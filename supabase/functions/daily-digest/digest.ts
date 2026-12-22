@@ -10,12 +10,14 @@ export type Slot = "morning" | "evening";
  * The kinds of push a person can switch off for themselves: the morning list, the evening look ahead (on Sunday the
  * week), "somebody entered something", the pickup reminder with the nudge at leaving, and the monthly recap.
  */
-export type PushKind = "morning" | "evening" | "entries" | "pickup" | "recap";
+export type PushKind = "morning" | "evening" | "entries" | "pickup" | "recap" | "events";
 
 /** The slots that are written to digest_log: the two digests, the pickup reminder of a child and the nudge at leaving. */
-export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}`;
+export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}` | `event:${string}`;
 
 export interface CalendarItem {
+  /** The id in the database. Needed for the reminder before the appointment (one per appointment and day). */
+  id?: string;
   title: string;
   startsOn: string;
   /** "07:30" or "07:30:00" */
@@ -25,6 +27,8 @@ export interface CalendarItem {
   repeatUntil: string | null;
   skipHolidays: boolean;
   assignee: string | null;
+  /** The account the appointment is for. Missing or null: everybody (also for a child, who has no phone). */
+  assigneeId?: string | null;
   cashCents: number | null;
   /** The free note of the appointment ("bring the book"). Missing or empty: none. */
   note?: string | null;
@@ -470,4 +474,40 @@ export function leaveNudge(data: FamilyData, clock: Clock): { title: string; bod
     ? `Habt ihr daran gedacht? ${notes[0].bring}`
     : ["Habt ihr daran gedacht?", ...notes.map((child) => `${nameOfLabel(child.label)}: ${child.bring}`)].join("\n");
   return { title: "🎒 Gleich geht's los", body };
+}
+
+/** Minutes before an appointment at which the reminder push comes. */
+export const EVENT_REMIND_MINUTES = 60;
+
+export interface EventReminder {
+  itemId: string;
+  /** The account that gets it, or null for the whole family. */
+  userId: string | null;
+  message: { title: string; body: string };
+}
+
+/**
+ * The reminders for today's appointments that are due: from an hour before the start until the start. An
+ * appointment for one person goes to that person only, one for everybody (or for a child) to the whole family.
+ * Cancelled appointments and appointments of a person who is away are left out.
+ */
+export function eventReminders(data: FamilyData, clock: Clock): EventReminder[] {
+  const holiday = data.holidays.some((h) => h.startsOn <= clock.date && clock.date <= h.endsOn);
+  const due: EventReminder[] = [];
+  for (const item of data.items) {
+    if (!item.id || !occurs(item, clock.date, clock.weekday, holiday)) continue;
+    const time = hhmm(item.atTime);
+    const [hours, minutes] = time.split(":").map(Number);
+    const startsAt = hours * 60 + minutes;
+    if (clock.minutes < startsAt - EVENT_REMIND_MINUTES || clock.minutes >= startsAt) continue;
+    const userId = item.assigneeId ?? null;
+    if (userId && isAway(data.absences ?? [], clock.date, userId)) continue;
+    const details = [`${time} Uhr`, item.place?.trim(), noteOf(item.note).note].filter(Boolean).join(" · ");
+    due.push({
+      itemId: item.id,
+      userId,
+      message: { title: `⏰ Gleich: ${item.title}`, body: details },
+    });
+  }
+  return due;
 }
