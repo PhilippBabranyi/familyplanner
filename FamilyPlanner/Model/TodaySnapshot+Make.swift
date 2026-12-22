@@ -70,10 +70,15 @@ extension TodaySnapshot {
     /// heading first, then the headings).
     static func watchLists(_ lists: [(list: CustomList, items: [CustomListItem])]) -> [WatchList] {
         lists.prefix(watchListLimit).map { entry in
-            let open = CustomListContent(items: entry.items).sections.flatMap(\.items).filter { !$0.isDone }
+            // The same headings in the same order as in the app; a list without headings has none on the watch either.
+            let open = CustomListContent(items: entry.items).openSections.flatMap { section in
+                section.items.map { ListLine(
+                    id: $0.id, name: $0.name, quantity: $0.quantity, section: $0.section.isEmpty ? nil : section.title
+                ) }
+            }
             return WatchList(
                 id: entry.list.id, name: entry.list.name, icon: entry.list.kind.systemImage,
-                lines: open.prefix(listLineLimit).map { ListLine(id: $0.id, name: $0.name, quantity: $0.quantity) }
+                lines: Array(open.prefix(listLineLimit))
             )
         }
     }

@@ -28,6 +28,8 @@ struct TodaySnapshot: Codable, Equatable {
         let name: String
         /// "2 Pakete", empty if no amount was entered.
         var quantity: String = ""
+        /// The heading it is under in the app ("Obst & Gemüse"). Nil: no heading. Older snapshots lack it.
+        var section: String? = nil
     }
 
     /// One of the family's lists with what is still open in it.
@@ -134,6 +136,19 @@ extension TodaySnapshot {
     }
 
     /// How many items are still open in all lists together.
+    /// Shows the lines in blocks: a block has a heading (nil: none) and the lines under it, in the order of the lines.
+    static func blocks(of lines: [ListLine]) -> [(heading: String?, lines: [ListLine])] {
+        var blocks: [(heading: String?, lines: [ListLine])] = []
+        for line in lines {
+            if let last = blocks.last, last.heading == line.section {
+                blocks[blocks.count - 1].lines.append(line)
+            } else {
+                blocks.append((line.section, [line]))
+            }
+        }
+        return blocks
+    }
+
     var openListItemCount: Int { lists?.reduce(0) { $0 + $1.lines.count } ?? 0 }
 }
 
