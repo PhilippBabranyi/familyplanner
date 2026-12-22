@@ -85,6 +85,33 @@ final class NativeScrollingTests: XCTestCase {
         )
     }
 
+    func testTickedItemsMoveIntoAFoldedBottomArea() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 10))
+        app.buttons["tab-lists"].tap()
+        let input = app.textFields["lists-input"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("Einkauf")
+        app.buttons["lists-add"].tap()
+        for name in ["Tomaten", "Mehl"] {
+            app.buttons["list-add-item"].tap()
+            let field = app.textFields["list-form-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText(name)
+            app.buttons["list-form-save"].tap()
+            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
+        }
+        XCTAssertTrue(app.buttons["list-section-Obst & Gemüse"].exists, "Tomaten sit under their heading")
+        XCTAssertTrue(app.buttons["list-section-Backen"].exists, "Mehl sits under its heading")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-tick-'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["list-done-header"].waitForExistence(timeout: 5), "the basket appears")
+        XCTAssertFalse(app.staticTexts["Tomaten"].exists, "a ticked item is folded away")
+        app.buttons["list-done-header"].tap()
+        XCTAssertTrue(app.staticTexts["Tomaten"].waitForExistence(timeout: 5), "it is back when the basket is opened")
+    }
+
     /// The row of a list in the overview, whatever the system makes of it (a cell, a button).
     private func row(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)

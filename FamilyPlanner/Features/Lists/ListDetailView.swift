@@ -8,43 +8,36 @@ struct ListDetailView: View {
     @State private var target: ListItemTarget?
     @State private var deleting: CustomListItem?
     @State private var askToMakeTasks = false
+    @State private var folding = ListFolding()
 
     /// A native list scrolls and swipes the way the system does; a hand-made swipe gesture once got in the way of
     /// scrolling.
     var body: some View {
         List {
             header.listCard(top: 24)
-            ForEach(model.content.sections) { section in
-                Text(section.title.uppercased())
-                    .font(.system(size: 12, weight: .bold))
-                    .tracking(1.2)
-                    .foregroundStyle(Theme.muted)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 6)
-                    .listCard()
-                ForEach(section.items) { item in
-                    ListItemRow(
-                        item: item, assignee: assigneeName(item),
-                        toggle: { Task { await model.toggle(item) } },
-                        edit: { target = ListItemTarget(item: item) }
-                    )
-                    .listCard()
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button { deleting = item } label: { Label("Löschen", systemImage: "trash") }
-                            .tint(.red)
-                    }
-                    .contextMenu {
-                        Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
-                        Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
-                    }
+            ForEach(model.content.openSections) { section in
+                sectionHeader(
+                    section.title, id: "list-section-\(section.title)", count: section.items.count,
+                    folded: folding.isCollapsed(section.title)
+                ) { folding.toggle(section.title) }
+                .listCard()
+                if !folding.isCollapsed(section.title) {
+                    ForEach(section.items) { item in itemRow(item) }
                 }
             }
-            Color.clear.frame(height: 100).listCard()
+            if !model.content.doneItems.isEmpty {
+                sectionHeader(
+                    list.kind.doneTitle, id: "list-done-header", count: model.content.doneItems.count,
+                    folded: !folding.showsDone
+                ) { folding.toggleDone() }
+                .listCard(top: 6)
+                if folding.showsDone {
+                    ForEach(model.content.doneItems) { item in itemRow(item) }
+                }
+            }
+            listEnd()
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .listRowSpacing(10)
-        .scrollIndicators(.hidden)
+        .screenList()
         .refreshable { await model.open(list) }
         .task { await model.open(list) }
         .sheet(item: $target) { target in
@@ -67,6 +60,47 @@ struct ListDetailView: View {
             $deleting, title: "Eintrag löschen?", name: { $0.name },
             onDelete: { item in Task { await model.remove(item) } }
         )
+    }
+
+    private func itemRow(_ item: CustomListItem) -> some View {
+        ListItemRow(
+            item: item, assignee: assigneeName(item),
+            toggle: { Task { await model.toggle(item) } },
+            edit: { target = ListItemTarget(item: item) }
+        )
+        .listCard()
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            SwipeDeleteAction { deleting = item }
+        }
+        .contextMenu {
+            Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
+            Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
+        }
+    }
+
+    /// A heading with the number of items; a tap folds it.
+    private func sectionHeader(
+        _ title: String, id: String, count: Int, folded: Bool, toggle: @escaping () -> Void
+    ) -> some View {
+        Button(action: toggle) {
+            HStack(spacing: 6) {
+                Text(title.uppercased())
+                    .font(.system(size: 12, weight: .bold))
+                    .tracking(1.2)
+                Text("· \(count)")
+                    .font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Image(systemName: folded ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 12, weight: .bold))
+            }
+            .foregroundStyle(Theme.muted)
+            .padding(.horizontal, 8)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        .accessibilityLabel("\(title), \(count), \(folded ? "ausklappen" : "einklappen")")
     }
 
     private var header: some View {
