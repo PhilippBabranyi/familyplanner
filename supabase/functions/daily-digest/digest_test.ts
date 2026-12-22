@@ -452,3 +452,17 @@ Deno.test("the planned day keeps the note out of the way when there is none", ()
   const plan = planDay(noted(null), "2026-12-03");
   assertEquals(plan.items[0].note, undefined);
 });
+
+const emptyFamily = (): FamilyData => ({ children: [], items: [], holidays: [], tasks: [] });
+
+Deno.test("the weather line comes right after the holiday and before the pickups", () => {
+  const plan = { ...planDay(emptyFamily(), "2026-12-01"), holiday: "Winter Break" };
+  const body = buildDigest("morning", plan, () => 0, "☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben").body.split("\n");
+  assertEquals(body[0], "Ferien: Winter Break");
+  assertEquals(body[1], "☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben");
+});
+
+Deno.test("a day with nothing on the plan shows the weather and then the empty text", () => {
+  const body = buildDigest("morning", planDay(emptyFamily(), "2026-12-01"), () => 0, "🌤️ 4° bis 8°, trocken").body;
+  assertEquals(body, "🌤️ 4° bis 8°, trocken\nHeute steht nichts an. Einen schönen Tag!");
+});

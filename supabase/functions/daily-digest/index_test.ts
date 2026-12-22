@@ -4,6 +4,7 @@ import { type Dependencies, handleRequest, type Store, withTimeout, withTimeouts
 import type { ChildData, FamilyData, PushKind } from "./digest.ts";
 import type { Member, NewEntry } from "./entries.ts";
 import type { PushMessage } from "./push.ts";
+import type { DayWeather, Hour } from "./weather.ts";
 
 const SECRET = "s".repeat(32);
 const emptyData: FamilyData = { children: [], items: [], holidays: [], tasks: [] };
@@ -42,6 +43,10 @@ function setup(
     optedOut?: Partial<Record<PushKind, string[]>>;
     /** What was finished last month and what is open, for the recap on the 1st. */
     recap?: { finished: { assignee: string | null }[]; open: number };
+    /** The named places of the family. */
+    places?: { name: string; search: string }[];
+    /** What the weather service answers for a place; asked places are noted. Missing: no weather service. */
+    weather?: Record<string, DayWeather | "fail">;
   },
 ) {
   const claimed = new Set(options.claimed ?? []);
@@ -52,8 +57,10 @@ function setup(
   const runs: { sent: number; error: string | null }[] = [];
   const cursors: number[] = [];
   const recapMonths: string[] = [];
+  const weatherAsked: string[] = [];
   const store: Store = {
     loadFamilyIds: () => Promise.resolve(["f1"]),
+    loadPlaces: () => Promise.resolve(options.places ?? []),
     loadFamilyData: () => options.failLoad ? Promise.reject(new Error("db down")) : Promise.resolve(options.data ?? emptyData),
     claimSlot: (family, day, slot) => {
       const key = `${family}|${day}|${slot}`;
@@ -105,8 +112,16 @@ function setup(
     now: () => new Date(options.now),
     secret: SECRET,
     random: () => 0,
+    weather: options.weather
+      ? (search, date) => {
+        weatherAsked.push(`${search}|${date}`);
+        const answer = options.weather?.[search];
+        if (answer === "fail") return Promise.reject(new Error("service down"));
+        return Promise.resolve(answer ?? null);
+      }
+      : undefined,
   };
-  return { deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors, recapMonths };
+  return { weatherAsked, deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors, recapMonths };
 }
 
 const call = (deps: Dependencies, headers: Record<string, string> = { "x-digest-secret": SECRET }, method = "POST") =>
@@ -490,4 +505,68 @@ Deno.test("nobody switched anything off: everything goes to everybody as before"
   const { deps, pushes } = setup({ now: TUESDAY_0705, ...BOTH_PHONES });
   await call(deps);
   assertEquals(pushes[0].tokens, ["alex-phone", "sam-phone"]);
+});
+
+// ---- Weather in the morning and evening push ----
+
+/** A day with dry weather, rain from `rainFrom` on if given. */
+function weatherDay(rainFrom?: number): DayWeather {
+  const hours: Hour[] = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    tempC: 6,
+    rainMm: rainFrom !== undefined && hour === rainFrom ? 2 : 0,
+    rainChance: rainFrom !== undefined && hour === rainFrom ? 90 : 0,
+  }));
+  return { minC: 4, maxC: 8, hours };
+}
+
+const HOME = [{ name: "Zuhause", search: "Musterstadt" }, { name: "Schule", search: "Beispielburg" }];
+
+Deno.test("the morning push says if it rains at home, and tells to take a rain jacket", async () => {
+  const { deps, pushes, weatherAsked } = setup({
+    now: TUESDAY_0705,
+    places: HOME,
+    weather: { Musterstadt: weatherDay(14) },
+  });
+  await call(deps);
+  assertEquals(weatherAsked, ["Musterstadt|2026-12-01"]);
+  assertEquals(pushes[0].message.body.includes("☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben"), true);
+});
+
+Deno.test("the evening push gives the weather of tomorrow", async () => {
+  const { deps, pushes, weatherAsked } = setup({
+    now: "2026-12-01T18:05:00Z", // Tuesday 19:05 in Berlin
+    places: HOME,
+    weather: { Musterstadt: weatherDay() },
+  });
+  await call(deps);
+  assertEquals(weatherAsked, ["Musterstadt|2026-12-02"]);
+  assertEquals(pushes[0].message.body.includes("🌤️ 4° bis 8°, trocken"), true);
+});
+
+Deno.test("a family without a place called Zuhause gets the push without weather and without asking the service", async () => {
+  const { deps, pushes, weatherAsked } = setup({
+    now: TUESDAY_0705,
+    places: [{ name: "Schule", search: "Beispielburg" }],
+    weather: {},
+  });
+  await call(deps);
+  assertEquals(weatherAsked, []);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].message.body.includes("°"), false);
+});
+
+Deno.test("when the weather service fails the push still goes out, only without weather", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, places: HOME, weather: { Musterstadt: "fail" } });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent, ["morning"]);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].message.body.includes("°"), false);
+});
+
+Deno.test("a place that the weather service does not know gives no weather line", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, places: HOME, weather: {} });
+  await call(deps);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].message.body.includes("°"), false);
 });

@@ -31,11 +31,14 @@ import { entryPushes, type Member, type NewEntry } from "./entries.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { buildWeekDigest, weekAhead } from "./week.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
+import { fetchWeather, homeWeatherLine, type Place, type WeatherLookup } from "./weather.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
 export interface Store {
   loadFamilyIds(): Promise<string[]>;
   loadFamilyData(familyId: string): Promise<FamilyData>;
+  /** The named places of the family ("Zuhause", "Schule") for the weather. Without the migration: none. */
+  loadPlaces(familyId: string): Promise<Place[]>;
   /** True if this call reserved the slot; false if it was already sent (or reserved) for that day. */
   claimSlot(familyId: string, day: string, slot: LogSlot): Promise<boolean>;
   /** Gives a reservation back after a failure, so that the next call can try again. */
@@ -93,6 +96,8 @@ export interface Dependencies {
   now: () => Date;
   secret: string | undefined;
   random?: () => number;
+  /** The weather of a day at a place. Missing: the pushes have no weather line. */
+  weather?: WeatherLookup;
 }
 
 function json(body: unknown, status = 200): Response {
@@ -125,7 +130,12 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
     const day = targetDate(slot, clock.date);
     const content = week
       ? buildWeekDigest(weekAhead(data, clock.date), deps.random, data.absences ?? [])
-      : buildDigest(slot, planDay(data, day), deps.random);
+      : buildDigest(
+        slot,
+        planDay(data, day),
+        deps.random,
+        await homeWeatherLine(await deps.store.loadPlaces(familyId).catch(() => []), deps.weather, day),
+      );
     const message = { ...content, day };
     const tokens = await tokensFor(deps, familyId, slot);
     if (tokens.length === 0) return true;
@@ -352,6 +362,12 @@ async function createStore(): Promise<Store> {
       fail(error);
       return (data ?? []).map((row) => row.id as string);
     },
+    async loadPlaces(familyId) {
+      // An extra that needs its migration: without the table there are simply no places.
+      const { data, error } = await client.from("family_places").select("name,search").eq("family_id", familyId);
+      if (error) return [];
+      return (data ?? []).map((row) => ({ name: row.name as string, search: row.search as string }));
+    },
     async loadFamilyData(familyId) {
       const [items, holidays, tasks, accounts, people, cancellations, absences] = await Promise.all([
         client.from("calendar_items")
@@ -559,5 +575,5 @@ if (!Deno.env.get("DIGEST_TEST")) {
   if (!apns) console.error("push is off: APNS_KEY_P8, APNS_KEY_ID or APNS_TEAM_ID is not set");
   const push = createApnsSender(apns);
   const secret = Deno.env.get("DIGEST_SECRET");
-  Deno.serve((req) => handleRequest(req, { store, push, now: () => new Date(), secret }));
+  Deno.serve((req) => handleRequest(req, { store, push, now: () => new Date(), secret, weather: fetchWeather }));
 }

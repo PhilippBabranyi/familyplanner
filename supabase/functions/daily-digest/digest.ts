@@ -351,11 +351,14 @@ export function buildDigest(
   slot: Slot,
   plan: DayPlan,
   random: () => number = Math.random,
+  weather: string | null = null,
 ): { title: string; body: string; badge?: number } {
   const titles = slot === "morning" ? MORNING_TITLES : EVENING_TITLES;
   const title = titles[Math.floor(random() * titles.length) % titles.length];
   const lines: string[] = [];
   if (plan.holiday) lines.push(`Ferien: ${plan.holiday}`);
+  if (weather) lines.push(weather);
+  const weatherLines = lines.length;
   for (const child of plan.children) {
     if (!child.pickup) continue;
     lines.push(
@@ -389,7 +392,8 @@ export function buildDigest(
     lines.push(plan.overdue === 1 ? "1 Aufgabe überfällig" : `${plan.overdue} Aufgaben überfällig`);
   }
   if (plan.cashCents > 0) lines.push(`Bargeld: ${formatEuro(plan.cashCents)}`);
-  if (lines.length === 0) {
+  // The weather alone does not make a day with plans: the empty text still comes after it.
+  if (lines.length === weatherLines && !plan.holiday) {
     lines.push(slot === "morning" ? "Heute steht nichts an. Einen schönen Tag!" : "Morgen steht nichts an. Gute Nacht!");
   }
   // The evening before a pickup that nobody is entered for: one on the icon, until the app is opened.
