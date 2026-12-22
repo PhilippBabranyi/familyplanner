@@ -10,9 +10,6 @@ private actor TwoChildSource: FamilyDataSource {
     func setTaskStatus(id: String, status: TaskStatus) async throws {}
     func saveTask(_ draft: TaskDraft) async throws {}
     func deleteTask(id: String) async throws {}
-    func loadShoppingList() async throws -> ShoppingList { try await demo.loadShoppingList() }
-    func addShoppingItem(name: String) async throws -> ShoppingItem { try await demo.addShoppingItem(name: name) }
-    func setInBasket(id: String, inBasket: Bool) async throws {}
     func loadCalendar() async throws -> [CalendarData] {
         var kim = try await demo.loadCalendar().first ?? CalendarData()
         kim.child = PickupChild(id: "KIM", name: "Kim")

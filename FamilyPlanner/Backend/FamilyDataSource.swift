@@ -15,13 +15,6 @@ protocol FamilyDataSource {
     /// Removes the series and its future open tasks; finished and started ones stay as ordinary tasks.
     func deleteTaskSeries(id: String) async throws
 
-    // Shopping
-    func loadShoppingList() async throws -> ShoppingList
-    func addShoppingItem(name: String) async throws -> ShoppingItem
-    func setInBasket(id: String, inBasket: Bool) async throws
-    func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws
-    func deleteShoppingItem(id: String) async throws
-
     // Week, today, pickups, holidays
     /// One entry per child with a pickup (the items and holidays are the same in all of them). With no child set up
     /// there is a single entry without pickup data.
@@ -126,8 +119,6 @@ extension FamilyDataSource {
     func createList(name: String) async throws -> CustomList { try await createList(name: name, kind: .general) }
     func deleteList(id: String) async throws { throw DataSourceError.unsupported }
     func renameList(id: String, name: String) async throws { throw DataSourceError.unsupported }
-    func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws { throw DataSourceError.unsupported }
-    func deleteShoppingItem(id: String) async throws { throw DataSourceError.unsupported }
     func loadListItems(listId: String) async throws -> [CustomListItem] { [] }
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
         throw DataSourceError.unsupported
@@ -141,7 +132,6 @@ extension FamilyDataSource {
 /// In-memory source with invented data. Used for UI tests and previews.
 actor DemoDataSource: FamilyDataSource {
     private var board = DemoData.taskBoard
-    private var list = DemoData.shoppingList
     private var calendar = DemoData.calendarData
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
@@ -228,33 +218,8 @@ actor DemoDataSource: FamilyDataSource {
         taskSeries[id] = nil
     }
 
-    func loadShoppingList() async throws -> ShoppingList {
-        let snapshot = list
-        try await pauseForSlowRead()
-        return snapshot
-    }
-
     func pauseForSlowRead() async throws {
         if let readDelay { try await Task.sleep(for: readDelay) }
-    }
-
-    func addShoppingItem(name: String) async throws -> ShoppingItem {
-        let item = ShoppingItem(id: UUID().uuidString, name: name, group: .other)
-        list.items.append(item)
-        return item
-    }
-
-    func setInBasket(id: String, inBasket: Bool) async throws {
-        guard let index = list.items.firstIndex(where: { $0.id == id }) else { return }
-        list.items[index].isInBasket = inBasket
-    }
-
-    func updateShoppingItem(id: String, draft: ShoppingItemDraft) async throws {
-        list.apply(draft, to: id)
-    }
-
-    func deleteShoppingItem(id: String) async throws {
-        list.remove(id)
     }
 
     func loadCalendar() async throws -> [CalendarData] {

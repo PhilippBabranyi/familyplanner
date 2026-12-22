@@ -12,17 +12,6 @@ enum DemoData {
         TaskItem(id: "card", title: "Karte schreiben", assignee: "Alex", due: "erledigt", status: .done)
     ])
 
-    static let shoppingList = ShoppingList(items: [
-        ShoppingItem(id: "tomatoes", name: "Tomaten", quantity: "500 g", group: .produce),
-        ShoppingItem(id: "apples", name: "Äpfel", quantity: "6 Stück", group: .produce),
-        ShoppingItem(id: "flour", name: "Mehl", quantity: "1 kg", group: .baking,
-                     isInBasket: true, label: "Omas Kuchen"),
-        ShoppingItem(id: "butter", name: "Butter", quantity: "250 g", group: .baking, label: "Omas Kuchen"),
-        ShoppingItem(id: "eggs", name: "Eier", quantity: "6 Stück", group: .baking, label: "Omas Kuchen"),
-        ShoppingItem(id: "soap", name: "Spülmittel", group: .household),
-        ShoppingItem(id: "oatmilk", name: "Hafermilch", quantity: "2 l", group: .household, isInBasket: true)
-    ])
-
     static let weekPlan = WeekPlan(
         pickup: PickupSchedule(
             pickupDays: [.monday, .tuesday, .wednesday, .thursday, .friday],

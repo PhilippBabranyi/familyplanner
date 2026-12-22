@@ -14,9 +14,6 @@ actor FailingSource: FamilyDataSource {
     func setTaskStatus(id: String, status: TaskStatus) async throws { throw error }
     func saveTask(_ draft: TaskDraft) async throws { throw error }
     func deleteTask(id: String) async throws { throw error }
-    func loadShoppingList() async throws -> ShoppingList { throw error }
-    func addShoppingItem(name: String) async throws -> ShoppingItem { throw error }
-    func setInBasket(id: String, inBasket: Bool) async throws { throw error }
     func loadCalendar() async throws -> [CalendarData] { throw error }
     func saveCalendarItem(_ draft: CalendarItemDraft) async throws { throw error }
     func deleteCalendarItem(id: String) async throws { throw error }
@@ -48,9 +45,6 @@ actor ReadOnlySource: FamilyDataSource {
     func setTaskStatus(id: String, status: TaskStatus) async throws { throw error }
     func saveTask(_ draft: TaskDraft) async throws { throw error }
     func deleteTask(id: String) async throws { throw error }
-    func loadShoppingList() async throws -> ShoppingList { try await demo.loadShoppingList() }
-    func addShoppingItem(name: String) async throws -> ShoppingItem { throw error }
-    func setInBasket(id: String, inBasket: Bool) async throws { throw error }
     func loadCalendar() async throws -> [CalendarData] { try await demo.loadCalendar() }
     func saveCalendarItem(_ draft: CalendarItemDraft) async throws { throw error }
     func deleteCalendarItem(id: String) async throws { throw error }
@@ -164,34 +158,6 @@ final class ViewModelTests: XCTestCase {
         XCTAssertEqual(model.board.tasks.first { $0.id == "gift" }?.status, .open)
         XCTAssertEqual(model.errorMessage, "Die Änderung konnte nicht gespeichert werden.")
     }
-
-    func testToggleIsRevertedWhenSavingFails() async {
-        let model = ShoppingViewModel(source: ReadOnlySource())
-        await model.load()
-        await model.toggle("tomatoes")
-        XCTAssertEqual(model.list.items.first { $0.id == "tomatoes" }?.isInBasket, false)
-        XCTAssertNotNil(model.errorMessage)
-    }
-
-    func testAddAppendsItemAndIgnoresBlankNames() async {
-        let model = ShoppingViewModel(source: DemoDataSource())
-        await model.load()
-        let before = model.list.items.count
-        await model.add(name: "   ")
-        XCTAssertEqual(model.list.items.count, before)
-        await model.add(name: " Brot ")
-        XCTAssertEqual(model.list.items.count, before + 1)
-        XCTAssertEqual(model.list.items.last?.name, "Brot")
-    }
-
-    func testAddFailureKeepsListAndShowsMessage() async {
-        let model = ShoppingViewModel(source: ReadOnlySource())
-        await model.load()
-        let before = model.list.items.count
-        await model.add(name: "Brot")
-        XCTAssertEqual(model.list.items.count, before)
-        XCTAssertEqual(model.errorMessage, "Der Artikel konnte nicht hinzugefügt werden.")
-    }
 }
 
 final class DatabaseMappingTests: XCTestCase {
@@ -207,11 +173,6 @@ final class DatabaseMappingTests: XCTestCase {
             XCTAssertEqual(TaskStatus(databaseValue: status.databaseValue), status)
         }
         XCTAssertNil(TaskStatus(databaseValue: "unknown"))
-    }
-
-    func testShoppingGroupMappingFallsBackToOther() {
-        XCTAssertEqual(ShoppingGroup(databaseValue: "baking"), .baking)
-        XCTAssertEqual(ShoppingGroup(databaseValue: "nonsense"), .other)
     }
 
     func testTaskRowDecodesAndResolvesAssigneeName() throws {
