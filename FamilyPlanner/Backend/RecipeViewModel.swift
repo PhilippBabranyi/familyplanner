@@ -94,7 +94,7 @@ final class RecipeViewModel: ObservableObject {
 
     /// Looks for the shopping lists that exist; the first one is preselected, without any a new one is offered.
     func loadTargets() async {
-        let lists = ((try? await source.loadLists()) ?? []).filter { $0.kind == .shopping }
+        let lists = ((try? await source.loadLists()) ?? []).filter { $0.kind == .shopping && !$0.isArchived }
         shoppingLists = lists
         if case let .list(chosen) = target, lists.contains(chosen) { return }
         target = lists.first.map { .list($0) } ?? .new

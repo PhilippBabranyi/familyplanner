@@ -76,6 +76,7 @@ protocol FamilyDataSource {
     /// Deletes the list with all its items.
     func deleteList(id: String) async throws
     func renameList(id: String, name: String) async throws
+    func setListArchived(id: String, archived: Bool) async throws
     func loadListItems(listId: String) async throws -> [CustomListItem]
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem
     func updateListItem(id: String, draft: CustomListItemDraft) async throws
@@ -119,6 +120,7 @@ extension FamilyDataSource {
     func createList(name: String) async throws -> CustomList { try await createList(name: name, kind: .general) }
     func deleteList(id: String) async throws { throw DataSourceError.unsupported }
     func renameList(id: String, name: String) async throws { throw DataSourceError.unsupported }
+    func setListArchived(id: String, archived: Bool) async throws { throw DataSourceError.unsupported }
     func loadListItems(listId: String) async throws -> [CustomListItem] { [] }
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
         throw DataSourceError.unsupported
@@ -143,7 +145,7 @@ actor DemoDataSource: FamilyDataSource {
     var customItems: [String: [CustomListItem]] = DemoData.launchLists.items
     /// What a photo of a recipe gives: a small invented recipe, or nothing. `recipeFails`: the server is down.
     var recipeToRead: Recipe? = .demo
-    var recipeFails = false, reorderFails = false
+    var recipeFails = false, reorderFails = false, archiveFails = false
     /// What sorting a list gives, set by tests; nil: the demo sorts by heading and name and merges equal names.
     var sortAnswer: Result<ListSortProposal?, Error>?
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.

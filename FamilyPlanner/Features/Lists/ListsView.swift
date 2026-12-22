@@ -11,6 +11,8 @@ struct ListsView: View {
     @State private var toRename: CustomList?
     @State private var renameName = ""
     @State private var copyName = ""
+    /// The archive is closed whenever the page is opened.
+    @State private var showsArchive = false
 
     var body: some View {
         if let list = openList {
@@ -43,12 +45,16 @@ struct ListsView: View {
                     .accessibilityIdentifier("lists-empty")
                     .listCard()
             }
-            ForEach(model.lists) { list in
-                row(list)
-                    .listCard()
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        SwipeDeleteAction { toDelete = list }
-                    }
+            ForEach(model.openLists) { list in listRow(list) }
+            if !model.archivedLists.isEmpty {
+                FoldHeader(
+                    title: "Archiv", id: "lists-archive-header", count: model.archivedLists.count,
+                    folded: !showsArchive
+                ) { withAnimation { showsArchive.toggle() } }
+                .listCard(top: 10)
+                if showsArchive {
+                    ForEach(model.archivedLists) { list in listRow(list) }
+                }
             }
             listEnd()
         }
@@ -76,6 +82,21 @@ struct ListsView: View {
         } message: {
             Text("Alle Einträge werden übernommen, ohne Haken.")
         }
+    }
+
+    private func listRow(_ list: CustomList) -> some View {
+        row(list)
+            .listCard()
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                SwipeDeleteAction { toDelete = list }
+            }
+            .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                Button { Task { await model.setArchived(list, !list.isArchived) } } label: {
+                    Label(list.isArchived ? "Wieder öffnen" : "Archivieren",
+                          systemImage: list.isArchived ? "tray.and.arrow.up" : "archivebox")
+                }
+                .tint(Theme.accent)
+            }
     }
 
     private var addRow: some View {
@@ -155,6 +176,10 @@ struct ListsView: View {
                 copyName = "\(list.name) (Kopie)"
                 toCopy = list
             }
+            Button(
+                list.isArchived ? "Wieder öffnen" : "Archivieren",
+                systemImage: list.isArchived ? "tray.and.arrow.up" : "archivebox"
+            ) { Task { await model.setArchived(list, !list.isArchived) } }
             Button("Löschen", systemImage: "trash", role: .destructive) { toDelete = list }
         }
         .accessibilityIdentifier("list-\(list.id)")

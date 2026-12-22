@@ -4,6 +4,7 @@ extension DemoDataSource {
     func setRecipeToRead(_ recipe: Recipe?) { recipeToRead = recipe }
     func setRecipeFails(_ fails: Bool) { recipeFails = fails }
     func setReorderFails(_ fails: Bool) { reorderFails = fails }
+    func setArchiveFails(_ fails: Bool) { archiveFails = fails }
     func setSortAnswer(_ answer: Result<ListSortProposal?, Error>?) { sortAnswer = answer }
 
     func sortList(kind: String, items: [ListSortItem]) async throws -> ListSortProposal? {
@@ -41,6 +42,12 @@ extension DemoDataSource {
     func renameList(id: String, name: String) async throws {
         guard let index = customLists.firstIndex(where: { $0.id == id }) else { return }
         customLists[index].name = name
+    }
+
+    func setListArchived(id: String, archived: Bool) async throws {
+        if archiveFails { throw DataSourceError.unsupported }
+        guard let index = customLists.firstIndex(where: { $0.id == id }) else { return }
+        customLists[index].isArchived = archived
     }
 
     func deleteList(id: String) async throws {

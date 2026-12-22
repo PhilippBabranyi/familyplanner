@@ -5,11 +5,19 @@ struct CustomListRow: Decodable {
     let id: UUID
     let name: String
     let kind: String?
+    let archivedAt: String?
 
-    static let columns = "id,name,kind"
+    static let columns = "id,name,kind,archived_at"
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, kind
+        case archivedAt = "archived_at"
+    }
 
     func makeList() -> CustomList {
-        CustomList(id: id.uuidString, name: name, kind: CustomListKind(databaseValue: kind))
+        CustomList(
+            id: id.uuidString, name: name, kind: CustomListKind(databaseValue: kind), isArchived: archivedAt != nil
+        )
     }
 }
 
@@ -52,6 +60,18 @@ struct CustomListItemChange: Encodable {
     enum CodingKeys: String, CodingKey { case name, quantity, note, section, assignee }
 }
 
+/// Archiving sets the time, opening again writes null (an optional would be left out of the request).
+struct ListArchiveChange: Encodable {
+    let archivedAt: String?
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(archivedAt, forKey: .archivedAt)
+    }
+
+    enum CodingKeys: String, CodingKey { case archivedAt = "archived_at" }
+}
+
 struct NewCustomListRow: Encodable {
     let familyId: UUID
     let name: String
@@ -91,6 +111,15 @@ extension SupabaseDataSource {
             .insert(NewCustomListRow(familyId: try await familyId(), name: name, kind: kind.databaseValue))
             .select(CustomListRow.columns).single().execute().value
         return row.makeList()
+    }
+
+    func renameList(id: String, name: String) async throws {
+        try await client.from("custom_lists").update(["name": name]).eq("id", value: id).execute()
+    }
+
+    func setListArchived(id: String, archived: Bool) async throws {
+        let change = ListArchiveChange(archivedAt: archived ? ISO8601DateFormatter().string(from: Date()) : nil)
+        try await client.from("custom_lists").update(change).eq("id", value: id).execute()
     }
 
     func deleteList(id: String) async throws {

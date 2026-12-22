@@ -5,6 +5,8 @@ struct CustomList: Identifiable, Hashable {
     let id: String
     var name: String
     var kind: CustomListKind = .general
+    /// A finished list (the Christmas shopping list after Christmas): it moves to the archive at the bottom.
+    var isArchived = false
 }
 
 /// What a list is for. It decides the icon and a few details, nothing else.

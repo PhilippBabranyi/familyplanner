@@ -96,18 +96,33 @@ struct ListDetailView: View {
         return titles.filter { $0 != item.section }
     }
 
-    private var reorderButton: some View {
-        Button {
-            withAnimation { editMode = editMode == .active ? .inactive : .active }
-        } label: {
-            Label(editMode == .active ? "Fertig" : "Reihenfolge ändern", systemImage: "arrow.up.arrow.down")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.surface, in: Capsule())
+    private var isArchived: Bool { model.lists.first { $0.id == list.id }?.isArchived ?? list.isArchived }
+
+    /// The small buttons, two by two with short words.
+    private var actions: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+            if model.content.items.count > 1 {
+                ListActionButton(
+                    title: model.isSorting ? "Sortiere …" : "Sortieren", systemImage: "sparkles",
+                    id: "list-sort", isDisabled: model.isSorting
+                ) { Task { await model.proposeSort(for: list) } }
+                ListActionButton(
+                    title: editMode == .active ? "Fertig" : "Reihenfolge", systemImage: "arrow.up.arrow.down",
+                    id: "list-reorder"
+                ) { withAnimation { editMode = editMode == .active ? .inactive : .active } }
+            }
+            if !model.content.openTaskDrafts.isEmpty {
+                ListActionButton(title: "Aufgaben", systemImage: "checklist", id: "list-make-tasks") {
+                    askToMakeTasks = true
+                }
+            }
+            ListActionButton(
+                title: isArchived ? "Wieder öffnen" : "Archivieren",
+                systemImage: isArchived ? "tray.and.arrow.up" : "archivebox", id: "list-archive"
+            ) {
+                Task { if await model.setArchived(list, !isArchived), !isArchived { close() } }
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("list-reorder")
     }
 
     private func itemRow(_ item: CustomListItem) -> some View {
@@ -135,25 +150,7 @@ struct ListDetailView: View {
     private func sectionHeader(
         _ title: String, id: String, count: Int, folded: Bool, toggle: @escaping () -> Void
     ) -> some View {
-        Button(action: toggle) {
-            HStack(spacing: 6) {
-                Text(title.uppercased())
-                    .font(.system(size: 12, weight: .bold))
-                    .tracking(1.2)
-                Text("· \(count)")
-                    .font(.system(size: 12, weight: .semibold))
-                Spacer()
-                Image(systemName: folded ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 12, weight: .bold))
-            }
-            .foregroundStyle(Theme.muted)
-            .padding(.horizontal, 8)
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-        .accessibilityLabel("\(title), \(count), \(folded ? "ausklappen" : "einklappen")")
+        FoldHeader(title: title, id: id, count: count, folded: folded, toggle: toggle)
     }
 
     private var header: some View {
@@ -204,13 +201,7 @@ struct ListDetailView: View {
                         .accessibilityIdentifier("list-notice")
                 }
                 addButton
-                if model.content.items.count > 1 {
-                    reorderButton
-                    ListSortButton(model: model, list: list)
-                }
-                if !model.content.openTaskDrafts.isEmpty {
-                    makeTasksButton
-                }
+                actions
                 if model.content.items.isEmpty {
                     Text("Noch keine Einträge.")
                         .font(.system(size: 15))
@@ -233,20 +224,6 @@ struct ListDetailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("list-add-item")
-    }
-
-    private var makeTasksButton: some View {
-        Button {
-            askToMakeTasks = true
-        } label: {
-            Label("Als Aufgaben übernehmen", systemImage: "checklist")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.surface, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("list-make-tasks")
     }
 
     private func assigneeName(_ item: CustomListItem) -> String? {
