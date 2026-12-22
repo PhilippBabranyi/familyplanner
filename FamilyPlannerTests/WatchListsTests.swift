@@ -18,11 +18,11 @@ final class WatchListsTests: XCTestCase {
         CustomListItem(id: id, name: name, quantity: quantity, section: section, isDone: done)
     }
 
-    private func snapshot(_ lists: [WatchList]?) -> TodaySnapshot {
+    private func snapshot(_ lists: [TodaySnapshot.WatchList]?) -> TodaySnapshot {
         TodaySnapshot.makeWithWeek(calendars: [CalendarData()], members: [], now: now, lists: lists)
     }
 
-    private func watchLists(_ pairs: [(CustomList, [CustomListItem])]) -> [WatchList] {
+    private func watchLists(_ pairs: [(CustomList, [CustomListItem])]) -> [TodaySnapshot.WatchList] {
         TodaySnapshot.watchLists(pairs.map { (list: $0.0, items: $0.1) })
     }
 
