@@ -65,8 +65,18 @@ struct ListWatchView: View {
             if list?.lines.isEmpty ?? true {
                 Text("Nichts offen.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
-            ForEach(list?.lines ?? []) { line in
-                Button { tick(line.id) } label: { row(line) }.buttonStyle(.plain)
+            ForEach(Array(TodaySnapshot.blocks(of: list?.lines ?? []).enumerated()), id: \.offset) { _, block in
+                if let heading = block.heading {
+                    Text(heading.uppercased())
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(1)
+                        .foregroundStyle(WatchTheme.muted)
+                        .padding(.leading, 4)
+                        .padding(.top, 4)
+                }
+                ForEach(block.lines) { line in
+                    Button { tick(line.id) } label: { row(line) }.buttonStyle(.plain)
+                }
             }
         }
     }
