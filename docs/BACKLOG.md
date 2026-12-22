@@ -16,9 +16,26 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**30 · Wetter in der Morgen-Push**
-Gemeint: „Regen, Regenjacke mitgeben" in der Morgenmeldung; passt zu „Was mitbringen".
-Stand: nichts gebaut.
+**30 · Wetter in Morgen- und Abend-Push**
+Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wetter für morgen in der Abendmeldung
+(sonntags für die Woche). Passt zu „Was mitbringen". Der Wohnort steht nur in Supabase (Familien-Einstellung), nie im
+Repository. Wetterdaten von einem kostenlosen Dienst ohne Schlüssel (Open-Meteo, mit Ortssuche).
+Stand: wird gebaut (Schritt 1: Wetter für den Wohnort; Schritt 2 siehe 47).
+
+**47 · Ort bei Terminen, Wetter am Ort des Termins**
+Gemeint: Ein Termin bekommt ein optionales Feld „Ort" (z. B. „Schwimmbad Essen"). Ist ein Ort eingetragen, gilt das Wetter
+dort, sonst das vom Wohnort. Der Ort erscheint im Termin, in der Woche und in den Pushs. Berührt die Datenbank (neue
+Spalte): braucht deine Freigabe und zuerst Tests.
+Stand: nichts gebaut, kommt nach 30.
+
+**48 · Erinnerung vor Terminen (pro Person, „X Minuten vorher")**
+Gemeint: Wie bei der Abholung eine Meldung kurz vor einem normalen Termin („Zahnarzt in 1 Stunde"), pro Person
+einstellbar. Berührt Datenbank und Formular.
+Stand: nichts gebaut. Heute gibt es die Erinnerung nur für die Abholung.
+
+**49 · Erinnerung für Aufgaben (heute fällig, überfällig)**
+Gemeint: Eine eigene Meldung für Aufgaben, die heute fällig oder überfällig sind, nicht nur die Tagesliste.
+Stand: nichts gebaut. Aufgaben stehen heute nur in der Morgen- und Abendliste.
 
 **28 · Einkaufsliste mit Wiederholern**
 Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
