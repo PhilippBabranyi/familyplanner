@@ -149,8 +149,8 @@ actor DemoDataSource: FamilyDataSource {
     private var digestStatus: DigestStatus?
     private var pushSavingFails = false
     // The free-form lists; their methods are in DemoLists.swift.
-    var customLists: [CustomList] = []
-    var customItems: [String: [CustomListItem]] = [:]
+    var customLists: [CustomList] = DemoData.launchLists.lists
+    var customItems: [String: [CustomListItem]] = DemoData.launchLists.items
     /// What a photo of a recipe gives: a small invented recipe, or nothing. `recipeFails`: the server is down.
     var recipeToRead: Recipe? = .demo
     var recipeFails = false, reorderFails = false
