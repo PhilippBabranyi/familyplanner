@@ -4,15 +4,19 @@ import Foundation
 @MainActor
 final class ListsViewModel: ObservableObject {
     @Published private(set) var lists: [CustomList] = []
-    @Published private(set) var content = CustomListContent(items: [])
+    @Published var content = CustomListContent(items: [])
     @Published private(set) var members: [Member] = []
-    @Published private(set) var errorMessage: String?
+    @Published var errorMessage: String?
     /// A short confirmation of the last action ("3 Aufgaben angelegt"), cleared when a list is opened.
-    @Published private(set) var notice: String?
+    @Published var notice: String?
+    /// The AI's proposal for the open list; shown as a preview until the person agrees or cancels.
+    @Published var sortProposal: ListSortProposal?
+    @Published var isSorting = false
 
-    private let source: FamilyDataSource
+    let source: FamilyDataSource
     /// Items that were deleted here. An answer that was asked for before the deletion must not bring them back.
-    private var deletedItemIds: Set<String> = []
+    var deletedItemIds: Set<String> = []
+    var openListId: String?
 
     init(source: FamilyDataSource) {
         self.source = source
@@ -32,6 +36,8 @@ final class ListsViewModel: ObservableObject {
     func open(_ list: CustomList) async {
         content = CustomListContent(items: [])
         notice = nil
+        sortProposal = nil
+        openListId = list.id
         do {
             let loaded = try await source.loadListItems(listId: list.id)
             content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })

@@ -73,6 +73,16 @@ struct ListDetailView: View {
         } message: { item in
             Text(item.name)
         }
+        .sheet(isPresented: Binding(get: { model.sortProposal != nil }, set: { if !$0 { model.discardSort() } })) {
+            if let proposal = model.sortProposal {
+                ListSortSheet(
+                    sections: model.content.previewSections(for: proposal),
+                    mergeCount: model.content.removedIds(by: proposal).count,
+                    apply: { Task { await model.applySort() } },
+                    cancel: { model.discardSort() }
+                )
+            }
+        }
         .confirmDelete(
             $deleting, title: "Eintrag löschen?", name: { $0.name },
             onDelete: { item in Task { await model.remove(item) } }
@@ -98,6 +108,21 @@ struct ListDetailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("list-reorder")
+    }
+
+    private var sortButton: some View {
+        Button {
+            Task { await model.proposeSort(for: list) }
+        } label: {
+            Label(model.isSorting ? "Sortiere …" : "Sortieren", systemImage: "sparkles")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.surface, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isSorting)
+        .accessibilityIdentifier("list-sort")
     }
 
     private func itemRow(_ item: CustomListItem) -> some View {
@@ -196,6 +221,7 @@ struct ListDetailView: View {
                 addButton
                 if model.content.items.count > 1 {
                     reorderButton
+                    sortButton
                 }
                 if !model.content.openTaskDrafts.isEmpty {
                     makeTasksButton

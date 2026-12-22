@@ -144,6 +144,38 @@ final class NativeScrollingTests: XCTestCase {
         XCTAssertTrue(app.buttons["list-reorder"].exists, "the way to reorder is offered")
     }
 
+    func testSortingShowsAPreviewFirstAndOnlyThenChangesTheList() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitesting"]
+        app.launch()
+        app.buttons["tab-lists"].tap()
+        createList("Einkauf", in: app)
+        app.buttons["tab-lists"].tap()
+        row("Einkauf", in: app).tap()
+        for name in ["Tomaten", "Mehl", "Tomaten"] {
+            app.buttons["list-add-item"].tap()
+            let field = app.textFields["list-form-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText(name)
+            app.buttons["list-form-save"].tap()
+            XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
+        }
+        app.buttons["list-sort"].tap()
+        XCTAssertTrue(app.buttons["sort-apply"].waitForExistence(timeout: 5), "a preview is shown first")
+        XCTAssertTrue(app.staticTexts["sort-merges"].exists || app.otherElements["sort-merges"].exists)
+        app.buttons["sort-cancel"].tap()
+        XCTAssertFalse(app.buttons["sort-apply"].waitForExistence(timeout: 1))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Tomaten").count, 2, "nothing changed after cancelling")
+        app.buttons["list-sort"].tap()
+        XCTAssertTrue(app.buttons["sort-apply"].waitForExistence(timeout: 5))
+        app.buttons["sort-apply"].tap()
+        XCTAssertFalse(app.buttons["sort-apply"].waitForExistence(timeout: 2))
+        let one = NSPredicate(format: "count == 1")
+        expectation(for: one, evaluatedWith: app.staticTexts.matching(identifier: "Tomaten"))
+        waitForExpectations(timeout: 5)
+    }
+
     /// The row of a list in the overview, whatever the system makes of it (a cell, a button).
     private func row(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)

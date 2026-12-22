@@ -4,6 +4,26 @@ extension DemoDataSource {
     func setRecipeToRead(_ recipe: Recipe?) { recipeToRead = recipe }
     func setRecipeFails(_ fails: Bool) { recipeFails = fails }
     func setReorderFails(_ fails: Bool) { reorderFails = fails }
+    func setSortAnswer(_ answer: Result<ListSortProposal?, Error>?) { sortAnswer = answer }
+
+    func sortList(kind: String, items: [ListSortItem]) async throws -> ListSortProposal? {
+        if let sortAnswer { return try sortAnswer.get() }
+        var seen: [String: String] = [:]
+        var merges: [String: [String]] = [:]
+        for item in items {
+            let key = item.name.lowercased()
+            if let first = seen[key] { merges[first, default: []].append(item.id) } else { seen[key] = item.id }
+        }
+        let removed = Set(merges.values.flatMap { $0 })
+        let ordered = items.filter { !removed.contains($0.id) }
+            .sorted { ($0.section, $0.name) < ($1.section, $1.name) }
+        return ListSortProposal(
+            placements: ordered.map { ListItemPlacement(id: $0.id, section: $0.section) },
+            merges: items.compactMap { item in
+                merges[item.id].map { ListSortMerge(keepId: item.id, removeIds: $0, name: item.name, quantity: "") }
+            }
+        )
+    }
 
     func readRecipe(_ jpeg: Data) async throws -> Recipe? {
         if recipeFails { throw DataSourceError.unsupported }

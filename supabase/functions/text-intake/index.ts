@@ -10,6 +10,7 @@
 // secret ANTHROPIC_API_KEY. Nothing secret is stored in this file.
 
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
+import { createListSorter, type ListSorter, MAX_SORT_ITEMS, type SortItem } from "../_shared/listsort.ts";
 import { createRecipeReader, type RecipeReader } from "../_shared/recipe.ts";
 import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
 
@@ -50,6 +51,8 @@ export interface Dependencies {
   analyze: Analyzer;
   /** Reads a photo of a recipe. Missing: recipe calls are answered with 503. */
   readRecipe?: RecipeReader;
+  /** Sorts a list on request. Missing: sort calls are answered with 503. */
+  sortList?: ListSorter;
   push: PushSender;
   /** Today in Europe/Berlin as YYYY-MM-DD. */
   today: () => string;
@@ -112,6 +115,9 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     } catch {
       return json({ error: "invalid json" }, 400);
     }
+    // A list is only sorted and handed back: nothing is saved, nothing lands in the bell, no push.
+    if (parsed.sortList !== undefined) return await sortResponse(parsed.sortList, deps);
+
     const photo = parsed.image as { mediaType?: unknown; data?: unknown } | undefined;
     const text = parsed.text;
     let image: { mediaType: string; data: string } | undefined;
@@ -242,6 +248,34 @@ async function createStore(): Promise<Store> {
   };
 }
 
+/** Checks the list that the app sent and lets the model sort it. */
+async function sortResponse(raw: unknown, deps: Dependencies): Promise<Response> {
+  const body = raw as { kind?: unknown; items?: unknown } | null;
+  if (typeof body !== "object" || body === null || !Array.isArray(body.items)) return json({ error: "items missing" }, 400);
+  if (body.items.length === 0 || body.items.length > MAX_SORT_ITEMS) return json({ error: "items invalid" }, 400);
+  const items: SortItem[] = [];
+  for (const entry of body.items) {
+    const e = entry as Record<string, unknown> | null;
+    if (typeof e !== "object" || e === null || typeof e.id !== "string" || e.id.length === 0 || e.id.length > 64) {
+      return json({ error: "items invalid" }, 400);
+    }
+    if (typeof e.name !== "string" || e.name.trim().length === 0 || e.name.length > 200) {
+      return json({ error: "items invalid" }, 400);
+    }
+    const quantity = typeof e.quantity === "string" ? e.quantity.slice(0, 40) : "";
+    const section = typeof e.section === "string" ? e.section.slice(0, 40) : "";
+    items.push({ id: e.id, name: e.name.trim(), quantity, section });
+  }
+  if (!deps.sortList) return json({ error: "sort unavailable" }, 503);
+  try {
+    const kind = typeof body.kind === "string" ? body.kind.slice(0, 20) : "general";
+    return json({ sorted: await deps.sortList({ kind, items }) });
+  } catch (error) {
+    console.error("sort failed", error instanceof Error ? error.message : "unknown error");
+    return json({ error: "analysis unavailable" }, 503);
+  }
+}
+
 // The tests import this file and set TEXT_INTAKE_TEST so that no server is started.
 if (!Deno.env.get("TEXT_INTAKE_TEST")) {
   const store = await createStore();
@@ -250,6 +284,10 @@ if (!Deno.env.get("TEXT_INTAKE_TEST")) {
     Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
   );
   const readRecipe = createRecipeReader(
+    Deno.env.get("ANTHROPIC_API_KEY"),
+    Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
+  );
+  const sortList = createListSorter(
     Deno.env.get("ANTHROPIC_API_KEY"),
     Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
   );
@@ -262,5 +300,5 @@ if (!Deno.env.get("TEXT_INTAKE_TEST")) {
     : null;
   if (!apns) console.error("push is off: APNS_KEY_P8, APNS_KEY_ID or APNS_TEAM_ID is not set");
   const push = createApnsSender(apns);
-  Deno.serve((req) => handleRequest(req, { store, analyze, readRecipe, push, today, now: () => new Date() }));
+  Deno.serve((req) => handleRequest(req, { store, analyze, readRecipe, sortList, push, today, now: () => new Date() }));
 }

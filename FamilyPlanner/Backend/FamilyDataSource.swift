@@ -58,6 +58,7 @@ protocol FamilyDataSource {
     func submitPhoto(_ jpeg: Data) async throws -> TextIntakeResult
     /// A photo of a recipe as a JPEG; the AI reads its ingredients. Nil if the photo shows no recipe.
     func readRecipe(_ jpeg: Data) async throws -> Recipe?
+    func sortList(kind: String, items: [ListSortItem]) async throws -> ListSortProposal?
     /// Registers this phone for push notifications.
     func registerDevice(token: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
@@ -152,8 +153,9 @@ actor DemoDataSource: FamilyDataSource {
     var customItems: [String: [CustomListItem]] = [:]
     /// What a photo of a recipe gives: a small invented recipe, or nothing. `recipeFails`: the server is down.
     var recipeToRead: Recipe? = .demo
-    var recipeFails = false
-    var reorderFails = false
+    var recipeFails = false, reorderFails = false
+    /// What sorting a list gives, set by tests; nil: the demo sorts by heading and name and merges equal names.
+    var sortAnswer: Result<ListSortProposal?, Error>?
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.
     private(set) var calendarLoads = 0
     /// The texts that were sent to be read, and what the pretend server answers (for the tests).
