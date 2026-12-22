@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The screens of the watch: today, the week, one day of the week, the shopping list.
+/// The screens of the watch: today, the week, one day of the week, the lists.
 enum WatchRoute: Hashable {
     case week
     case day(Int)
-    case shopping
+    case lists
+    case list(String)
 }
 
 struct TodayView: View {
@@ -20,8 +21,8 @@ struct TodayView: View {
                             DayContent(
                                 snapshot: today.day, store: store, canTick: today.offset == 0, madeAt: snapshot.madeAt
                             )
-                            if let shopping = snapshot.shopping {
-                                ShoppingEntryCard(count: shopping.count) { path.append(.shopping) }
+                            if snapshot.lists != nil {
+                                ListsEntryCard(openCount: snapshot.openListItemCount) { path.append(.lists) }
                             }
                         }
                     }
@@ -52,9 +53,13 @@ struct TodayView: View {
             WatchScreen(store: store, leading: .home({ path = [] })) {
                 WeekOverview(days: days) { path.append(.day($0)) }
             }
-        case .shopping:
+        case .lists:
             WatchScreen(store: store, leading: .home({ path = [] })) {
-                ShoppingWatchView(lines: store.snapshot?.shopping ?? []) { store.buy(shoppingId: $0) }
+                ListsWatchView(lists: store.snapshot?.lists ?? []) { path.append(.list($0)) }
+            }
+        case let .list(id):
+            WatchScreen(store: store, leading: .home({ path = [] })) {
+                ListWatchView(list: store.snapshot?.lists?.first { $0.id == id }) { store.tick(listItemId: $0) }
             }
         case let .day(index):
             if days.indices.contains(index) {

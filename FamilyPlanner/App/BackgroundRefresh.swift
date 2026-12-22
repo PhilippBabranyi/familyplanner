@@ -14,7 +14,7 @@ enum BackgroundRefresh {
     static var commandDrain: (@MainActor () async -> Void)?
 
     /// Works off the waiting requests of the watch without a screen. A dictated text is read by the AI and lands in
-    /// the bell. Requests that need the screen's models (ticking a task, the shopping list) stay in the queue until
+    /// the bell. Requests that need the screen's models (ticking a task, an item of a list) stay in the queue until
     /// the app is opened. Nothing is done if nobody is signed in.
     static func drainCommands(
         auth: AuthModel,
@@ -29,7 +29,7 @@ enum BackgroundRefresh {
         if auth.state != .signedIn { await auth.start() }
         guard auth.state == .signedIn else { return }
         let inbox = InboxViewModel(source: source, badge: badge)
-        let handler = WatchCommandHandler(tasks: nil, inbox: inbox, shopping: nil)
+        let handler = WatchCommandHandler(tasks: nil, inbox: inbox, lists: nil)
         await queue.drain { await handler.perform($0) }
     }
 
@@ -47,9 +47,9 @@ enum BackgroundRefresh {
                 await scheduler.sync(AlarmPlanner.planned(memberId: memberId, calendars: calendars, now: date))
             }
             let members = await weekModel?.accounts ?? []
-            let shopping = try? await source.loadShoppingList().items
+            let lists = await WatchLists.load(from: source)
             WatchSync.push(
-                calendars: calendars, members: members, now: date, shopping: shopping, using: sender,
+                calendars: calendars, members: members, now: date, lists: lists, using: sender,
                 widgetStore: widgetStore, reloadWidgets: reloadWidgets
             )
         }

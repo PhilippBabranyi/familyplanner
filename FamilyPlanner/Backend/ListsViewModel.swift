@@ -10,6 +10,9 @@ final class ListsViewModel: ObservableObject {
     /// A short confirmation of the last action ("3 Aufgaben angelegt"), cleared when a list is opened.
     @Published private(set) var notice: String?
 
+    /// Called after every change of a list (not after loading), so that the watch shows the new state.
+    var afterChange: (() async -> Void)?
+
     private let source: FamilyDataSource
     /// Items that were deleted here. An answer that was asked for before the deletion must not bring them back.
     private var deletedItemIds: Set<String> = []
@@ -50,6 +53,7 @@ final class ListsViewModel: ObservableObject {
             let list = try await source.createList(name: trimmed, kind: kind)
             lists.append(list)
             errorMessage = nil
+            await afterChange?()
             return list
         } catch {
             errorMessage = "Die Liste konnte nicht angelegt werden."
@@ -69,6 +73,7 @@ final class ListsViewModel: ObservableObject {
             try await source.renameList(id: list.id, name: trimmed)
             if let index = lists.firstIndex(where: { $0.id == list.id }) { lists[index].name = trimmed }
             errorMessage = nil
+            await afterChange?()
             return true
         } catch {
             errorMessage = "Die Liste konnte nicht umbenannt werden."
@@ -82,6 +87,7 @@ final class ListsViewModel: ObservableObject {
             try await source.deleteList(id: list.id)
             lists.removeAll { $0.id == list.id }
             errorMessage = nil
+            await afterChange?()
             return true
         } catch {
             errorMessage = "Die Liste konnte nicht gelöscht werden."
@@ -96,6 +102,7 @@ final class ListsViewModel: ObservableObject {
         do {
             content.items.append(try await source.addListItem(listId: list.id, draft: cleaned))
             errorMessage = nil
+            await afterChange?()
             return true
         } catch {
             errorMessage = "Der Eintrag konnte nicht hinzugefügt werden."
@@ -113,6 +120,7 @@ final class ListsViewModel: ObservableObject {
             try await source.updateListItem(id: item.id, draft: cleaned)
             content.items[index].apply(cleaned)
             errorMessage = nil
+            await afterChange?()
             return true
         } catch {
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
@@ -127,6 +135,7 @@ final class ListsViewModel: ObservableObject {
         do {
             try await source.setListItemDone(id: item.id, done: content.items[index].isDone)
             errorMessage = nil
+            await afterChange?()
         } catch {
             content = previous
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
@@ -158,6 +167,20 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// A tap on the watch: the item is ticked off, and stays so if it already is. True if it is done and the request
+    /// can be forgotten, false if it has to be tried again later.
+    func tick(itemId: String) async -> Bool {
+        do {
+            try await source.setListItemDone(id: itemId, done: true)
+        } catch {
+            return false
+        }
+        if let index = content.items.firstIndex(where: { $0.id == itemId }) { content.items[index].isDone = true }
+        errorMessage = nil
+        await afterChange?()
+        return true
+    }
+
     func remove(_ item: CustomListItem) async {
         let previous = content
         content.items.removeAll { $0.id == item.id }
@@ -165,6 +188,7 @@ final class ListsViewModel: ObservableObject {
         do {
             try await source.deleteListItem(id: item.id)
             errorMessage = nil
+            await afterChange?()
         } catch {
             deletedItemIds.remove(item.id)
             content = previous
