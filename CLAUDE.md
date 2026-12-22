@@ -29,6 +29,13 @@ Everything committed here is visible to the world, forever (including history).
 - Tests come from the behaviour the owner describes in plain words (e.g. "if nobody is entered as driver, the morning push says so"), not from reading the code. A test that only confirms what the code already does proves nothing.
 - Review explicitly checks that new code has tests and that the tests really assert something (no tests that cannot fail).
 - CI runs all tests on every PR.
+- **The agent brings every change to green and keeps watching until it is.** After each push it checks the CI runs
+  regularly until they are finished (not once and then report). A run that is `cancelled` (GitHub often drops macOS
+  jobs that wait too long for a runner) or that fails on a known flaky step (Supabase CLI "rate limit exceeded") is
+  started again at once (`rerun-failed-jobs`). A run that fails on a real test or lint error is fixed, pushed and
+  watched again. Only a change that is green is reported as ready.
+- **Division of work:** the agent builds, tests and keeps the PRs green; the owner merges (releases) and builds
+  TestFlight himself. Database SQL and Edge Function deployments happen only when the owner says so.
 - Keep changes small and scoped to the task; do not touch unrelated files.
 - Lint and tests must pass before a PR is marked ready.
 - Prefer boring, well-documented solutions over clever ones; a single person will maintain this.
