@@ -7,9 +7,10 @@ final class NativeScrollingTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch() -> XCUIApplication {
+    /// `seed`: the demo starts with long lists, so that a test does not spend minutes typing them in.
+    private func launch(seed: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uitesting"]
+        app.launchArguments = seed ? ["-uitesting", "-seed-long-lists"] : ["-uitesting"]
         app.launch()
         return app
     }
@@ -50,12 +51,10 @@ final class NativeScrollingTests: XCTestCase {
     }
 
     func testALongListOverviewMovesWhenTheFingerSwipesUp() {
-        let app = launch()
+        let app = launch(seed: true)
         XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 10))
         app.buttons["tab-lists"].tap()
-        let names = (1...14).map { "Liste \(String(format: "%02d", $0))" }
-        for name in names { createList(name, in: app) }
-        let first = row(names[0], in: app)
+        let first = row("Lange Liste", in: app)
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         let before = first.frame.minY
         app.swipeUp()
@@ -145,22 +144,12 @@ final class NativeScrollingTests: XCTestCase {
     }
 
     func testSortingShowsAPreviewFirstAndOnlyThenChangesTheList() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uitesting"]
-        app.launch()
+        let app = launch(seed: true)
         app.buttons["tab-lists"].tap()
-        createList("Einkauf", in: app)
-        app.buttons["tab-lists"].tap()
-        row("Einkauf", in: app).tap()
-        for name in ["Tomaten", "Mehl", "Tomaten"] {
-            app.buttons["list-add-item"].tap()
-            let field = app.textFields["list-form-name"]
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.typeText(name)
-            app.buttons["list-form-save"].tap()
-            XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 5))
-        }
+        let shopping = row("Einkauf", in: app)
+        XCTAssertTrue(shopping.waitForExistence(timeout: 5))
+        shopping.tap()
+        XCTAssertTrue(app.buttons["list-sort"].waitForExistence(timeout: 5))
         app.buttons["list-sort"].tap()
         XCTAssertTrue(app.buttons["sort-apply"].waitForExistence(timeout: 5), "a preview is shown first")
         XCTAssertTrue(app.staticTexts["sort-merges"].exists || app.otherElements["sort-merges"].exists)

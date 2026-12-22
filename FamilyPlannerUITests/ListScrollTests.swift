@@ -6,32 +6,20 @@ final class ListScrollTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// A native list only builds the rows that are on the screen, so only the first entries can be looked for.
-    private func addItem(_ name: String, in app: XCUIApplication, verify: Bool) {
-        app.buttons["list-add-item"].tap()
-        let field = app.textFields["list-form-name"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText(name)
-        app.buttons["list-form-save"].tap()
-        if verify { XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5)) }
-    }
-
     func testTheListStillScrollsAfterAnEntryWasEdited() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uitesting"]
+        // The long list comes ready-made: typing in 20 entries took minutes.
+        app.launchArguments = ["-uitesting", "-seed-long-lists"]
         app.launch()
 
         XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 10))
         app.buttons["tab-lists"].tap()
-        let input = app.textFields["lists-input"]
-        XCTAssertTrue(input.waitForExistence(timeout: 5))
-        input.tap()
-        input.typeText("Lange Liste")
-        app.buttons["lists-add"].tap()
-        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
+        let match = NSPredicate(format: "label BEGINSWITH 'Lange Liste'")
+        let row = app.descendants(matching: .any).matching(match).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
         let names = (1...20).map { "Eintrag \(String(format: "%02d", $0))" }
-        for (index, name) in names.enumerated() { addItem(name, in: app, verify: index < 3) }
+        XCTAssertTrue(app.staticTexts[names[0]].waitForExistence(timeout: 5))
 
         // Edit the first entry and come back.
         app.staticTexts[names[0]].tap()
