@@ -1,6 +1,6 @@
 -- Tests for free-form lists (pgTAP). All people and data are invented.
 begin;
-select plan(26);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
