@@ -1,6 +1,6 @@
 -- Tests for free-form lists (pgTAP). All people and data are invented.
 begin;
-select plan(23);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -121,9 +121,7 @@ select is(
   3, 'every item has its own place'
 );
 select lives_ok(
-  $$select public.reorder_list_items(array[
-    '00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000000e1',
-    '00000000-0000-0000-0000-0000000000e2']::uuid[])$$,
+  $$select public.place_list_items('[{"id":"00000000-0000-0000-0000-0000000000e3"},{"id":"00000000-0000-0000-0000-0000000000e1"},{"id":"00000000-0000-0000-0000-0000000000e2"}]'::jsonb)$$,
   'a family member can reorder the items'
 );
 select is(
@@ -131,12 +129,21 @@ select is(
    where list_id = '00000000-0000-0000-0000-0000000000c2'),
   array['Third', 'First', 'Second'], 'the items come in the new order'
 );
+select lives_ok(
+  $$select public.place_list_items('[
+    {"id":"00000000-0000-0000-0000-0000000000e3"},
+    {"id":"00000000-0000-0000-0000-0000000000e1","section":"Moved"},
+    {"id":"00000000-0000-0000-0000-0000000000e2"}]'::jsonb)$$,
+  'a family member can put an item under another heading'
+);
+select is(
+  (select section from public.custom_list_items where id = '00000000-0000-0000-0000-0000000000e1'),
+  'Moved', 'the heading is changed together with the place'
+);
 -- Somebody from another family changes nothing.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
 select lives_ok(
-  $$select public.reorder_list_items(array[
-    '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2',
-    '00000000-0000-0000-0000-0000000000e3']::uuid[])$$,
+  $$select public.place_list_items('[{"id":"00000000-0000-0000-0000-0000000000e1"},{"id":"00000000-0000-0000-0000-0000000000e2"},{"id":"00000000-0000-0000-0000-0000000000e3"}]'::jsonb)$$,
   'a person of another family may call it, and changes nothing'
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
@@ -148,7 +155,7 @@ select is(
 -- A guest sees no item, so cannot move one either.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
 select lives_ok(
-  $$select public.reorder_list_items(array['00000000-0000-0000-0000-0000000000e2']::uuid[])$$,
+  $$select public.place_list_items('[{"id":"00000000-0000-0000-0000-0000000000e2"}]'::jsonb)$$,
   'a guest may call it, and changes nothing'
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);

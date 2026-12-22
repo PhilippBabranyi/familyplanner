@@ -87,8 +87,8 @@ protocol FamilyDataSource {
     func updateListItem(id: String, draft: CustomListItemDraft) async throws
     func setListItemDone(id: String, done: Bool) async throws
     func deleteListItem(id: String) async throws
-    /// Saves the order of the items: the first id comes first.
-    func reorderListItems(ids: [String]) async throws
+    /// Saves the order of the items and the heading of each: the first comes first.
+    func placeListItems(_ placements: [ListItemPlacement]) async throws
 
     // People
     func loadMembers() async throws -> [Member]
@@ -134,7 +134,7 @@ extension FamilyDataSource {
     func updateListItem(id: String, draft: CustomListItemDraft) async throws { throw DataSourceError.unsupported }
     func setListItemDone(id: String, done: Bool) async throws { throw DataSourceError.unsupported }
     func deleteListItem(id: String) async throws { throw DataSourceError.unsupported }
-    func reorderListItems(ids: [String]) async throws { throw DataSourceError.unsupported }
+    func placeListItems(_ placements: [ListItemPlacement]) async throws { throw DataSourceError.unsupported }
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.

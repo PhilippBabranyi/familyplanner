@@ -61,13 +61,17 @@ extension DemoDataSource {
         for listId in customItems.keys { customItems[listId]?.removeAll { $0.id == id } }
     }
 
-    func reorderListItems(ids: [String]) async throws {
+    func placeListItems(_ placements: [ListItemPlacement]) async throws {
         if reorderFails { throw DataSourceError.unsupported }
+        let ids = placements.map(\.id)
         for (listId, items) in customItems {
-            let wanted = ids.compactMap { id in items.first { $0.id == id } }
+            let wanted: [CustomListItem] = placements.compactMap { placement in
+                guard var item = items.first(where: { $0.id == placement.id }) else { return nil }
+                item.section = placement.section
+                return item
+            }
             guard !wanted.isEmpty else { continue }
-            let rest = items.filter { item in !ids.contains(item.id) }
-            customItems[listId] = wanted + rest
+            customItems[listId] = wanted + items.filter { !ids.contains($0.id) }
         }
     }
 }
