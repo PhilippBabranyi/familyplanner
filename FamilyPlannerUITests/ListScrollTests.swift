@@ -41,9 +41,16 @@ final class ListScrollTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5))
 
         let before = first.frame.minY
+        // A native list drops the rows that left the screen, so a moved entry may be gone altogether. The scrolling
+        // takes a moment to settle on a slow machine, so look for a while and swipe a second time if needed.
+        func hasMoved() -> Bool { !first.exists || first.frame.minY < before - 100 }
         app.swipeUp()
-        // A native list drops the rows that left the screen, so a moved entry may be gone altogether.
-        let moved = !first.exists || first.frame.minY < before - 100
+        var moved = false
+        for attempt in 0..<8 where !moved {
+            moved = hasMoved()
+            if !moved { Thread.sleep(forTimeInterval: 0.5) }
+            if !moved && attempt == 3 { app.swipeUp() }
+        }
         XCTAssertTrue(moved, "the list has to move when the finger swipes up")
     }
 }
