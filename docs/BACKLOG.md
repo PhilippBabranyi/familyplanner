@@ -22,7 +22,7 @@ Stand: nichts gebaut.
 
 **28 · Einkaufsliste mit Wiederholern**
 Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
-Stand: Einkaufsliste gibt es (auch auf der Uhr), Wiederholer nicht.
+Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, mit Überschriften), Wiederholer nicht.
 
 ## Später / erst entscheiden
 
@@ -107,10 +107,16 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 - **2** Diktat von der Uhr: Mikrofon geht. Ein Satz ohne Aufgabe oder Termin (z. B. „Test Satz") führt bewusst zu keinem Vorschlag; ab #118 meldet das iPhone das. Das dreifache Auslesen ist mit #120 behoben; nach dem nächsten Build nochmal mit einem echten Satz testen (soll genau einen Vorschlag je Termin und Aufgabe geben).
 - **19** Mail-Eingang nach dem Verschieben der gemeinsamen Dateien: die nächste echte Mail zeigt es.
 - **5** Complication: mit dem Bau nach #128 auf der Uhr ansehen; bei einem neuen Termin soll die Zahl innerhalb weniger Minuten erscheinen.
+- Auf dem Gerät (Listen): Rezept per Foto mit echtem Bild, Scrollen auf allen Seiten, Listen-Karte und Überschriften auf der Uhr, „Sortieren" auf einer echten Einkaufsliste (Vorschau, Abbrechen, Übernehmen), Einträge verschieben und umsortieren.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
 
+- **41** Alle Seiten sind echte, native Listen: gleiches Scrollen, Herunterziehen und Wischen überall (#138, #139). Die Leitplanken „Native first", „Gleiche Bausteine auf jeder Seite" und „Gutes Look and Feel zählt" stehen in `CLAUDE.md`; das Grundverhalten hat einen UI-Test (`NativeScrollingTests`)
+- **42** Uhr zeigt die Listen statt der alten Einkaufsliste: alle Listen mit Zahl der offenen Einträge, Antippen hakt ab, Überschriften wie in der App (#140, #144)
+- **43** Rezept per Foto: die KI liest die Zutaten, sie landen in einer beliebigen Einkaufsliste, Doppeltes wird zusammengelegt (`text-intake` deployt)
+- **44** Einkaufslisten übersichtlich: neue Einträge bekommen automatisch die Supermarkt-Gruppe, Gruppen und „Im Korb" lassen sich einklappen (#141); Einträge unter eine andere Überschrift schieben und per Ziehen umsortieren (#142; Spalte `position` und Funktion `place_list_items` per SQL eingespielt); Knopf „Sortieren": die KI schlägt Überschriften, Reihenfolge und zusammenzulegende Doppelte vor, erst nach „Übernehmen" wird gespeichert (#143; `text-intake` deployt)
+- **45** Alter Einkaufs-Code entfernt, Backup-Datei (Version 2) enthält jetzt alle Listen mit Einträgen (#145). Die Tabelle `shopping_items` bleibt unberührt
 - **40** Aufgabenseite mit „Neu" und „Läuft": Neu = Aufgaben ohne Zuständigen (kleine Karten), Antippen fragt „Wer macht das?" und startet die Aufgabe bei dieser Person; Läuft nach Person gruppiert, eigene Liste zuerst, Listen einklappbar (wird gemerkt, anfangs alles offen); Fertig eingeklappt; kein „Starten", kein Personenfilter mehr (#132)
 - **5** Complication auf dem Zifferblatt: Zahl der heutigen Dinge, 🚗 bei offener Abholung, größere Felder mit dem nächsten Termin (#126). Die Berechtigung (App Group) für Uhr-App und Complication fehlte im TestFlight-Bau und ist mit #128 nachgetragen; auf der Uhr noch bestätigen
 - **23** Fristen aus Mails und Fotos: „bis 15.12." wird eine Aufgabe, fällig zwei Tage vorher, mit „(bis 15.12.)" im Titel (#125; `mail-intake` und `text-intake` deployt)
