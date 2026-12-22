@@ -21,7 +21,9 @@ final class PushSettingsTests: XCTestCase {
     }
 
     func testTheNamesAreTheOnesTheServerKnows() {
-        XCTAssertEqual(PushKind.allCases.map(\.rawValue), ["morning", "evening", "entries", "pickup", "events", "recap"])
+        XCTAssertEqual(
+            PushKind.allCases.map(\.rawValue), ["morning", "evening", "entries", "pickup", "events", "recap"]
+        )
     }
 
     func testEveryKindHasATextToShow() {
