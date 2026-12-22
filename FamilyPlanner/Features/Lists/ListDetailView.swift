@@ -120,7 +120,9 @@ struct ListDetailView: View {
                 title: isArchived ? "Wieder öffnen" : "Archivieren",
                 systemImage: isArchived ? "tray.and.arrow.up" : "archivebox", id: "list-archive"
             ) {
-                Task { if await model.setArchived(list, !isArchived), !isArchived { close() } }
+                // Decided before saving: afterwards the list already counts as archived.
+                let archiving = !isArchived
+                Task { if await model.setArchived(list, archiving), archiving { close() } }
             }
         }
     }
