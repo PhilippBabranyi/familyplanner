@@ -1,0 +1,73 @@
+import Foundation
+
+extension CustomListContent {
+    /// What is still open, under its headings (same order as `sections`). Headings without an open item are left out.
+    var openSections: [Section] {
+        sections.compactMap { section in
+            let open = section.items.filter { !$0.isDone }
+            return open.isEmpty ? nil : Section(title: section.title, items: open)
+        }
+    }
+
+    /// Everything that is ticked off, in the order of the list. It is shown at the bottom, folded.
+    var doneItems: [CustomListItem] {
+        sections.flatMap(\.items).filter(\.isDone)
+    }
+}
+
+/// Which headings of a list are folded. Everything is open, except the ticked-off items at the bottom.
+struct ListFolding: Equatable {
+    private(set) var collapsed: Set<String> = []
+    private(set) var showsDone = false
+
+    func isCollapsed(_ title: String) -> Bool { collapsed.contains(title) }
+
+    mutating func toggle(_ title: String) {
+        if collapsed.contains(title) { collapsed.remove(title) } else { collapsed.insert(title) }
+    }
+
+    mutating func toggleDone() { showsDone.toggle() }
+}
+
+extension ShoppingGroup {
+    private static let produceWords = [
+        "apfel", "äpfel", "banane", "birne", "tomate", "gurke", "salat", "kartoffel", "zwiebel", "knoblauch",
+        "paprika", "möhre", "karotte", "zitrone", "orange", "kohl", "pilz", "champignon", "brokkoli", "spinat",
+        "beere", "obst", "gemüse", "petersilie", "basilikum", "ingwer", "lauch", "zucchini", "avocado",
+        "mandarine", "traube", "kürbis", "sellerie", "radieschen", "mais", "kräuter"
+    ]
+    private static let bakingWords = [
+        "mehl", "zucker", "backpulver", "hefe", "vanille", "kakao", "schokolade", "mandel", "nuss", "nüsse",
+        "stärke", "rosine", "backpapier", "natron", "zimt", "gelatine", "marzipan"
+    ]
+    private static let householdWords = [
+        "seife", "spülmittel", "waschmittel", "klopapier", "toilettenpapier", "küchenrolle", "müllbeutel",
+        "müllsack", "schwamm", "zahnpasta", "shampoo", "duschgel", "windel", "taschentuch", "batterie",
+        "glühbirne", "kerze", "alufolie", "frischhaltefolie", "putzmittel", "reiniger", "spüli"
+    ]
+
+    /// The group of the supermarket an item most likely belongs to. A guess from the name; the rest is "Sonstiges".
+    static func guess(for name: String) -> ShoppingGroup {
+        let lowered = name.lowercased()
+        // Baking paper must not end up with the fruit, "Zitronensaft" is fruit: the first matching group wins.
+        let candidates: [(ShoppingGroup, [String])] = [
+            (.baking, bakingWords), (.household, householdWords), (.produce, produceWords)
+        ]
+        for (group, words) in candidates where words.contains(where: { lowered.contains($0) }) {
+            return group
+        }
+        return .other
+    }
+}
+
+extension CustomListKind {
+    /// The heading a new item gets when none was chosen: on a shopping list the group of the supermarket.
+    func defaultSection(for name: String) -> String {
+        self == .shopping ? ShoppingGroup.guess(for: name).rawValue : ""
+    }
+}
+
+extension CustomListKind {
+    /// The heading of the ticked-off items at the bottom.
+    var doneTitle: String { self == .shopping ? "Im Korb" : "Erledigt" }
+}

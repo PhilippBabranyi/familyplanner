@@ -97,7 +97,8 @@ final class ListsViewModel: ObservableObject {
 
     @discardableResult
     func add(_ draft: CustomListItemDraft, to list: CustomList) async -> Bool {
-        guard let cleaned = draft.cleaned else { return false }
+        guard var cleaned = draft.cleaned else { return false }
+        if cleaned.section.isEmpty { cleaned.section = list.kind.defaultSection(for: cleaned.name) }
         do {
             content.items.append(try await source.addListItem(listId: list.id, draft: cleaned))
             errorMessage = nil
