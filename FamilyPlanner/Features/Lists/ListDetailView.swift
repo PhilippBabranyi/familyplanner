@@ -303,6 +303,7 @@ private struct ListItemRow: View {
         .padding(.vertical, 4)
         .frame(minHeight: 52)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("list-item-\(item.id)")
     }
 }
