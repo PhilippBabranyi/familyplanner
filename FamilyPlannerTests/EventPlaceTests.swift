@@ -13,7 +13,7 @@ final class EventPlaceTests: XCTestCase {
 
     private func draft(place: String, id: String? = nil) -> CalendarItemDraft {
         CalendarItemDraft(
-            id: id, title: "Schwimmen", note: "", startsOn: "2026-12-03", time: .at(15, 30), weekdays: [],
+            id: id, title: "Ortstermin", note: "", startsOn: "2026-12-03", time: .at(15, 30), weekdays: [],
             repeatUntil: nil, skipHolidays: false, assigneeId: nil, cashCents: nil, place: place
         )
     }
@@ -55,14 +55,15 @@ final class EventPlaceTests: XCTestCase {
         let source = DemoDataSource()
         try await source.saveCalendarItem(draft(place: "  Schwimmbad Essen "))
         let items = try await source.loadCalendar().flatMap(\.items)
-        XCTAssertEqual(items.first { $0.title == "Schwimmen" }?.place, "Schwimmbad Essen")
+        XCTAssertEqual(items.first { $0.title == "Ortstermin" }?.place, "Schwimmbad Essen")
     }
 
     func testABlankPlaceMeansNoPlace() async throws {
         let source = DemoDataSource()
         try await source.saveCalendarItem(draft(place: "   "))
         let items = try await source.loadCalendar().flatMap(\.items)
-        XCTAssertNil(items.first { $0.title == "Schwimmen" }?.place)
+        let saved = try XCTUnwrap(items.first { $0.title == "Ortstermin" }, "the appointment was saved")
+        XCTAssertNil(saved.place)
     }
 
     func testThePlaceCanBeChangedAndRemovedLater() async throws {
@@ -73,7 +74,8 @@ final class EventPlaceTests: XCTestCase {
         XCTAssertEqual(items.first { $0.id == "swim" }?.place, "Schule")
         try await source.saveCalendarItem(draft(place: "", id: "swim"))
         items = try await source.loadCalendar().flatMap(\.items)
-        XCTAssertNil(items.first { $0.id == "swim" }?.place)
+        let removed = try XCTUnwrap(items.first { $0.id == "swim" }, "the appointment is still there")
+        XCTAssertNil(removed.place)
     }
 
     func testAnAppointmentPutBackAfterDeletingKeepsItsPlace() {
@@ -128,6 +130,7 @@ final class EventPlaceTests: XCTestCase {
         let data = try await FamilyBackup.make(from: source, now: Date())
         let file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let entries = file["calendar"] as? [[String: Any]] ?? []
-        XCTAssertEqual(entries.first { $0["title"] as? String == "Schwimmen" }?["place"] as? String, "Schwimmbad Essen")
+        let entry = try XCTUnwrap(entries.first { $0["title"] as? String == "Ortstermin" })
+        XCTAssertEqual(entry["place"] as? String, "Schwimmbad Essen")
     }
 }
