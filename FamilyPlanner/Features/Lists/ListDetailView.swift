@@ -105,21 +105,14 @@ struct ListDetailView: View {
 
     private var header: some View {
             VStack(alignment: .leading, spacing: 10) {
-                Button(action: close) {
-                    Label("Listen", systemImage: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("list-back")
-                HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: list.kind.systemImage)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityHidden(true)
-                    Text(list.name)
-                        .font(Theme.display(32))
-                        .foregroundStyle(Theme.text)
+                HStack(alignment: .center) {
+                    Button(action: close) {
+                        Label("Listen", systemImage: "chevron.left")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("list-back")
                     Spacer()
                     if let progress = model.content.progressText(for: list.kind) {
                         Text(progress)
@@ -128,7 +121,22 @@ struct ListDetailView: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 6)
                             .background(Theme.sage, in: Capsule())
+                            .accessibilityIdentifier("list-progress")
                     }
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: list.kind.systemImage)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
+                    // A long name breaks into two lines or shrinks a little, it never pushes anything out.
+                    Text(list.name)
+                        .font(Theme.display(32))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
