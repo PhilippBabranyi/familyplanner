@@ -6,8 +6,8 @@ struct WatchCommandHandler {
     /// Nil until the task list exists (for example before sign-in).
     let tasks: TasksViewModel?
     let inbox: InboxViewModel
-    /// Nil until the shopping list exists (for example before sign-in).
-    var shopping: ShoppingViewModel?
+    /// Nil until the lists exist (for example before sign-in).
+    var lists: ListsViewModel?
     /// Tells the person when a dictated text led to nothing, because the watch cannot know.
     var notifier: LocalNotifying = SystemNotifier()
 
@@ -17,9 +17,9 @@ struct WatchCommandHandler {
         case let .completeTask(id):
             guard let tasks else { return false }
             return await tasks.markDone(id: id)
-        case let .putInBasket(id):
-            guard let shopping else { return false }
-            return await shopping.putInBasket(id: id)
+        case let .tickListItem(id):
+            guard let lists else { return false }
+            return await lists.tick(itemId: id)
         case let .suggestFromText(text):
             let handled = await inbox.suggest(fromText: text)
             if handled, inbox.lastTextResult == .nothingToDo {
