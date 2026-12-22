@@ -164,15 +164,22 @@ final class WatchListsTests: XCTestCase {
 
     // MARK: What the phone does with it
 
-    private func demoWithList() async throws -> (DemoDataSource, CustomList, CustomListItem) {
+    private struct Fixture {
+        let demo: DemoDataSource
+        let list: CustomList
+        let item: CustomListItem
+    }
+
+    private func demoWithList() async throws -> Fixture {
         let demo = DemoDataSource()
         let created = try await demo.createList(name: "Weihnachten", kind: .general)
         let added = try await demo.addListItem(listId: created.id, draft: CustomListItemDraft(name: "Kerzen"))
-        return (demo, created, added)
+        return Fixture(demo: demo, list: created, item: added)
     }
 
     func testTheTickedItemIsDone() async throws {
-        let (demo, list, item) = try await demoWithList()
+        let fixture = try await demoWithList()
+        let (demo, list, item) = (fixture.demo, fixture.list, fixture.item)
         let model = ListsViewModel(source: demo)
         let done = await model.tick(itemId: item.id)
         XCTAssertTrue(done)
@@ -181,7 +188,8 @@ final class WatchListsTests: XCTestCase {
     }
 
     func testAnItemThatIsAlreadyDoneStaysDone() async throws {
-        let (demo, list, item) = try await demoWithList()
+        let fixture = try await demoWithList()
+        let (demo, list, item) = (fixture.demo, fixture.list, fixture.item)
         try await demo.setListItemDone(id: item.id, done: true)
         let model = ListsViewModel(source: demo)
         let done = await model.tick(itemId: item.id)
@@ -196,7 +204,8 @@ final class WatchListsTests: XCTestCase {
     }
 
     func testTheHandlerNeedsTheLists() async throws {
-        let (demo, _, item) = try await demoWithList()
+        let fixture = try await demoWithList()
+        let (demo, item) = (fixture.demo, fixture.item)
         let inbox = InboxViewModel(source: demo)
         let notDone = await WatchCommandHandler(tasks: nil, inbox: inbox).perform(.tickListItem(id: item.id))
         XCTAssertFalse(notDone, "kept until the phone is ready")
@@ -208,7 +217,8 @@ final class WatchListsTests: XCTestCase {
     // MARK: The watch is told about changes
 
     func testChangesInTheListsTellTheWatch() async throws {
-        let (demo, list, item) = try await demoWithList()
+        let fixture = try await demoWithList()
+        let (demo, list, item) = (fixture.demo, fixture.list, fixture.item)
         let model = ListsViewModel(source: demo)
         var told = 0
         model.afterChange = { told += 1 }
@@ -224,7 +234,8 @@ final class WatchListsTests: XCTestCase {
     }
 
     func testTickingOnTheWatchTellsTheWatchAgain() async throws {
-        let (demo, _, item) = try await demoWithList()
+        let fixture = try await demoWithList()
+        let (demo, item) = (fixture.demo, fixture.item)
         let model = ListsViewModel(source: demo)
         var told = 0
         model.afterChange = { told += 1 }
@@ -235,7 +246,7 @@ final class WatchListsTests: XCTestCase {
     // MARK: Loading for the watch
 
     func testTheLoaderBuildsTheListsFromTheData() async throws {
-        let (demo, _, _) = try await demoWithList()
+        let demo = try await demoWithList().demo
         let lists = await WatchLists.load(from: demo)
         XCTAssertEqual(lists?.map(\.name), ["Weihnachten"])
         XCTAssertEqual(lists?.first?.lines.map(\.name), ["Kerzen"])
