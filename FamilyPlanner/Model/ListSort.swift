@@ -21,11 +21,6 @@ struct ListSortMerge: Codable, Equatable {
 struct ListSortProposal: Decodable, Equatable {
     let placements: [ListItemPlacement]
     let merges: [ListSortMerge]
-
-    init(placements: [ListItemPlacement], merges: [ListSortMerge]) {
-        self.placements = placements
-        self.merges = merges
-    }
 }
 
 struct ListSortAnswer: Decodable {

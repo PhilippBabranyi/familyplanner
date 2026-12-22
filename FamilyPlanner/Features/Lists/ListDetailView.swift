@@ -110,21 +110,6 @@ struct ListDetailView: View {
         .accessibilityIdentifier("list-reorder")
     }
 
-    private var sortButton: some View {
-        Button {
-            Task { await model.proposeSort(for: list) }
-        } label: {
-            Label(model.isSorting ? "Sortiere …" : "Sortieren", systemImage: "sparkles")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.surface, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .disabled(model.isSorting)
-        .accessibilityIdentifier("list-sort")
-    }
-
     private func itemRow(_ item: CustomListItem) -> some View {
         ListItemRow(
             item: item, assignee: assigneeName(item),
@@ -221,7 +206,7 @@ struct ListDetailView: View {
                 addButton
                 if model.content.items.count > 1 {
                     reorderButton
-                    sortButton
+                    ListSortButton(model: model, list: list)
                 }
                 if !model.content.openTaskDrafts.isEmpty {
                     makeTasksButton
