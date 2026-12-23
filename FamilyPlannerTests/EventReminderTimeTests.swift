@@ -36,7 +36,8 @@ final class EventReminderTimeTests: XCTestCase {
     func testTheStandardIsOneHourLikeBefore() {
         XCTAssertEqual(ReminderChoice.standard, 60)
         XCTAssertEqual(draft().remindMinutes, 60)
-        XCTAssertEqual(StoredCalendarItem(id: "a", title: "T", startsOn: "2026-12-03", time: .at(9, 0)).remindMinutes, 60)
+        let stored = StoredCalendarItem(id: "a", title: "T", startsOn: "2026-12-03", time: .at(9, 0))
+        XCTAssertEqual(stored.remindMinutes, 60)
     }
 
     func testEveryChoiceHasAGermanName() {
