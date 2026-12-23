@@ -6,7 +6,7 @@ struct WeatherLine: View {
     let weather: DayWeather
 
     var body: some View {
-        Text(weather.line)
+        Text(weather.appLine)
             .font(.system(size: 15))
             .foregroundStyle(Theme.text)
             .accessibilityIdentifier("weather-line")

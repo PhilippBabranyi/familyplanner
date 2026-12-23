@@ -19,8 +19,17 @@ final class WeatherTests: XCTestCase {
     }
 
     func testRainFromAnHourOn() {
-        XCTAssertEqual(day(rainyFrom: 14, rainyTo: 17).line, "☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben")
+        let rainy = day(rainyFrom: 14, rainyTo: 17)
+        XCTAssertEqual(rainy.line, "☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben")
         XCTAssertEqual(day(rainyFrom: 14, rainyTo: 17).kind, .rain)
+    }
+
+    func testTheAppSaysTheSameWithoutTheAdvice() {
+        XCTAssertEqual(day().appLine, "🌤️ 4° bis 8°, trocken")
+        XCTAssertEqual(day(rainyFrom: 14, rainyTo: 17).appLine, "☔ 4° bis 8°, Regen ab 14 Uhr")
+        XCTAssertEqual(day(rainyFrom: 6).appLine, "☔ 4° bis 8°, den ganzen Tag Regen")
+        XCTAssertEqual(day(min: -3, max: 2).appLine, "🥶 -3° bis 2°, Frost")
+        XCTAssertEqual(day(min: 18, max: 31).appLine, "🥵 18° bis 31°, heiß")
     }
 
     func testRainTheWholeDay() {
@@ -67,7 +76,7 @@ final class WeatherTests: XCTestCase {
 
     func testHintAtThePlace() {
         let wet = day(rainyFrom: 15, rainyTo: 16)
-        XCTAssertEqual(WeekItemRow.placeHint(wet, at: .at(15, 30)), "☔ Regen zur Terminzeit – Regenjacke mitnehmen")
+        XCTAssertEqual(WeekItemRow.placeHint(wet, at: .at(15, 30)), "☔ Regen zur Terminzeit")
         XCTAssertEqual(WeekItemRow.placeHint(wet, at: .at(9, 0)), "4° bis 8°, kein Regen")
     }
 

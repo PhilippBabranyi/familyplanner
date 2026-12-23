@@ -9,6 +9,8 @@ struct WeekItemRow: View {
     let item: WeekItem
     /// The weather at the place of the appointment, if it has a place and the forecast is there.
     var placeWeather: DayWeather?
+    /// True for an appointment that is over: it is shown greyed out.
+    var isPast = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -65,13 +67,13 @@ struct WeekItemRow: View {
         .frame(minHeight: 60)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .shadow(color: Theme.shadow.opacity(0.5), radius: 5, x: 0, y: 2)
-        .opacity(item.cancelled ? 0.6 : 1)
+        .opacity(item.cancelled ? 0.6 : (isPast ? 0.5 : 1))
     }
 
     /// What the weather at the place means for the appointment.
     static func placeHint(_ weather: DayWeather, at time: TimeOfDay) -> String {
         weather.rains(around: time)
-            ? "☔ Regen zur Terminzeit – Regenjacke mitnehmen"
+            ? "☔ Regen zur Terminzeit"
             : "\(weather.range), kein Regen"
     }
 
