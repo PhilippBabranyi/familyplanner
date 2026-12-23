@@ -19,8 +19,8 @@ final class WeatherTests: XCTestCase {
     }
 
     func testRainFromAnHourOn() {
-        XCTAssertEqual(day(rainyFrom: 14).line, "☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben")
-        XCTAssertEqual(day(rainyFrom: 14).kind, .rain)
+        XCTAssertEqual(day(rainyFrom: 14, rainyTo: 17).line, "☔ 4° bis 8°, Regen ab 14 Uhr – Regenjacke mitgeben")
+        XCTAssertEqual(day(rainyFrom: 14, rainyTo: 17).kind, .rain)
     }
 
     func testRainTheWholeDay() {

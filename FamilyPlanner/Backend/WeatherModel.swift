@@ -10,7 +10,7 @@ struct DemoWeather: WeatherProviding {
         var day = start
         while day <= end {
             let hours = (0..<24).map {
-                WeatherHour(hour: $0, tempC: 4 + Double($0 % 5), rainMm: 0, rainChance: $0 >= 14 ? 80 : 0)
+                WeatherHour(hour: $0, tempC: 4 + Double($0 % 5), rainMm: 0, rainChance: (14...17).contains($0) ? 80 : 0)
             }
             result[WeekBuilder.isoString(day, calendar: calendar)] = DayWeather(minC: 4, maxC: 8, hours: hours)
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
@@ -34,7 +34,8 @@ final class WeatherModel: ObservableObject {
     private(set) var places: [FamilyPlace] = []
     private let source: FamilyDataSource
     private let provider: WeatherProviding
-    private var wantedPlaces: Set<String> = []
+    /// Places asked for so far (search text by lower-case key), to refresh them on every load.
+    private var wantedPlaces: [String: String] = [:]
 
     init(source: FamilyDataSource, provider: WeatherProviding) {
         self.source = source
@@ -56,7 +57,7 @@ final class WeatherModel: ObservableObject {
             to: WeekBuilder.isoString(last, calendar: calendar)
         )
         homeDays = days
-        for key in wantedPlaces { await loadPlace(key, today: today) }
+        for search in wantedPlaces.values { await loadPlace(search, today: today) }
     }
 
     /// The search text for the place of an appointment: a family place by name ("Schule"), else the text itself.
@@ -71,7 +72,7 @@ final class WeatherModel: ObservableObject {
         guard let search = search(forPlace: place) else { return }
         let key = search.lowercased()
         guard placeDays[key] == nil else { return }
-        wantedPlaces.insert(key)
+        wantedPlaces[key] = search
         await loadPlace(search, today: today)
     }
 

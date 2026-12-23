@@ -6,11 +6,16 @@ final class WeatherUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The weather text is found by its words: a container's identifier hides the one of the text inside it.
+    private func weatherText(in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "4° bis 8°")).firstMatch
+    }
+
     func testStartPageShowsTodaysWeather() {
         let app = XCUIApplication()
         app.launchArguments = ["-uitesting"]
         app.launch()
-        let line = app.staticTexts["weather-line"]
+        let line = weatherText(in: app)
         XCTAssertTrue(line.waitForExistence(timeout: 8))
         XCTAssertTrue(line.label.contains("4° bis 8°"))
         XCTAssertTrue(line.label.contains("Regen ab 14 Uhr"))
@@ -21,7 +26,7 @@ final class WeatherUITests: XCTestCase {
         app.launchArguments = ["-uitesting"]
         app.launch()
         app.buttons["tab-week"].tap()
-        let card = app.staticTexts["weather-line"]
+        let card = weatherText(in: app)
         XCTAssertTrue(card.waitForExistence(timeout: 8))
         XCTAssertTrue(card.label.contains("☔"))
     }
