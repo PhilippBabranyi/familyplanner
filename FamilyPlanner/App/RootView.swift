@@ -72,7 +72,13 @@ struct RootView: View {
         // Once per sign-in (not once per screen): load the bell and ask for push.
         .task(id: auth.state) {
             guard auth.state == .signedIn else { return }
+            // First what the phone kept from last time, so that nothing jumps when the real answers arrive.
+            await week.loadFromCache()
+            await tasks.loadFromCache()
+            await weather.loadFromCache(today: week.today)
+            async let freshTasks: Void = tasks.load()
             await week.load()
+            await freshTasks
             await inbox.load()
             await inbox.processShared()
             let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, lists: lists)

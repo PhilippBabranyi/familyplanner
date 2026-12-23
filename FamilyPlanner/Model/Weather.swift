@@ -1,7 +1,7 @@
 import Foundation
 
 /// One hour of the forecast.
-struct WeatherHour: Equatable {
+struct WeatherHour: Equatable, Codable {
     /// 0 to 23
     var hour: Int
     var tempC: Double
@@ -18,7 +18,7 @@ enum WeatherKind: Equatable {
 }
 
 /// The forecast of one day at one place. The wording is the same as in the pushes (see `weather.ts` of the server).
-struct DayWeather: Equatable {
+struct DayWeather: Equatable, Codable {
     var minC: Double
     var maxC: Double
     var hours: [WeatherHour]
@@ -92,7 +92,7 @@ struct DayWeather: Equatable {
 }
 
 /// A named place of the family ("Zuhause", "Schule") and the town the weather service looks up for it.
-struct FamilyPlace: Equatable {
+struct FamilyPlace: Equatable, Codable {
     var name: String
     var search: String
 

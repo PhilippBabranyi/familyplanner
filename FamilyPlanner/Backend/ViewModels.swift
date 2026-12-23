@@ -53,6 +53,16 @@ final class TasksViewModel: ObservableObject {
         }
     }
 
+    /// Fills the tasks from the answers kept on the phone, before the real load has asked the server.
+    func loadFromCache() async {
+        guard board.tasks.isEmpty, !isLoading else { return }
+        guard var kept = try? await CacheFirst.run({ try await source.loadTasks() }), board.tasks.isEmpty,
+              !isLoading else { return }
+        kept.shownUntil = Self.listHorizon(from: now())
+        kept.archiveCutoff = TaskBoard.cutoff(from: now())
+        board = kept
+    }
+
     func members() async -> [Member] {
         (try? await source.loadMembers()) ?? []
     }
@@ -266,7 +276,14 @@ final class WeekViewModel: ObservableObject {
         if running == task { running = nil }
     }
 
-    private func performLoad() async {
+    /// Fills the week from the answers kept on the phone, before the real load has asked the server. Silent:
+    /// nothing kept means nothing happens, and it never overwrites what a real load has brought already.
+    func loadFromCache() async {
+        guard lastLoadedAt == nil else { return }
+        await CacheFirst.run { await performLoad(fromCache: true) }
+    }
+
+    private func performLoad(fromCache: Bool = false) async {
         // Everything is asked for at the same time. The name is applied first and on its own, so that the greeting
         // does not depend on the calendar.
         async let nameRequest = try? await source.currentMemberName()
@@ -280,13 +297,17 @@ final class WeekViewModel: ObservableObject {
         }
         do {
             let loaded = try await calendarRequest
+            if fromCache {
+                if lastLoadedAt == nil { calendars = loaded.isEmpty ? [CalendarData()] : loaded }
+                return
+            }
             calendars = loaded.isEmpty ? [CalendarData()] : loaded
             lastLoadedAt = Date()
             errorMessage = nil
             await afterLoad?(calendars, await memberIdRequest ?? nil, Date())
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
-            if isCancellation(error) { return }
+            if isCancellation(error) || fromCache { return }
             errorMessage = MissingMigration.message("Der Wochenplan konnte nicht geladen werden.", error: error)
         }
     }
