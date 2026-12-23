@@ -32,6 +32,11 @@ Voreinstellung bleibt 1 Stunde.
 Stand: gebaut (PR offen). Braucht SQL (`20261223170000_event_remind_minutes.sql`, neue Spalte am Termin) und ein Deploy
 von `daily-digest`. Offen: eigene Zeit frei wählen und mehrere Erinnerungen pro Termin (noch nicht entschieden).
 
+**50 · Schnelles Starten ohne Ruckeln (gebaut)**
+Beim Start zeigen Woche, Aufgaben und Wetter sofort das, was das Handy vom letzten Mal behalten hat; danach lädt die App
+nach und nur Änderungen rutschen hinein. Das Datum in der Woche hat eine feste Größe (kein Zucken), die Startseite
+zeigt das Jahr und bis zu sechs Zeilen. Offen: Listen und Posteingang werden noch beim Öffnen geladen.
+
 **49 · Erinnerung für Aufgaben (einen Tag vor Fälligkeit)**
 Gemeint: Eine eigene Meldung am Abend (18:00) vor dem Tag, an dem eine Aufgabe fällig ist. Aufgabe für eine Person: nur
 diese Person; für alle (oder ein Kind ohne Konto): die ganze Familie. Eigener Schalter „Aufgabenerinnerung".

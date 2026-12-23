@@ -128,7 +128,8 @@ final class LoadFromCacheTests: XCTestCase {
     // MARK: Weather
 
     private func weatherFolder() -> WeatherSnapshotStore {
-        WeatherSnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        return WeatherSnapshotStore(directory: folder)
     }
 
     private let today = WeekBuilder.calendar().date(from: DateComponents(year: 2026, month: 12, day: 24))!
@@ -167,6 +168,18 @@ final class LoadFromCacheTests: XCTestCase {
         let again = WeatherModel(source: DemoDataSource(), provider: NoWeather(), snapshot: store)
         await again.loadFromCache(today: today)
         XCTAssertNotNil(again.weather(on: "2026-12-24"), "no network once must not erase the last good forecast")
+    }
+
+    func testNoAnswerFromTheServiceKeepsTheForecastOnTheScreen() async {
+        let store = weatherFolder()
+        let model = WeatherModel(source: DemoDataSource(), provider: DemoWeather(), snapshot: store)
+        await model.load(today: today)
+        let before = model.weather(on: "2026-12-24")
+        XCTAssertNotNil(before)
+        let offline = WeatherModel(source: DemoDataSource(), provider: NoWeather(), snapshot: store)
+        await offline.loadFromCache(today: today)
+        await offline.load(today: today)
+        XCTAssertEqual(offline.weather(on: "2026-12-24"), before, "no answer must not wipe the shown forecast")
     }
 
     func testSigningOutForgetsTheKeptForecast() {

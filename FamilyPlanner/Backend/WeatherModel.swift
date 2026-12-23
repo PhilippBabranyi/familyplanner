@@ -69,7 +69,11 @@ final class WeatherModel: ObservableObject {
             from: WeekBuilder.isoString(today, calendar: calendar),
             to: WeekBuilder.isoString(last, calendar: calendar)
         )
-        homeDays = days
+        // No answer (no network, service down) keeps the last forecast instead of wiping it.
+        if !days.isEmpty {
+            homeDays = days
+            snapshot.save(days, for: home.search)
+        }
         for search in wantedPlaces.values { await loadPlace(search, today: today) }
     }
 
