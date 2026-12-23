@@ -605,3 +605,75 @@ Deno.test("the weather service failing for the place of an appointment does not 
   assertEquals(pushes[0].message.body.includes("15:30 Schwimmen @ Schwimmbad Essen"), true);
   assertEquals(pushes[0].message.body.includes("☔"), false);
 });
+
+// ---- Reminder an hour before an appointment ----
+
+const SAM_DENTIST = {
+  id: "i-dentist", title: "Zahnarzt", startsOn: "2026-12-01", atTime: "16:00:00", weekdays: [], repeatUntil: null,
+  skipHolidays: false, assignee: "Sam", assigneeId: "u-sam", cashCents: null,
+};
+// Tuesday 15:05 in Berlin, 55 minutes before the appointment
+const TUESDAY_1505 = "2026-12-01T14:05:00Z";
+
+Deno.test("the person an appointment is for gets the push an hour before, and nobody else", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1505,
+    data: { ...emptyData, items: [SAM_DENTIST] },
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+  });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent, ["event"]);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].tokens, ["sam-phone"]);
+  assertEquals(pushes[0].message.title, "⏰ Gleich: Zahnarzt");
+});
+
+Deno.test("an appointment for everybody reaches both phones", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1505,
+    data: { ...emptyData, items: [{ ...SAM_DENTIST, assignee: null, assigneeId: null }] },
+    tokens: ["sam-phone", "alex-phone"],
+  });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["sam-phone", "alex-phone"]);
+});
+
+Deno.test("the reminder is sent only once, however often the timer calls", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_1505, data: { ...emptyData, items: [SAM_DENTIST] }, tokens: ["t1"] });
+  await call(deps);
+  await call(deps);
+  assertEquals(pushes.length, 1);
+});
+
+Deno.test("somebody who switched the appointment reminders off gets none, the others still do", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1505,
+    data: { ...emptyData, items: [{ ...SAM_DENTIST, assignee: null, assigneeId: null }] },
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+    tokens: ["sam-phone", "alex-phone"],
+    optedOut: { events: ["u-sam"] },
+  });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["alex-phone"]);
+});
+
+Deno.test("an appointment for one person who switched the reminders off sends nothing", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1505,
+    data: { ...emptyData, items: [SAM_DENTIST] },
+    userTokens: { "u-sam": ["sam-phone"] },
+    optedOut: { events: ["u-sam"] },
+  });
+  await call(deps);
+  assertEquals(pushes.length, 0);
+});
+
+Deno.test("more than an hour before, nothing is sent", async () => {
+  const { deps, pushes } = setup({
+    now: "2026-12-01T13:30:00Z", // 14:30 in Berlin
+    data: { ...emptyData, items: [SAM_DENTIST] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  await call(deps);
+  assertEquals(pushes.length, 0);
+});

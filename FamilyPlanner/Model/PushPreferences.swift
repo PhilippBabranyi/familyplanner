@@ -7,6 +7,7 @@ enum PushKind: String, CaseIterable, Identifiable {
     case evening
     case entries
     case pickup
+    case events
     case recap
 
     var id: String { rawValue }
@@ -17,6 +18,7 @@ enum PushKind: String, CaseIterable, Identifiable {
         case .evening: return "Abendblick"
         case .entries: return "Neue Einträge"
         case .pickup: return "Abholung und Losfahren"
+        case .events: return "Terminerinnerung"
         case .recap: return "Monatsrückblick"
         }
     }
@@ -27,6 +29,7 @@ enum PushKind: String, CaseIterable, Identifiable {
         case .evening: return "Was morgen ansteht, abends. Sonntags der Blick auf die ganze Woche."
         case .entries: return "Wenn jemand anderes etwas einträgt, das dich betrifft."
         case .pickup: return "Die Erinnerung vor der Abholung und der Hinweis beim Losgehen."
+        case .events: return "Eine Stunde vor einem Termin, der dich betrifft (oder alle)."
         case .recap: return "Am 1. des Monats: was im letzten Monat erledigt wurde."
         }
     }

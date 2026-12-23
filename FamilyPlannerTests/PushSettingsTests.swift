@@ -21,7 +21,9 @@ final class PushSettingsTests: XCTestCase {
     }
 
     func testTheNamesAreTheOnesTheServerKnows() {
-        XCTAssertEqual(PushKind.allCases.map(\.rawValue), ["morning", "evening", "entries", "pickup", "recap"])
+        XCTAssertEqual(
+            PushKind.allCases.map(\.rawValue), ["morning", "evening", "entries", "pickup", "events", "recap"]
+        )
     }
 
     func testEveryKindHasATextToShow() {
@@ -35,6 +37,24 @@ final class PushSettingsTests: XCTestCase {
         let json = #"{"morning":false,"evening":true,"entries":true,"pickup":false,"recap":true}"#
         let row = try JSONDecoder().decode(PushPreferencesRow.self, from: Data(json.utf8))
         XCTAssertEqual(row.makePreferences(), PushPreferences(off: [.morning, .pickup]))
+    }
+
+    func testTheAppointmentReminderCanBeSwitchedOffOnItsOwn() {
+        let preferences = PushPreferences().setting(.events, to: false)
+        XCTAssertFalse(preferences.isOn(.events))
+        for kind in PushKind.allCases where kind != .events { XCTAssertTrue(preferences.isOn(kind), "\(kind)") }
+    }
+
+    func testTheRowWithTheAppointmentReminderOffTurnsIntoThePreferences() throws {
+        let json = #"{"morning":true,"evening":true,"entries":true,"pickup":true,"recap":true,"events":false}"#
+        let row = try JSONDecoder().decode(PushPreferencesRow.self, from: Data(json.utf8))
+        XCTAssertEqual(row.makePreferences(), PushPreferences(off: [.events]))
+    }
+
+    func testARowWithoutTheAppointmentReminderColumnCountsAsOn() throws {
+        let json = #"{"morning":true,"evening":true,"entries":true,"pickup":true,"recap":true}"#
+        let row = try JSONDecoder().decode(PushPreferencesRow.self, from: Data(json.utf8))
+        XCTAssertTrue(row.makePreferences().isOn(.events))
     }
 
     func testASwitchIsRememberedByTheSource() async throws {
