@@ -13,7 +13,7 @@ function count(number: number, one: string, many: string): string {
   return number === 1 ? `1 ${one}` : `${number} ${many}`;
 }
 
-function dayName(plan: DayPlan): string {
+export function dayName(plan: DayPlan): string {
   return DAY_NAMES[isoWeekday(plan.date) - 1];
 }
 
@@ -56,6 +56,7 @@ export function buildWeekDigest(
   plans: DayPlan[],
   random: () => number = Math.random,
   absences: Absence[] = [],
+  weather: string | null = null,
 ): { title: string; body: string; badge?: number } {
   const title = WEEK_TITLES[Math.floor(random() * WEEK_TITLES.length) % WEEK_TITLES.length];
   const open = plans.filter((plan) => plan.children.some((child) => child.pickup && !child.pickupDriver));
@@ -64,6 +65,7 @@ export function buildWeekDigest(
   const clashing = plans.filter((plan) => plan.children.some((child) => child.clash));
   if (clashing.length > 0) lines.push(`⚠️ Abholung kollidiert mit einem Termin: ${clashing.map(dayName).join(", ")}`);
   lines.push(...awayLines(plans, absences));
+  if (weather) lines.push(weather);
   const quiet: string[] = [];
   for (const plan of plans) {
     const parts = dayParts(plan);
@@ -73,6 +75,6 @@ export function buildWeekDigest(
   if (quiet.length > 0 && quiet.length < plans.length) lines.push(`Frei: ${quiet.join(", ")}`);
   const overdue = plans[0]?.overdue ?? 0;
   if (overdue > 0) lines.push(count(overdue, "Aufgabe überfällig", "Aufgaben überfällig"));
-  if (lines.length === 0) lines.push("Die Woche ist noch leer. Einen guten Start!");
+  if (lines.length === (weather ? 1 : 0)) lines.push("Die Woche ist noch leer. Einen guten Start!");
   return { title, body: lines.join("\n"), ...(open.length > 0 ? { badge: 1 } : {}) };
 }
