@@ -3,6 +3,7 @@ import SwiftUI
 /// Week overview: pick a day, see pickup time and items.
 struct WeekView: View {
     @ObservedObject var model: WeekViewModel
+    @ObservedObject var weather: WeatherModel
     /// Opens the form of a task that is shown in the week.
     var openTask: (String) -> Void = { _ in }
     @State private var selectedDay: Weekday?
@@ -37,6 +38,9 @@ struct WeekView: View {
                         PickupCard(model: model, day: day, child: child)
                     }
                 }
+                if let forecast = weather.weather(on: dayText(day)) {
+                    WeatherCard(weather: forecast)
+                }
                 DayChips(model: model, plan: plan, day: day)
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     EmptyDayText()
@@ -48,7 +52,10 @@ struct WeekView: View {
             .simultaneousGesture(daySwipe)
 
             ForEach(plan.items(on: day)) { item in
-                WeekItemRow(item: item)
+                WeekItemRow(
+                    item: item,
+                    placeWeather: weather.weather(forPlace: item.place, on: item.dayText ?? dayText(day))
+                )
                     .contentShape(Rectangle())
                     .onTapGesture { edit(item) }
                     .listCard()
@@ -75,6 +82,9 @@ struct WeekView: View {
         .onAppear { if let focused = model.takeFocusedDay() { selectedDay = focused } }
         .onChange(of: model.focusedDay) { _, requested in
             if requested != nil { selectedDay = model.takeFocusedDay() }
+        }
+        .task(id: placesToLookUp) {
+            for place in placesToLookUp { await weather.prepare(place: place, today: model.today) }
         }
         .sensoryFeedback(.success, trigger: model.savedNotice) { _, notice in notice != nil }
         .refreshable { await model.load() }
@@ -149,25 +159,6 @@ struct WeekView: View {
         }
         guard let sourceId = item.sourceId, let stored = model.storedItem(id: sourceId) else { return }
         editor = ItemEditorTarget(item: stored, defaultDate: model.shownDate(of: day))
-    }
-
-    private var rangeTitle: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "d. MMMM"
-        let calendar = WeekBuilder.calendar()
-        let first = calendar.component(.day, from: model.shownWeekStart)
-        let last = formatter.string(from: model.shownDate(of: .sunday))
-        return "\(first).–\(last)".uppercased()
-    }
-
-    private var weekTitle: String {
-        switch model.shownWeekOffset {
-        case 0: return "Diese Woche"
-        case 1: return "Nächste Woche"
-        case -1: return "Letzte Woche"
-        default: return "Woche \(WeekBuilder.calendar().component(.weekOfYear, from: model.shownWeekStart))"
-        }
     }
 
     /// Buttons for the previous and the next week, a jump to today and a date picker to go to any week.
@@ -268,6 +259,38 @@ struct WeekView: View {
             }
         case nil: Color.clear
         }
+    }
+}
+
+extension WeekView {
+    var rangeTitle: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMMM"
+        let calendar = WeekBuilder.calendar()
+        let first = calendar.component(.day, from: model.shownWeekStart)
+        let last = formatter.string(from: model.shownDate(of: .sunday))
+        return "\(first).–\(last)".uppercased()
+    }
+
+    var weekTitle: String {
+        switch model.shownWeekOffset {
+        case 0: return "Diese Woche"
+        case 1: return "Nächste Woche"
+        case -1: return "Letzte Woche"
+        default: return "Woche \(WeekBuilder.calendar().component(.weekOfYear, from: model.shownWeekStart))"
+        }
+    }
+
+    /// The day as `yyyy-MM-dd`, for the forecast.
+    func dayText(_ weekday: Weekday) -> String {
+        WeekBuilder.isoString(model.shownDate(of: weekday), calendar: model.calendar)
+    }
+
+    /// The places of the appointments of the shown week, each once.
+    var placesToLookUp: [String] {
+        var seen: Set<String> = []
+        return Weekday.allCases.flatMap { plan.items(on: $0) }.compactMap(\.place).filter { seen.insert($0).inserted }
     }
 }
 

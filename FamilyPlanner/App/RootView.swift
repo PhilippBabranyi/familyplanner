@@ -8,6 +8,7 @@ struct RootView: View {
     @StateObject private var lists: ListsViewModel
     @StateObject private var week: WeekViewModel
     @StateObject private var inbox: InboxViewModel
+    @StateObject private var weather: WeatherModel
     @StateObject private var digest: DigestWatch
     @State private var route: Route = .start
     @State private var showSuggestions = false
@@ -43,6 +44,9 @@ struct RootView: View {
         }
         _week = StateObject(wrappedValue: weekModel)
         _inbox = StateObject(wrappedValue: inboxModel)
+        // The demo (previews and UI tests) has fixed weather instead of asking the internet.
+        let provider: WeatherProviding = dataSource is DemoDataSource ? DemoWeather() : OpenMeteoWeather()
+        _weather = StateObject(wrappedValue: WeatherModel(source: dataSource, provider: provider))
         _digest = StateObject(wrappedValue: DigestWatch(source: dataSource))
     }
 
@@ -79,6 +83,11 @@ struct RootView: View {
             await AutoBackup.standard().runIfDue(source: dataSource)
             await digest.check()
         }
+        // The weather is loaded for every new day and after signing in; a failure only means no weather.
+        .task(id: "\(auth.state == .signedIn)-\(week.today)") {
+            guard auth.state == .signedIn else { return }
+            await weather.load(today: week.today)
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, auth.state == .signedIn else { return }
             // Coming back to the app: show what the family entered in the meantime.
@@ -87,6 +96,7 @@ struct RootView: View {
                 let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, lists: lists)
                 await WatchCommandQueue().drain { await handler.perform($0) }
                 await week.load()
+                await weather.load(today: week.today)
                 await tasks.load()
                 await inbox.load()
                 await inbox.processShared()
@@ -196,9 +206,9 @@ struct RootView: View {
     private var screen: some View {
         switch route {
         case .start:
-            StartView(model: week) { route = $0 }
+            StartView(model: week, weather: weather) { route = $0 }
         case .week:
-            WeekView(model: week, openTask: openTask)
+            WeekView(model: week, weather: weather, openTask: openTask)
         case .tasks:
             TasksView(model: tasks)
         case .lists:

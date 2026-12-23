@@ -3,6 +3,7 @@ import SwiftUI
 /// Start screen: a dandelion whose seeds lead into the app's functions.
 struct StartView: View {
     @ObservedObject var model: WeekViewModel
+    @ObservedObject var weather: WeatherModel
     let open: (Route) -> Void
 
     struct Placement {
@@ -142,6 +143,9 @@ struct StartView: View {
                 Text(weekCash)
                     .foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("start-week-cash")
+            }
+            if let today = weather.weather(on: WeekBuilder.isoString(model.today, calendar: model.calendar)) {
+                WeatherLine(weather: today)
             }
             if items.isEmpty && model.todayPickups.isEmpty {
                 Text("Heute steht nichts an.")

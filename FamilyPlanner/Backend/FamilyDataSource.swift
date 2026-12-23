@@ -89,6 +89,8 @@ protocol FamilyDataSource {
     func loadMembers() async throws -> [Member]
     /// Display name of the signed-in person, if known.
     func currentMemberName() async throws -> String?
+    /// The named places of the family ("Zuhause", "Schule"); none if they cannot be loaded.
+    func loadPlaces() async -> [FamilyPlace]
 }
 
 extension FamilyDataSource {
@@ -96,6 +98,8 @@ extension FamilyDataSource {
     func setPickupNotes(_ notes: [PickupNote], child: String?) async throws {}
     func setPickupNoteOverride(day: String, note: String?, child: String?) async throws {}
     func loadDigestStatus() async throws -> DigestStatus? { nil }
+    /// Sources without places (tests) have none, so no weather is shown.
+    func loadPlaces() async -> [FamilyPlace] { [] }
     func loadPushPreferences() async throws -> PushPreferences { PushPreferences() }
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw DataSourceError.unsupported }
     func loadLastMailAt() async throws -> Date? { nil }
@@ -140,6 +144,7 @@ actor DemoDataSource: FamilyDataSource {
     private var pushPreferences = PushPreferences()
     private var digestStatus: DigestStatus?
     private var pushSavingFails = false
+    private var places = [FamilyPlace(name: "Zuhause", search: "Musterstadt")]
     // The free-form lists; their methods are in DemoLists.swift.
     var customLists: [CustomList] = DemoData.launchLists.lists
     var customItems: [String: [CustomListItem]] = DemoData.launchLists.items
@@ -363,6 +368,9 @@ actor DemoDataSource: FamilyDataSource {
     }
 
     func loadMembers() async throws -> [Member] { DemoData.members }
+    func loadPlaces() async -> [FamilyPlace] { places }
+    /// Replaces the places of the demo (tests).
+    func setPlaces(_ new: [FamilyPlace]) { places = new }
 
     func currentMemberName() async throws -> String? { "Alex" }
 }
