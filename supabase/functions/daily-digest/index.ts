@@ -9,6 +9,7 @@
 // (APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID). Nothing secret is stored in this file.
 
 import {
+  addDays,
   berlinClock,
   buildDigest,
   CATCH_UP_MINUTES,
@@ -26,6 +27,7 @@ import {
   type PushKind,
   type Slot,
   suggestionCutoff,
+  taskReminders,
   targetDate,
 } from "./digest.ts";
 import { entryPushes, type Member, type NewEntry } from "./entries.ts";
@@ -213,6 +215,28 @@ async function sendEventReminders(familyId: string, clock: Clock, deps: Dependen
   return sent;
 }
 
+/** The day before a task is due, its person (or the family) gets a reminder. Returns how many were sent. */
+async function sendTaskReminders(familyId: string, clock: Clock, deps: Dependencies): Promise<number> {
+  const data = await deps.store.loadFamilyData(familyId);
+  let sent = 0;
+  for (const reminder of taskReminders(data, clock)) {
+    const slot: LogSlot = `task:${reminder.taskId}`;
+    if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
+    try {
+      const tokens = await tokensFor(deps, familyId, "tasks", reminder.userId ?? undefined);
+      if (tokens.length > 0) {
+        const { invalid } = await deps.push(tokens, { ...reminder.message, day: addDays(clock.date, 1) });
+        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+      }
+      sent++;
+    } catch (error) {
+      await deps.store.releaseSlot(familyId, clock.date, slot);
+      throw error;
+    }
+  }
+  return sent;
+}
+
 /** Tells people about the entries that others made since the last run. Returns how many pushes were sent. */
 async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<number> {
   const { entries, cursor } = await deps.store.loadNewEntries(familyId, deps.now());
@@ -300,6 +324,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         for (let i = await sendEventReminders(familyId, clock, deps); i > 0; i--) sent.push("event");
       } catch (error) {
         fail("event reminder failed", error);
+      }
+      try {
+        for (let i = await sendTaskReminders(familyId, clock, deps); i > 0; i--) sent.push("task");
+      } catch (error) {
+        fail("task reminder failed", error);
       }
       try {
         for (let i = await sendPickupReminders(familyId, clock, deps); i > 0; i--) sent.push("pickup");
@@ -425,7 +454,7 @@ async function createStore(): Promise<Store> {
           .eq("family_id", familyId),
         client.from("holidays").select("name,starts_on,ends_on").eq("family_id", familyId),
         client.from("tasks")
-          .select("title,assignee,assignee_person,due_on,due_time,cash_cents")
+          .select("id,title,assignee,assignee_person,due_on,due_time,cash_cents")
           .eq("family_id", familyId).neq("status", "done").not("due_on", "is", null),
         client.from("family_members").select("user_id,display_name").eq("family_id", familyId),
         client.from("household_people").select("id,display_name,has_pickup").eq("family_id", familyId),
@@ -486,6 +515,8 @@ async function createStore(): Promise<Store> {
           endsOn: row.ends_on as string,
         })),
         tasks: (tasks.data ?? []).map((row) => ({
+          id: row.id as string,
+          assigneeId: (row.assignee as string | null) ?? null,
           title: row.title as string,
           assignee: nameOf(row.assignee as string | null, row.assignee_person as string | null),
           dueOn: row.due_on as string,

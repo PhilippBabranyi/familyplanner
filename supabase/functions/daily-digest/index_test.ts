@@ -717,3 +717,67 @@ Deno.test("a failing weather service does not stop the Sunday push", async () =>
   assertEquals(pushes[0].message.body.includes("🌦️"), false);
   assertEquals(pushes[0].message.body.includes("🌤️"), false);
 });
+
+// ---- Task reminder the day before ----
+
+const TUESDAY_1805 = "2026-12-01T17:05:00Z"; // 18:05 in Berlin
+const SAM_TASK = {
+  id: "t-1", title: "Steuer abgeben", assignee: "Sam", assigneeId: "u-sam", dueOn: "2026-12-02", dueTime: null,
+  cashCents: null,
+};
+
+Deno.test("the evening before a task is due, its person gets a reminder", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [SAM_TASK] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent, ["task"]);
+  assertEquals(pushes[0].tokens, ["sam-phone"]);
+  assertEquals(pushes[0].message.title, "📋 Steuer abgeben");
+});
+
+Deno.test("the task reminder is sent only once, however often the timer calls", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [SAM_TASK] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  await call(deps);
+  await call(deps);
+  assertEquals(pushes.length, 1);
+});
+
+Deno.test("somebody who switched the task reminders off gets none", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [SAM_TASK] },
+    userTokens: { "u-sam": ["sam-phone"] },
+    optedOut: { tasks: ["u-sam"] },
+  });
+  await call(deps);
+  assertEquals(pushes.length, 0);
+});
+
+Deno.test("a task for everybody reaches the others when one has switched the reminders off", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [{ ...SAM_TASK, assignee: null, assigneeId: null }] },
+    tokens: ["sam-phone", "alex-phone"],
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+    optedOut: { tasks: ["u-sam"] },
+  });
+  await call(deps);
+  assertEquals(pushes[0].tokens, ["alex-phone"]);
+});
+
+Deno.test("a task that is not due tomorrow sends nothing", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [{ ...SAM_TASK, dueOn: "2026-12-03" }] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  await call(deps);
+  assertEquals(pushes.length, 0);
+});
