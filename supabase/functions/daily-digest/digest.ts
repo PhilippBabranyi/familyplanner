@@ -10,10 +10,10 @@ export type Slot = "morning" | "evening";
  * The kinds of push a person can switch off for themselves: the morning list, the evening look ahead (on Sunday the
  * week), "somebody entered something", the pickup reminder with the nudge at leaving, and the monthly recap.
  */
-export type PushKind = "morning" | "evening" | "entries" | "pickup" | "recap" | "events";
+export type PushKind = "morning" | "evening" | "entries" | "pickup" | "recap" | "events" | "tasks";
 
 /** The slots that are written to digest_log: the two digests, the pickup reminder of a child and the nudge at leaving. */
-export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}` | `event:${string}`;
+export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}` | `event:${string}` | `task:${string}`;
 
 export interface CalendarItem {
   /** The id in the database. Needed for the reminder before the appointment (one per appointment and day). */
@@ -57,6 +57,10 @@ export interface Absence {
 }
 
 export interface OpenTask {
+  /** Missing in older data and tests: such a task gets no reminder. */
+  id?: string;
+  /** The account (user id) the task is for; null for everybody or for a child without an account. */
+  assigneeId?: string | null;
   title: string;
   assignee: string | null;
   dueOn: string;
@@ -508,6 +512,34 @@ export function eventReminders(data: FamilyData, clock: Clock): EventReminder[] 
       userId,
       message: { title: `⏰ Gleich: ${item.title}`, body: details },
     });
+  }
+  return due;
+}
+
+/** The day before a task is due, the reminder comes at this time (18:00, an hour before the evening push). */
+export const TASK_REMIND_MINUTES = 18 * 60;
+
+export interface TaskReminder {
+  taskId: string;
+  /** The account that gets it; null for the whole family. */
+  userId: string | null;
+  message: { title: string; body: string };
+}
+
+/**
+ * The reminders for tasks that are due tomorrow: from 18:00 for the catch-up time. A task for one person goes to that
+ * person only, one for everybody (or for a child without an account) to the whole family. Done tasks are not loaded.
+ */
+export function taskReminders(data: FamilyData, clock: Clock): TaskReminder[] {
+  if (clock.minutes < TASK_REMIND_MINUTES || clock.minutes >= TASK_REMIND_MINUTES + CATCH_UP_MINUTES) return [];
+  const tomorrow = addDays(clock.date, 1);
+  const due: TaskReminder[] = [];
+  for (const task of data.tasks) {
+    if (!task.id || task.dueOn !== tomorrow) continue;
+    const userId = task.assigneeId ?? null;
+    if (userId && isAway(data.absences ?? [], tomorrow, userId)) continue;
+    const when = task.dueTime ? `Morgen um ${hhmm(task.dueTime)} Uhr fällig` : "Morgen fällig";
+    due.push({ taskId: task.id, userId, message: { title: `📋 ${task.title}`, body: when } });
   }
   return due;
 }

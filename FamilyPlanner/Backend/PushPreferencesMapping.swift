@@ -9,11 +9,12 @@ struct PushPreferencesRow: Decodable {
     let recap: Bool
     /// Missing when the database does not have the column yet: then it counts as on.
     var events: Bool?
+    var tasks: Bool?
 
     func makePreferences() -> PushPreferences {
         let flags: [(PushKind, Bool)] = [
             (.morning, morning), (.evening, evening), (.entries, entries), (.pickup, pickup),
-            (.events, events ?? true), (.recap, recap)
+            (.events, events ?? true), (.tasks, tasks ?? true), (.recap, recap)
         ]
         return PushPreferences(off: Set(flags.filter { !$0.1 }.map(\.0)))
     }
@@ -27,7 +28,7 @@ private struct PushPreferenceParams: Encodable {
 extension SupabaseDataSource {
     func loadPushPreferences() async throws -> PushPreferences {
         let rows: [PushPreferencesRow] = try await client.from("push_preferences")
-            .select("morning,evening,entries,pickup,recap,events")
+            .select("morning,evening,entries,pickup,recap,events,tasks")
             .limit(1)
             .execute().value
         return rows.first?.makePreferences() ?? PushPreferences()

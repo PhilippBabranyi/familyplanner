@@ -31,9 +31,11 @@ Gemeint: Im Termin wählen, wie lange vorher die Push kommt (z. B. keine, 15 Min
 eine Stunde (siehe Erledigt 48).
 Stand: nichts gebaut. Berührt Datenbank (Spalte am Termin) und Formular.
 
-**49 · Erinnerung für Aufgaben (heute fällig, überfällig)**
-Gemeint: Eine eigene Meldung für Aufgaben, die heute fällig oder überfällig sind, nicht nur die Tagesliste.
-Stand: nichts gebaut. Aufgaben stehen heute nur in der Morgen- und Abendliste.
+**49 · Erinnerung für Aufgaben (einen Tag vor Fälligkeit)**
+Gemeint: Eine eigene Meldung am Abend (18:00) vor dem Tag, an dem eine Aufgabe fällig ist. Aufgabe für eine Person: nur
+diese Person; für alle (oder ein Kind ohne Konto): die ganze Familie. Eigener Schalter „Aufgabenerinnerung".
+Stand: gebaut (PR offen). Braucht SQL (`20261223090000_task_reminder.sql`) und ein Deploy von `daily-digest`.
+Offen: Erinnerungszeit einstellbar machen und überfällige Aufgaben (noch nicht entschieden).
 
 **28 · Einkaufsliste mit Wiederholern**
 Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
