@@ -20,6 +20,12 @@ struct WeekItemRow: View {
                         .strikethrough(item.isDone || item.cancelled)
                     if item.ringsAlarm, !item.cancelled { AlarmBadge() }
                 }
+                if let place = item.place {
+                    Label(place, systemImage: "mappin.and.ellipse")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("item-place-label")
+                }
                 if let note = item.note {
                     Text(note)
                         .font(.system(size: 13))

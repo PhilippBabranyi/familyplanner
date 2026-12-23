@@ -28,6 +28,8 @@ export interface CalendarItem {
   cashCents: number | null;
   /** The free note of the appointment ("bring the book"). Missing or empty: none. */
   note?: string | null;
+  /** Where it takes place ("Schwimmbad Essen", or the name of a family place like "Schule"). Missing or empty: none. */
+  place?: string | null;
   /** Days (`yyyy-MM-dd`) on which this appointment is marked as cancelled ("ausgefallen"). */
   cancelledOn?: string[];
 }
@@ -109,6 +111,8 @@ export interface ChildDay {
   pickupDriverAway?: string;
   /** An appointment of the entered driver that collides with the pickup (the earliest one), if there is one. */
   clash?: { title: string; time: string };
+  /** True if it rains around the pickup at the school. Only set when the weather there is known. */
+  rain?: boolean;
 }
 
 export interface DayPlan {
@@ -116,7 +120,7 @@ export interface DayPlan {
   /** One entry per child. */
   children: ChildDay[];
   holiday: string | null;
-  items: { time: string; title: string; assignee: string | null; note?: string }[];
+  items: { time: string; title: string; assignee: string | null; note?: string; place?: string; rain?: boolean }[];
   tasksDue: { title: string; time: string | null; assignee: string | null }[];
   overdue: number;
   cashCents: number;
@@ -298,6 +302,12 @@ export function noteOf(note: string | null | undefined): { note?: string } {
   return { note: first.length > MAX_NOTE_CHARS ? `${first.slice(0, MAX_NOTE_CHARS - 1).trimEnd()}…` : first };
 }
 
+/** The place of an appointment as it goes into the plan: trimmed, and nothing if it is empty. */
+export function placeOf(place: string | null | undefined): { place?: string } {
+  const text = (place ?? "").trim();
+  return text ? { place: text } : {};
+}
+
 export function planDay(data: FamilyData, date: string): DayPlan {
   const weekday = isoWeekday(date);
   const holiday = data.holidays.find((h) => h.startsOn <= date && date <= h.endsOn) ?? null;
@@ -308,7 +318,7 @@ export function planDay(data: FamilyData, date: string): DayPlan {
     .filter((task) => task.dueOn === date)
     .sort((a, b) => (a.dueTime ?? "99:99").localeCompare(b.dueTime ?? "99:99"));
   const cash = [...items, ...due].reduce((sum, entry) => sum + (entry.cashCents ?? 0), 0);
-  const planned = items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee, ...noteOf(i.note) }));
+  const planned = items.map((i) => ({ time: hhmm(i.atTime), title: i.title, assignee: i.assignee, ...placeOf(i.place), ...noteOf(i.note) }));
   const children = data.children.map((child) => {
     const day = planChild(child, date, holiday !== null, data.absences ?? []);
     const clash = findClash(day, planned, day.pickupDriver);
@@ -361,12 +371,13 @@ export function buildDigest(
   const weatherLines = lines.length;
   for (const child of plan.children) {
     if (!child.pickup) continue;
+    const rain = child.rain ? " ☔" : "";
     lines.push(
       child.pickupDriver
-        ? `${child.label} ${child.pickup} (${child.pickupDriver})`
+        ? `${child.label} ${child.pickup} (${child.pickupDriver})${rain}`
         : child.pickupDriverAway
-        ? `🚗 ${child.label} ${child.pickup}: ${child.pickupDriverAway} ist abwesend, noch niemand eingetragen`
-        : `🚗 ${child.label} ${child.pickup}: noch niemand eingetragen`,
+        ? `🚗 ${child.label} ${child.pickup}: ${child.pickupDriverAway} ist abwesend, noch niemand eingetragen${rain}`
+        : `🚗 ${child.label} ${child.pickup}: noch niemand eingetragen${rain}`,
     );
     if (child.clash && child.pickupDriver) {
       lines.push(
@@ -378,7 +389,9 @@ export function buildDigest(
     if (child.bring) lines.push(`🎒 Mitnehmen${plan.children.length > 1 ? ` (${nameOfLabel(child.label)})` : ""}: ${child.bring}`);
   }
   for (const item of plan.items.slice(0, MAX_ITEM_LINES)) {
-    lines.push(`${item.time} ${withPerson(item.title, item.assignee)}${item.note ? ` – ${item.note}` : ""}`);
+    const where = item.place ? ` @ ${item.place}` : "";
+    const rain = item.rain ? " ☔" : "";
+    lines.push(`${item.time} ${withPerson(item.title, item.assignee)}${where}${rain}${item.note ? ` – ${item.note}` : ""}`);
   }
   if (plan.items.length > MAX_ITEM_LINES) lines.push(`… und ${plan.items.length - MAX_ITEM_LINES} weitere Termine`);
   if (plan.tasksDue.length > 0) {

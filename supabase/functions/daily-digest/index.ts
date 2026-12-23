@@ -31,7 +31,7 @@ import { entryPushes, type Member, type NewEntry } from "./entries.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { buildWeekDigest, weekAhead } from "./week.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
-import { fetchWeather, homeWeatherLine, type Place, type WeatherLookup } from "./weather.ts";
+import { addRain, fetchWeather, homeWeatherLine, type Place, type WeatherLookup } from "./weather.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
 export interface Store {
@@ -128,14 +128,14 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
     // On Sunday evening the push looks at the whole week; tapping it opens Monday.
     const week = slot === "evening" && clock.weekday === 7;
     const day = targetDate(slot, clock.date);
-    const content = week
-      ? buildWeekDigest(weekAhead(data, clock.date), deps.random, data.absences ?? [])
-      : buildDigest(
-        slot,
-        planDay(data, day),
-        deps.random,
-        await homeWeatherLine(await deps.store.loadPlaces(familyId).catch(() => []), deps.weather, day),
-      );
+    let content;
+    if (week) {
+      content = buildWeekDigest(weekAhead(data, clock.date), deps.random, data.absences ?? []);
+    } else {
+      const places = await deps.store.loadPlaces(familyId).catch(() => []);
+      const plan = await addRain(planDay(data, day), places, deps.weather);
+      content = buildDigest(slot, plan, deps.random, await homeWeatherLine(places, deps.weather, day));
+    }
     const message = { ...content, day };
     const tokens = await tokensFor(deps, familyId, slot);
     if (tokens.length === 0) return true;
@@ -369,7 +369,7 @@ async function createStore(): Promise<Store> {
       return (data ?? []).map((row) => ({ name: row.name as string, search: row.search as string }));
     },
     async loadFamilyData(familyId) {
-      const [items, holidays, tasks, accounts, people, cancellations, absences] = await Promise.all([
+      const [items, holidays, tasks, accounts, people, cancellations, absences, itemPlaces] = await Promise.all([
         client.from("calendar_items")
           .select(
             "id,title,note,starts_on,at_time,weekdays,repeat_until,skip_holidays,assignee,assignee_person,cash_cents",
@@ -383,7 +383,13 @@ async function createStore(): Promise<Store> {
         client.from("household_people").select("id,display_name,has_pickup").eq("family_id", familyId),
         client.from("calendar_cancellations").select("item_id,on_date").eq("family_id", familyId),
         client.from("absences").select("starts_on,ends_on,people").eq("family_id", familyId),
+        // The place of an appointment is an extra that needs its migration: without it there are no places.
+        client.from("calendar_items").select("id,place").eq("family_id", familyId),
       ]);
+      const placeOfItem = new Map<string, string>();
+      for (const row of itemPlaces.error ? [] : itemPlaces.data ?? []) {
+        placeOfItem.set(row.id as string, (row.place as string | null) ?? "");
+      }
       for (const result of [items, holidays, tasks, accounts]) fail(result.error);
       // The cancelled days are an extra that needs its migration: without it nothing is cancelled.
       const cancelledOn = new Map<string, string[]>();
@@ -413,6 +419,7 @@ async function createStore(): Promise<Store> {
           assignee: nameOf(row.assignee as string | null, row.assignee_person as string | null),
           cashCents: (row.cash_cents as number | null) ?? null,
           note: (row.note as string | null) ?? null,
+          place: placeOfItem.get(row.id as string) ?? null,
           cancelledOn: cancelledOn.get(row.id as string) ?? [],
         })),
         // The absences are an extra that needs its migration: without it nobody is away.

@@ -18,15 +18,10 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 **30 · Wetter in Morgen- und Abend-Push**
 Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wetter für morgen in der Abendmeldung
-(sonntags für die Woche). Passt zu „Was mitbringen". Der Wohnort steht nur in Supabase (Familien-Einstellung), nie im
-Repository. Wetterdaten von einem kostenlosen Dienst ohne Schlüssel (Open-Meteo, mit Ortssuche).
-Stand: wird gebaut (Schritt 1: Wetter für den Wohnort; Schritt 2 siehe 47).
-
-**47 · Ort bei Terminen, Wetter am Ort des Termins**
-Gemeint: Ein Termin bekommt ein optionales Feld „Ort" (z. B. „Schwimmbad Essen"). Ist ein Ort eingetragen, gilt das Wetter
-dort, sonst das vom Wohnort. Der Ort erscheint im Termin, in der Woche und in den Pushs. Berührt die Datenbank (neue
-Spalte): braucht deine Freigabe und zuerst Tests.
-Stand: nichts gebaut, kommt nach 30.
+(sonntags für die Woche). Passt zu „Was mitbringen". Orte stehen nur in Supabase (Tabelle `family_places`, Name
+„Zuhause" und „Schule"), nie im Repository. Wetterdaten von einem kostenlosen Dienst ohne Schlüssel (Open-Meteo).
+Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Es fehlt der Sonntagsabend (die Wochen-Push
+hat noch kein Wetter).
 
 **48 · Erinnerung vor Terminen (pro Person, „X Minuten vorher")**
 Gemeint: Wie bei der Abholung eine Meldung kurz vor einem normalen Termin („Zahnarzt in 1 Stunde"), pro Person
@@ -129,6 +124,11 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **47** Ort bei Terminen (#152): Feld „Ort" im Termin-Formular, der Ort steht in der Woche am Termin, im Backup und kommt
+  beim „Rückgängig" zurück. In Morgen- und Abend-Push steht „15:30 Schwimmen @ Schwimmbad Essen", mit ☔ wenn es dort um
+  die Zeit regnet. Ist der Ort der Name eines Familienorts (z. B. „Schule"), gilt der Ort dahinter. Die Abholung
+  bekommt ☔, wenn es an der Schule regnet. Spalte `place` per SQL (Migration `20261222220000_calendar_item_place.sql`)
+- **30 (Teil 1)** Wetterzeile für „Zuhause" in Morgen- und Abend-Push (#151); Tabelle `family_places` per SQL, `daily-digest` deployt
 - **46** Listen archivieren statt löschen: Knopf „Archivieren" in der Liste, Wischen und Menü in der Übersicht; Archiv am Ende der Übersicht, beim Öffnen der Seite immer eingeklappt, mit „Wieder öffnen". Archivierte Listen erscheinen nicht auf der Uhr und nicht als Ziel für Rezepte. Die vier Knöpfe in der Liste stehen zu zweit nebeneinander mit kurzen Wörtern. Dazu: Listen umbenennen ging in der echten Datenbank nicht (Funktion fehlte), jetzt ja. Spalte `archived_at` per SQL (Migration `20261222140000_list_archive.sql`)
 - **41** Alle Seiten sind echte, native Listen: gleiches Scrollen, Herunterziehen und Wischen überall (#138, #139). Die Leitplanken „Native first", „Gleiche Bausteine auf jeder Seite" und „Gutes Look and Feel zählt" stehen in `CLAUDE.md`; das Grundverhalten hat einen UI-Test (`NativeScrollingTests`)
 - **42** Uhr zeigt die Listen statt der alten Einkaufsliste: alle Listen mit Zahl der offenen Einträge, Antippen hakt ab, Überschriften wie in der App (#140, #144)

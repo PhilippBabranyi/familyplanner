@@ -234,7 +234,9 @@ actor DemoDataSource: FamilyDataSource {
         let name = DemoData.members.first { $0.id == draft.assigneeId }?.name
         let item = StoredCalendarItem(
             id: draft.id ?? UUID().uuidString, title: draft.title,
-            note: draft.note.isEmpty ? nil : draft.note, startsOn: draft.startsOn, time: draft.time,
+            note: draft.note.isEmpty ? nil : draft.note,
+            place: CalendarItemDraft.cleanedPlace(draft.place).nilIfEmpty,
+            startsOn: draft.startsOn, time: draft.time,
             weekdays: draft.weekdays, repeatUntil: draft.repeatUntil, skipHolidays: draft.skipHolidays,
             assigneeId: draft.assigneeId, assignee: name, cashCents: draft.cashCents,
             alarmMinutes: draft.alarmMinutes,

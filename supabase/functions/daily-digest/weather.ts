@@ -1,6 +1,8 @@
 // The weather line of the pushes. Pure functions for the wording (easy to test) and one small function that asks
 // Open-Meteo (free, no key). Whatever goes wrong with the weather service, the push goes out without the line.
 
+import type { DayPlan } from "./digest.ts";
+
 export interface Hour {
   /** 0 to 23 */
   hour: number;
@@ -115,4 +117,36 @@ export async function homeWeatherLine(
   } catch {
     return null;
   }
+}
+
+/** True if it rains in the hour of `time` ("15:30") or the hour after it. */
+export function rainAround(weather: DayWeather, time: string): boolean {
+  const hour = Number(time.slice(0, 2));
+  return weather.hours.some((h) => (h.hour === hour || h.hour === hour + 1) && isRainy(h));
+}
+
+/**
+ * Marks the appointments with a place and the pickups at the school where it rains at that time. The place of an
+ * appointment can be the name of a family place ("Schule") or free text for the weather service. A place without
+ * weather data (unknown, or the service fails) simply stays unmarked. Every place is asked for only once.
+ */
+export async function addRain(plan: DayPlan, places: Place[], lookup: WeatherLookup | undefined): Promise<DayPlan> {
+  if (!lookup) return plan;
+  const asked = new Map<string, Promise<DayWeather | null>>();
+  const weatherAt = (search: string) => {
+    if (!asked.has(search)) asked.set(search, lookup(search, plan.date).catch(() => null));
+    return asked.get(search)!;
+  };
+  const items = await Promise.all(plan.items.map(async (item) => {
+    if (!item.place) return item;
+    const weather = await weatherAt(placeNamed(places, item.place)?.search ?? item.place);
+    return weather ? { ...item, rain: rainAround(weather, item.time) } : item;
+  }));
+  const school = placeNamed(places, "Schule");
+  const children = await Promise.all(plan.children.map(async (child) => {
+    if (!school || !child.pickup) return child;
+    const weather = await weatherAt(school.search);
+    return weather ? { ...child, rain: rainAround(weather, child.pickup) } : child;
+  }));
+  return { ...plan, items, children };
 }

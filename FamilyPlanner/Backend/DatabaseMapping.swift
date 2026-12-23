@@ -153,6 +153,7 @@ struct CalendarItemRow: Decodable {
     let id: UUID
     let title: String
     let note: String?
+    let place: String?
     let startsOn: String
     let atTime: String
     let weekdays: [Int]
@@ -164,7 +165,7 @@ struct CalendarItemRow: Decodable {
     let alarmMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, note, assignee, weekdays
+        case id, title, note, place, assignee, weekdays
         case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case startsOn = "starts_on"
@@ -180,6 +181,7 @@ struct CalendarItemRow: Decodable {
             id: id.uuidString,
             title: title,
             note: note,
+            place: place?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
             startsOn: startsOn,
             time: time,
             weekdays: Set(weekdays.compactMap { Weekday(rawValue: $0) }),
@@ -260,7 +262,7 @@ struct CalendarItemWrite: Encodable {
 
     enum CodingKeys: String, CodingKey {
         case familyId = "family_id"
-        case title, note, assignee, weekdays
+        case title, note, place, assignee, weekdays
         case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case startsOn = "starts_on"
@@ -276,6 +278,7 @@ struct CalendarItemWrite: Encodable {
         try container.encode(draft.title, forKey: .title)
         let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
         try container.encode(note.isEmpty ? nil : note, forKey: .note)
+        try container.encode(CalendarItemDraft.cleanedPlace(draft.place), forKey: .place)
         try container.encode(draft.startsOn, forKey: .startsOn)
         try container.encode(draft.time.databaseValue, forKey: .atTime)
         try container.encode(draft.weekdays.map(\.rawValue).sorted(), forKey: .weekdays)

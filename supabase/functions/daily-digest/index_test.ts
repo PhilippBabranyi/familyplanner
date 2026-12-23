@@ -570,3 +570,38 @@ Deno.test("a place that the weather service does not know gives no weather line"
   assertEquals(pushes.length, 1);
   assertEquals(pushes[0].message.body.includes("°"), false);
 });
+
+Deno.test("an appointment with its own place is marked when it rains there, though it is dry at home", async () => {
+  const swimming = {
+    title: "Schwimmen", startsOn: "2026-12-01", atTime: "15:30:00", weekdays: [], repeatUntil: null,
+    skipHolidays: false, assignee: null, cashCents: null, place: "Schwimmbad Essen",
+  };
+  const { deps, pushes, weatherAsked } = setup({
+    now: TUESDAY_0705,
+    data: { ...emptyData, items: [swimming] },
+    places: HOME,
+    weather: { Musterstadt: weatherDay(), "Schwimmbad Essen": weatherDay(15) },
+  });
+  await call(deps);
+  const body = pushes[0].message.body;
+  assertEquals(body.includes("15:30 Schwimmen @ Schwimmbad Essen ☔"), true);
+  assertEquals(body.includes("🌤️ 4° bis 8°, trocken"), true);
+  assertEquals(weatherAsked.sort(), ["Musterstadt|2026-12-01", "Schwimmbad Essen|2026-12-01"]);
+});
+
+Deno.test("the weather service failing for the place of an appointment does not stop the push", async () => {
+  const swimming = {
+    title: "Schwimmen", startsOn: "2026-12-01", atTime: "15:30:00", weekdays: [], repeatUntil: null,
+    skipHolidays: false, assignee: null, cashCents: null, place: "Schwimmbad Essen",
+  };
+  const { deps, pushes } = setup({
+    now: TUESDAY_0705,
+    data: { ...emptyData, items: [swimming] },
+    places: HOME,
+    weather: { Musterstadt: weatherDay(), "Schwimmbad Essen": "fail" },
+  });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent, ["morning"]);
+  assertEquals(pushes[0].message.body.includes("15:30 Schwimmen @ Schwimmbad Essen"), true);
+  assertEquals(pushes[0].message.body.includes("☔"), false);
+});

@@ -64,6 +64,7 @@ enum WeekBuilder {
                     time: item.time,
                     title: item.title,
                     note: item.note,
+                    place: item.place,
                     assignee: item.assignee,
                     tag: item.cashCents.map { .cash(cents: $0) },
                     sourceId: item.id,
