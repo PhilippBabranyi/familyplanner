@@ -1,6 +1,16 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { addRain, type DayWeather, fetchWeather, type Hour, placeNamed, rainAround, weatherLine } from "./weather.ts";
+import {
+  addRain,
+  type DayWeather,
+  fetchWeather,
+  type Hour,
+  placeNamed,
+  rainAround,
+  weatherKind,
+  weatherLine,
+  weekWeatherLine,
+} from "./weather.ts";
 import { buildDigest, type CalendarItem, type ChildData, type FamilyData, planDay } from "./digest.ts";
 
 /** A day with the same dry weather every hour, changed by `overrides` (hour -> values). */
@@ -223,4 +233,49 @@ Deno.test("an appointment with a place but dry weather shows the place without a
 Deno.test("a place name is found whatever the capital letters", () => {
   assertEquals(placeNamed(PLACES, " SCHULE ")?.search, "Beispielburg");
   assertEquals(placeNamed(PLACES, "Opa"), null);
+});
+
+// ---- The week at a glance (Sunday evening push) ----
+
+Deno.test("the kind of a day: rain wins over frost, frost over heat, else dry", () => {
+  assertEquals(weatherKind(rainAt(14)), "rain");
+  assertEquals(weatherKind(day(-1, {}, -3, 1)), "frost");
+  assertEquals(weatherKind(day(25, {}, 17, 30)), "heat");
+  assertEquals(weatherKind(day(9, {}, 4, 11)), "dry");
+  assertEquals(weatherKind(day(0, { 9: { rainMm: 1, rainChance: 80 } }, -2, 2)), "rain");
+});
+
+Deno.test("the week line names the days with rain, frost and heat", () => {
+  const week = [
+    { name: "Mo", weather: day(9) },
+    { name: "Di", weather: rainAt(10) },
+    { name: "Mi", weather: rainAt(12) },
+    { name: "Do", weather: day(-1, {}, -3, 1) },
+    { name: "Fr", weather: day(25, {}, 17, 30) },
+    { name: "Sa", weather: day(9) },
+    { name: "So", weather: day(9) },
+  ];
+  assertEquals(weekWeatherLine(week), "🌦️ Regen: Di, Mi · 🥶 Frost: Do · 🥵 Hitze: Fr");
+});
+
+Deno.test("a dry week says so", () => {
+  const week = ["Mo", "Di", "Mi"].map((name) => ({ name, weather: day(9) }));
+  assertEquals(weekWeatherLine(week), "🌤️ Die ganze Woche trocken");
+});
+
+Deno.test("days without weather data are left out, and no data at all gives no line", () => {
+  assertEquals(
+    weekWeatherLine([{ name: "Mo", weather: null }, { name: "Di", weather: rainAt(10) }]),
+    "🌦️ Regen: Di",
+  );
+  assertEquals(weekWeatherLine([{ name: "Mo", weather: null }, { name: "Di", weather: null }]), null);
+  assertEquals(weekWeatherLine([]), null);
+});
+
+Deno.test("the town is looked up only once, however many days are asked for", async () => {
+  const { fetcher, calls } = fakeService();
+  await fetchWeather("Einmalstadt", "2026-12-23", fetcher);
+  await fetchWeather("Einmalstadt", "2026-12-24", fetcher);
+  assertEquals(calls.filter((url) => url.includes("geocoding-api")).length, 1);
+  assertEquals(calls.filter((url) => url.includes("api.open-meteo.com/v1/forecast")).length, 2);
 });

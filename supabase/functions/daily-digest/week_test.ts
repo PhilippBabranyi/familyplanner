@@ -111,3 +111,16 @@ Deno.test("absences outside the week and without any are not mentioned", () => {
   assertEquals(buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [later, earlier]).body.includes("weg:"), false);
   assertEquals(awayLines(weekAhead(data, "2026-12-06"), []), []);
 });
+
+Deno.test("the weather line of the week comes after the warnings and before the days", () => {
+  const body = buildWeekDigest(weekAhead(data, "2026-12-06"), () => 0, [], "🌦️ Regen: Di, Mi").body.split("\n");
+  assertEquals(body[0], "🚗 Noch niemand eingetragen: Do");
+  assertEquals(body[1], "🌦️ Regen: Di, Mi");
+  assertStringIncludes(body[2], "Mo:");
+});
+
+Deno.test("an empty week with weather still says that the week is empty", () => {
+  const empty = { children: [], items: [], holidays: [], tasks: [] };
+  const body = buildWeekDigest(weekAhead(empty, "2026-12-06"), () => 0, [], "🌤️ Die ganze Woche trocken").body;
+  assertEquals(body, "🌤️ Die ganze Woche trocken\nDie Woche ist noch leer. Einen guten Start!");
+});
