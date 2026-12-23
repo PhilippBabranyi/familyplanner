@@ -112,17 +112,6 @@ struct WeekView: View {
         }
     }
 
-    /// The day as `yyyy-MM-dd`, for the forecast.
-    private func dayText(_ weekday: Weekday) -> String {
-        WeekBuilder.isoString(model.shownDate(of: weekday), calendar: model.calendar)
-    }
-
-    /// The places of the appointments of the shown week, each once.
-    private var placesToLookUp: [String] {
-        var seen: Set<String> = []
-        return Weekday.allCases.flatMap { plan.items(on: $0) }.compactMap(\.place).filter { seen.insert($0).inserted }
-    }
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(rangeTitle)
@@ -289,6 +278,19 @@ struct WeekView: View {
             }
         case nil: Color.clear
         }
+    }
+}
+
+extension WeekView {
+    /// The day as `yyyy-MM-dd`, for the forecast.
+    func dayText(_ weekday: Weekday) -> String {
+        WeekBuilder.isoString(model.shownDate(of: weekday), calendar: model.calendar)
+    }
+
+    /// The places of the appointments of the shown week, each once.
+    var placesToLookUp: [String] {
+        var seen: Set<String> = []
+        return Weekday.allCases.flatMap { plan.items(on: $0) }.compactMap(\.place).filter { seen.insert($0).inserted }
     }
 }
 

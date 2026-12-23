@@ -28,20 +28,15 @@ struct OpenMeteoWeather: WeatherProviding {
         return Self.days(in: data)
     }
 
-    private struct Located: Decodable {
-        var latitude: Double
-        var longitude: Double
-    }
 
     private func locate(_ search: String) async -> Located? {
-        struct Answer: Decodable { var results: [Located]? }
         var components = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")
         components?.queryItems = [
             URLQueryItem(name: "name", value: search), URLQueryItem(name: "count", value: "1"),
             URLQueryItem(name: "language", value: "de"), URLQueryItem(name: "country", value: "DE")
         ]
         guard let url = components?.url, let data = try? await fetch(url) else { return nil }
-        return (try? JSONDecoder().decode(Answer.self, from: data))?.results?.first
+        return (try? JSONDecoder().decode(GeocodeAnswer.self, from: data))?.results?.first
     }
 
     private static func forecastURL(_ place: Located, from first: String, to last: String) -> URL? {
@@ -58,19 +53,7 @@ struct OpenMeteoWeather: WeatherProviding {
 
     /// Cuts the hourly answer into days.
     static func days(in data: Data) -> [String: DayWeather] {
-        struct Hourly: Decodable {
-            var time: [String]
-            var temperature2m: [Double?]
-            var precipitation: [Double?]
-            var precipitationProbability: [Int?]
-            enum CodingKeys: String, CodingKey {
-                case time, precipitation
-                case temperature2m = "temperature_2m"
-                case precipitationProbability = "precipitation_probability"
-            }
-        }
-        struct Answer: Decodable { var hourly: Hourly? }
-        guard let hourly = (try? JSONDecoder().decode(Answer.self, from: data))?.hourly else { return [:] }
+        guard let hourly = (try? JSONDecoder().decode(ForecastAnswer.self, from: data))?.hourly else { return [:] }
         var byDay: [String: [WeatherHour]] = [:]
         for (index, time) in hourly.time.enumerated() where time.count >= 13 {
             guard index < hourly.temperature2m.count, let temp = hourly.temperature2m[index],
@@ -87,3 +70,24 @@ struct OpenMeteoWeather: WeatherProviding {
         }
     }
 }
+
+private struct HourlyAnswer: Decodable {
+    var time: [String]
+    var temperature2m: [Double?]
+    var precipitation: [Double?]
+    var precipitationProbability: [Int?]
+    enum CodingKeys: String, CodingKey {
+        case time, precipitation
+        case temperature2m = "temperature_2m"
+        case precipitationProbability = "precipitation_probability"
+    }
+}
+
+private struct ForecastAnswer: Decodable { var hourly: HourlyAnswer? }
+
+private struct Located: Decodable {
+    var latitude: Double
+    var longitude: Double
+}
+
+private struct GeocodeAnswer: Decodable { var results: [Located]? }
