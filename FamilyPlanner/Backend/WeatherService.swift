@@ -28,7 +28,6 @@ struct OpenMeteoWeather: WeatherProviding {
         return Self.days(in: data)
     }
 
-
     private func locate(_ search: String) async -> Located? {
         var components = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")
         components?.queryItems = [

@@ -161,25 +161,6 @@ struct WeekView: View {
         editor = ItemEditorTarget(item: stored, defaultDate: model.shownDate(of: day))
     }
 
-    private var rangeTitle: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "d. MMMM"
-        let calendar = WeekBuilder.calendar()
-        let first = calendar.component(.day, from: model.shownWeekStart)
-        let last = formatter.string(from: model.shownDate(of: .sunday))
-        return "\(first).–\(last)".uppercased()
-    }
-
-    private var weekTitle: String {
-        switch model.shownWeekOffset {
-        case 0: return "Diese Woche"
-        case 1: return "Nächste Woche"
-        case -1: return "Letzte Woche"
-        default: return "Woche \(WeekBuilder.calendar().component(.weekOfYear, from: model.shownWeekStart))"
-        }
-    }
-
     /// Buttons for the previous and the next week, a jump to today and a date picker to go to any week.
     private var weekNavigator: some View {
         HStack(spacing: 8) {
@@ -282,6 +263,25 @@ struct WeekView: View {
 }
 
 extension WeekView {
+    var rangeTitle: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMMM"
+        let calendar = WeekBuilder.calendar()
+        let first = calendar.component(.day, from: model.shownWeekStart)
+        let last = formatter.string(from: model.shownDate(of: .sunday))
+        return "\(first).–\(last)".uppercased()
+    }
+
+    var weekTitle: String {
+        switch model.shownWeekOffset {
+        case 0: return "Diese Woche"
+        case 1: return "Nächste Woche"
+        case -1: return "Letzte Woche"
+        default: return "Woche \(WeekBuilder.calendar().component(.weekOfYear, from: model.shownWeekStart))"
+        }
+    }
+
     /// The day as `yyyy-MM-dd`, for the forecast.
     func dayText(_ weekday: Weekday) -> String {
         WeekBuilder.isoString(model.shownDate(of: weekday), calendar: model.calendar)
