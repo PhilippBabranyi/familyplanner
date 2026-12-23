@@ -446,7 +446,7 @@ async function createStore(): Promise<Store> {
       return (data ?? []).map((row) => ({ name: row.name as string, search: row.search as string }));
     },
     async loadFamilyData(familyId) {
-      const [items, holidays, tasks, accounts, people, cancellations, absences, itemPlaces] = await Promise.all([
+      const [items, holidays, tasks, accounts, people, cancellations, absences, itemPlaces, itemReminds] = await Promise.all([
         client.from("calendar_items")
           .select(
             "id,title,note,starts_on,at_time,weekdays,repeat_until,skip_holidays,assignee,assignee_person,cash_cents",
@@ -462,7 +462,13 @@ async function createStore(): Promise<Store> {
         client.from("absences").select("starts_on,ends_on,people").eq("family_id", familyId),
         // The place of an appointment is an extra that needs its migration: without it there are no places.
         client.from("calendar_items").select("id,place").eq("family_id", familyId),
+        // Likewise the reminder time of an appointment: without its migration every appointment gets 60 minutes.
+        client.from("calendar_items").select("id,remind_minutes").eq("family_id", familyId),
       ]);
+      const remindOfItem = new Map<string, number>();
+      for (const row of itemReminds.error ? [] : itemReminds.data ?? []) {
+        remindOfItem.set(row.id as string, row.remind_minutes as number);
+      }
       const placeOfItem = new Map<string, string>();
       for (const row of itemPlaces.error ? [] : itemPlaces.data ?? []) {
         placeOfItem.set(row.id as string, (row.place as string | null) ?? "");
@@ -499,6 +505,7 @@ async function createStore(): Promise<Store> {
           cashCents: (row.cash_cents as number | null) ?? null,
           note: (row.note as string | null) ?? null,
           place: placeOfItem.get(row.id as string) ?? null,
+          remindMinutes: remindOfItem.get(row.id as string) ?? null,
           cancelledOn: cancelledOn.get(row.id as string) ?? [],
         })),
         // The absences are an extra that needs its migration: without it nobody is away.

@@ -163,9 +163,11 @@ struct CalendarItemRow: Decodable {
     let assigneePerson: UUID?
     let cashCents: Int?
     let alarmMinutes: Int?
+    let remindMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, title, note, place, assignee, weekdays
+        case remindMinutes = "remind_minutes"
         case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case startsOn = "starts_on"
@@ -190,7 +192,8 @@ struct CalendarItemRow: Decodable {
             assigneeId: PeopleNames.memberId(member: assignee, person: assigneePerson),
             assignee: names.name(member: assignee, person: assigneePerson),
             cashCents: cashCents,
-            alarmMinutes: alarmMinutes
+            alarmMinutes: alarmMinutes,
+            remindMinutes: ReminderChoice.clean(remindMinutes)
         )
     }
 }
@@ -263,6 +266,7 @@ struct CalendarItemWrite: Encodable {
     enum CodingKeys: String, CodingKey {
         case familyId = "family_id"
         case title, note, place, assignee, weekdays
+        case remindMinutes = "remind_minutes"
         case alarmMinutes = "alarm_minutes"
         case assigneePerson = "assignee_person"
         case startsOn = "starts_on"
@@ -289,6 +293,7 @@ struct CalendarItemWrite: Encodable {
         try container.encode(columns.person, forKey: .assigneePerson)
         try container.encode(draft.cashCents, forKey: .cashCents)
         try container.encode(draft.alarmMinutes, forKey: .alarmMinutes)
+        try container.encode(ReminderChoice.clean(draft.remindMinutes), forKey: .remindMinutes)
         if familyId != nil, let source = draft.source { try SourceColumns(source: source).encode(to: encoder) }
     }
 }
