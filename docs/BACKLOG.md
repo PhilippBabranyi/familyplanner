@@ -23,8 +23,8 @@ Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wett
 Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Die Sonntagabend-Push nennt die Tage mit
 Regen, Frost oder Hitze („🌦️ Regen: Di, Mi · 🥶 Frost: Do", #154). In der App steht die Wetterzeile auf der Startseite
 (heute) und in der Woche (für den gewählten Tag); Termine mit Ort zeigen dort das Wetter am Ort („☔ Regen zur
-Terminzeit"). Die App fragt Open-Meteo selbst ab, die Orte kommen aus `family_places`. Offen: Feinschliff nach dem
-Test auf dem Gerät.
+Terminzeit"). Die App fragt Open-Meteo selbst ab, die Orte kommen aus `family_places`. Die App-Zeile ist ohne den Rat
+„Regenjacke mitgeben" (der gehört nur in die Push). Offen: Feinschliff nach dem Test auf dem Gerät.
 
 **48b · Erinnerungszeit pro Termin einstellbar (wie bei Google Kalender oder Outlook)**
 Gemeint: Im Termin wählen, wie lange vorher die Push kommt (z. B. keine, 15 Minuten, 1 Stunde, 1 Tag). Heute ist es fest
