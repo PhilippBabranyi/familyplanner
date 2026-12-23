@@ -34,6 +34,8 @@ export interface CalendarItem {
   note?: string | null;
   /** Where it takes place ("Schwimmbad Essen", or the name of a family place like "Schule"). Missing or empty: none. */
   place?: string | null;
+  /** Minutes before the start for the reminder push; -1 for none; missing means 60. */
+  remindMinutes?: number | null;
   /** Days (`yyyy-MM-dd`) on which this appointment is marked as cancelled ("ausgefallen"). */
   cancelledOn?: string[];
 }
@@ -482,6 +484,8 @@ export function leaveNudge(data: FamilyData, clock: Clock): { title: string; bod
 
 /** Minutes before an appointment at which the reminder push comes. */
 export const EVENT_REMIND_MINUTES = 60;
+/** -1 in `remindMinutes`: no reminder for this appointment. */
+export const NO_REMINDER = -1;
 
 export interface EventReminder {
   itemId: string;
@@ -491,29 +495,48 @@ export interface EventReminder {
 }
 
 /**
- * The reminders for today's appointments that are due: from an hour before the start until the start. An
- * appointment for one person goes to that person only, one for everybody (or for a child) to the whole family.
- * Cancelled appointments and appointments of a person who is away are left out.
+ * The reminders that are due now. Every appointment says how long before its start the reminder comes
+ * (`remindMinutes`, default 60, -1 for none). It is due from that moment on for up to an hour, but never after
+ * the start, so "1 day before" comes at the same time of day the day before. An appointment for one person goes to
+ * that person only, one for everybody (or for a child) to the whole family. Cancelled appointments and
+ * appointments of a person who is away are left out.
  */
 export function eventReminders(data: FamilyData, clock: Clock): EventReminder[] {
-  const holiday = data.holidays.some((h) => h.startsOn <= clock.date && clock.date <= h.endsOn);
   const due: EventReminder[] = [];
   for (const item of data.items) {
-    if (!item.id || !occurs(item, clock.date, clock.weekday, holiday)) continue;
-    const time = hhmm(item.atTime);
-    const [hours, minutes] = time.split(":").map(Number);
-    const startsAt = hours * 60 + minutes;
-    if (clock.minutes < startsAt - EVENT_REMIND_MINUTES || clock.minutes >= startsAt) continue;
+    if (!item.id) continue;
+    const before = item.remindMinutes ?? EVENT_REMIND_MINUTES;
+    if (before === NO_REMINDER || before <= 0) continue;
+    // What time is it at the start if the reminder is due now? That moment decides on which day it has to be.
+    const target = clock.minutes + before;
+    const days = Math.floor(target / 1440);
+    const date = addDays(clock.date, days);
+    const startsAt = (() => {
+      const [hours, minutes] = hhmm(item.atTime).split(":").map(Number);
+      return hours * 60 + minutes;
+    })();
+    const sinceDue = target - days * 1440 - startsAt;
+    if (sinceDue < 0 || sinceDue >= Math.min(before, EVENT_REMIND_MINUTES)) continue;
+    const holiday = data.holidays.some((h) => h.startsOn <= date && date <= h.endsOn);
+    if (!occurs(item, date, isoWeekday(date), holiday)) continue;
     const userId = item.assigneeId ?? null;
-    if (userId && isAway(data.absences ?? [], clock.date, userId)) continue;
+    if (userId && isAway(data.absences ?? [], date, userId)) continue;
+    const time = hhmm(item.atTime);
     const details = [`${time} Uhr`, item.place?.trim(), noteOf(item.note).note].filter(Boolean).join(" · ");
     due.push({
       itemId: item.id,
       userId,
-      message: { title: `⏰ Gleich: ${item.title}`, body: details },
+      message: { title: `⏰ ${when(before)}: ${item.title}`, body: details },
     });
   }
   return due;
+}
+
+/** "Gleich" up to an hour before, then "In 2 Stunden" and "Morgen". */
+function when(before: number): string {
+  if (before <= 60) return "Gleich";
+  if (before >= 1440) return before === 1440 ? "Morgen" : `In ${Math.round(before / 1440)} Tagen`;
+  return `In ${Math.round(before / 60)} Stunden`;
 }
 
 /** The day before a task is due, the reminder comes at this time (18:00, an hour before the evening push). */

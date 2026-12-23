@@ -27,14 +27,15 @@ Terminzeit"). Die App fragt Open-Meteo selbst ab, die Orte kommen aus `family_pl
 „Regenjacke mitgeben" (der gehört nur in die Push). Offen: Feinschliff nach dem Test auf dem Gerät.
 
 **48b · Erinnerungszeit pro Termin einstellbar (wie bei Google Kalender oder Outlook)**
-Gemeint: Im Termin wählen, wie lange vorher die Push kommt (z. B. keine, 15 Minuten, 1 Stunde, 1 Tag). Heute ist es fest
-eine Stunde (siehe Erledigt 48).
-Stand: nichts gebaut. Berührt Datenbank (Spalte am Termin) und Formular.
+Gemeint: Im Termin wählen, wie lange vorher die Push kommt: keine, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 Tag.
+Voreinstellung bleibt 1 Stunde.
+Stand: gebaut (PR offen). Braucht SQL (`20261223170000_event_remind_minutes.sql`, neue Spalte am Termin) und ein Deploy
+von `daily-digest`. Offen: eigene Zeit frei wählen und mehrere Erinnerungen pro Termin (noch nicht entschieden).
 
 **49 · Erinnerung für Aufgaben (einen Tag vor Fälligkeit)**
 Gemeint: Eine eigene Meldung am Abend (18:00) vor dem Tag, an dem eine Aufgabe fällig ist. Aufgabe für eine Person: nur
 diese Person; für alle (oder ein Kind ohne Konto): die ganze Familie. Eigener Schalter „Aufgabenerinnerung".
-Stand: gebaut (PR offen). Braucht SQL (`20261223090000_task_reminder.sql`) und ein Deploy von `daily-digest`.
+Stand: gebaut und deployt (#156). Braucht das SQL `20261223090000_task_reminder.sql`.
 Offen: Erinnerungszeit einstellbar machen und überfällige Aufgaben (noch nicht entschieden).
 
 **28 · Einkaufsliste mit Wiederholern**

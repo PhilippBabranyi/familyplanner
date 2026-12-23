@@ -40,6 +40,8 @@ struct StoredCalendarItem: Identifiable {
     var alarmMinutes: Int?
     /// The mail this item was created from, if any.
     var source: MailSource?
+    /// Minutes before the start at which the push reminder comes; `ReminderChoice.none` for no reminder.
+    var remindMinutes = ReminderChoice.standard
 
     var isSeries: Bool { !weekdays.isEmpty }
 
@@ -48,7 +50,8 @@ struct StoredCalendarItem: Identifiable {
         CalendarItemDraft(
             id: nil, title: title, note: note ?? "", startsOn: startsOn, time: time, weekdays: weekdays,
             repeatUntil: repeatUntil, skipHolidays: skipHolidays, assigneeId: assigneeId, cashCents: cashCents,
-            alarmMinutes: alarmMinutes, source: source, place: place ?? ""
+            alarmMinutes: alarmMinutes, source: source, place: place ?? "",
+            remindMinutes: remindMinutes
         )
     }
 }
@@ -156,6 +159,8 @@ struct CalendarItemDraft {
     var source: MailSource?
     /// Where it takes place; empty for none.
     var place = ""
+    /// Minutes before the start for the push reminder; `ReminderChoice.none` for none.
+    var remindMinutes = ReminderChoice.standard
 
     /// The longest place the database accepts.
     static let placeLimit = 100
@@ -163,5 +168,31 @@ struct CalendarItemDraft {
     /// A place as it is saved: without surrounding blanks and not longer than `placeLimit`.
     static func cleanedPlace(_ text: String) -> String {
         String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(placeLimit))
+    }
+}
+
+/// How long before an appointment the reminder push comes. Stored as minutes; -1 means no reminder.
+enum ReminderChoice {
+    static let none = -1
+    /// What an appointment gets if nothing else is chosen (the same as before the choice existed).
+    static let standard = 60
+    /// The choices of the form, in the order they are shown. The database accepts exactly these values.
+    static let all: [Int] = [none, 15, 30, 60, 120, 1440]
+
+    static func title(_ minutes: Int) -> String {
+        switch minutes {
+        case none: "Keine"
+        case 15, 30: "\(minutes) Minuten vorher"
+        case 60: "1 Stunde vorher"
+        case 120: "2 Stunden vorher"
+        case 1440: "1 Tag vorher"
+        default: "\(minutes) Minuten vorher"
+        }
+    }
+
+    /// A value from the database or a backup: unknown or missing counts as the standard.
+    static func clean(_ minutes: Int?) -> Int {
+        guard let minutes, all.contains(minutes) else { return standard }
+        return minutes
     }
 }

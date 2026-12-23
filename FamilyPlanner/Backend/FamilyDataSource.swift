@@ -245,7 +245,8 @@ actor DemoDataSource: FamilyDataSource {
             weekdays: draft.weekdays, repeatUntil: draft.repeatUntil, skipHolidays: draft.skipHolidays,
             assigneeId: draft.assigneeId, assignee: name, cashCents: draft.cashCents,
             alarmMinutes: draft.alarmMinutes,
-            source: draft.source ?? calendar.items.first { $0.id == draft.id }?.source
+            source: draft.source ?? calendar.items.first { $0.id == draft.id }?.source,
+            remindMinutes: ReminderChoice.clean(draft.remindMinutes)
         )
         if let index = calendar.items.firstIndex(where: { $0.id == item.id }) {
             calendar.items[index] = item

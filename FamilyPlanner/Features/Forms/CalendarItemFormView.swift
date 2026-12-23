@@ -24,6 +24,7 @@ struct CalendarItemFormView: View {
     @State private var assigneeId: String?
     @State private var cash: String
     @State private var alarmMinutes: Int?
+    @State private var remindMinutes: Int
     @State private var isSaving = false
 
     init(
@@ -55,6 +56,7 @@ struct CalendarItemFormView: View {
         _assigneeId = State(initialValue: existing?.assigneeId ?? prefill?.assigneeId)
         _cash = State(initialValue: FormDates.text(fromCents: existing?.cashCents ?? prefill?.cashCents))
         _alarmMinutes = State(initialValue: existing?.alarmMinutes)
+        _remindMinutes = State(initialValue: existing?.remindMinutes ?? ReminderChoice.standard)
     }
 
     var body: some View {
@@ -78,6 +80,14 @@ struct CalendarItemFormView: View {
                 }
                 if isSeries {
                     seriesSection
+                }
+                Section {
+                    Picker("Erinnerung", selection: $remindMinutes) {
+                        ForEach(ReminderChoice.all, id: \.self) { Text(ReminderChoice.title($0)).tag($0) }
+                    }
+                    .accessibilityIdentifier("item-reminder")
+                } footer: {
+                    Text("Eine Push für alle, die der Termin betrifft.")
                 }
                 AlarmFields(
                     minutes: $alarmMinutes,
@@ -166,7 +176,8 @@ struct CalendarItemFormView: View {
             cashCents: FormDates.cents(from: cash),
             alarmMinutes: AlarmFields.ringsFor(assigneeId) ? alarmMinutes : nil,
             source: existing == nil ? source : nil,
-            place: place
+            place: place,
+            remindMinutes: remindMinutes
         )
         Task {
             if await onSave(draft) {

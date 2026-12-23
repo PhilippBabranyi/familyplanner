@@ -9,7 +9,7 @@ extension SupabaseDataSource {
     func loadCalendarRows() async throws -> [CalendarItemRow] {
         try await client.from("calendar_items")
             .select(
-                "id,title,note,place,starts_on,at_time,weekdays,repeat_until,skip_holidays,"
+                "id,title,note,place,remind_minutes,starts_on,at_time,weekdays,repeat_until,skip_holidays,"
                     + "assignee,assignee_person,cash_cents,alarm_minutes"
             )
             .execute().value
