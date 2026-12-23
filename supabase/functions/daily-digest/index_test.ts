@@ -677,3 +677,43 @@ Deno.test("more than an hour before, nothing is sent", async () => {
   await call(deps);
   assertEquals(pushes.length, 0);
 });
+
+// ---- Weather in the Sunday push ----
+
+const SUNDAY_1905 = "2026-12-06T18:05:00Z";
+
+Deno.test("the Sunday push tells which days of the week bring rain", async () => {
+  const { deps, pushes, weatherAsked } = setup({
+    now: SUNDAY_1905,
+    data: openPickupData,
+    places: HOME,
+    weather: { Musterstadt: weatherDay(14) },
+  });
+  await call(deps);
+  assertEquals(pushes[0].message.title.includes("Woche"), true);
+  assertEquals(pushes[0].message.body.includes("🌦️ Regen: Mo, Di, Mi, Do, Fr, Sa, So"), true);
+  assertEquals(weatherAsked.length, 7);
+  assertEquals(weatherAsked[0], "Musterstadt|2026-12-07");
+});
+
+Deno.test("a dry week says so in the Sunday push", async () => {
+  const { deps, pushes } = setup({ now: SUNDAY_1905, data: openPickupData, places: HOME, weather: { Musterstadt: weatherDay() } });
+  await call(deps);
+  assertEquals(pushes[0].message.body.includes("🌤️ Die ganze Woche trocken"), true);
+});
+
+Deno.test("without a home place the Sunday push has no weather and asks nobody", async () => {
+  const { deps, pushes, weatherAsked } = setup({ now: SUNDAY_1905, data: openPickupData, places: [], weather: {} });
+  await call(deps);
+  assertEquals(pushes.length, 1);
+  assertEquals(pushes[0].message.body.includes("Wetter") || pushes[0].message.body.includes("Regen:"), false);
+  assertEquals(weatherAsked, []);
+});
+
+Deno.test("a failing weather service does not stop the Sunday push", async () => {
+  const { deps, pushes } = setup({ now: SUNDAY_1905, data: openPickupData, places: HOME, weather: { Musterstadt: "fail" } });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent, ["evening"]);
+  assertEquals(pushes[0].message.body.includes("🌦️"), false);
+  assertEquals(pushes[0].message.body.includes("🌤️"), false);
+});

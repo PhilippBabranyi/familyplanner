@@ -30,9 +30,17 @@ import {
 } from "./digest.ts";
 import { entryPushes, type Member, type NewEntry } from "./entries.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
-import { buildWeekDigest, weekAhead } from "./week.ts";
+import { buildWeekDigest, dayName, weekAhead } from "./week.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
-import { addRain, fetchWeather, homeWeatherLine, type Place, type WeatherLookup } from "./weather.ts";
+import {
+  addRain,
+  fetchWeather,
+  homeWeatherLine,
+  type Place,
+  placeNamed,
+  type WeatherLookup,
+  weekWeatherLine,
+} from "./weather.ts";
 
 /** Everything the handler needs from the database. Replaced by a fake in the tests. */
 export interface Store {
@@ -131,7 +139,16 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
     const day = targetDate(slot, clock.date);
     let content;
     if (week) {
-      content = buildWeekDigest(weekAhead(data, clock.date), deps.random, data.absences ?? []);
+      const plans = weekAhead(data, clock.date);
+      const places = await deps.store.loadPlaces(familyId).catch(() => []);
+      const home = placeNamed(places, "Zuhause");
+      const forecast = home && deps.weather
+        ? await Promise.all(plans.map(async (plan) => ({
+          name: dayName(plan),
+          weather: await deps.weather!(home.search, plan.date).catch(() => null),
+        })))
+        : [];
+      content = buildWeekDigest(plans, deps.random, data.absences ?? [], weekWeatherLine(forecast));
     } else {
       const places = await deps.store.loadPlaces(familyId).catch(() => []);
       const plan = await addRain(planDay(data, day), places, deps.weather);

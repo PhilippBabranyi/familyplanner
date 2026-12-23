@@ -35,6 +35,29 @@ function degrees(value: number): number {
   return rounded === 0 ? 0 : rounded; // no "-0"
 }
 
+export type WeatherKind = "rain" | "frost" | "heat" | "dry";
+
+/** How a day counts: rain wins over frost, frost over heat. */
+export function weatherKind(weather: DayWeather): WeatherKind {
+  if (weather.hours.some((h) => h.hour >= DAY_FROM && h.hour <= DAY_TO && isRainy(h))) return "rain";
+  if (degrees(weather.minC) <= 0) return "frost";
+  if (degrees(weather.maxC) >= HEAT_FROM_C) return "heat";
+  return "dry";
+}
+
+/** The week at a glance for the Sunday push: which days have rain, frost or heat. No data at all, no line. */
+export function weekWeatherLine(days: { name: string; weather: DayWeather | null }[]): string | null {
+  const known = days.filter((day) => day.weather && day.weather.hours.length > 0);
+  if (known.length === 0) return null;
+  const parts: string[] = [];
+  const kinds: [WeatherKind, string][] = [["rain", "🌦️ Regen"], ["frost", "🥶 Frost"], ["heat", "🥵 Hitze"]];
+  for (const [kind, label] of kinds) {
+    const names = known.filter((day) => weatherKind(day.weather!) === kind).map((day) => day.name);
+    if (names.length > 0) parts.push(`${label}: ${names.join(", ")}`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : "🌤️ Die ganze Woche trocken";
+}
+
 /** One short line for the push: temperatures and what to take along. No data, no line. */
 export function weatherLine(weather: DayWeather | null | undefined): string | null {
   if (!weather || weather.hours.length === 0) return null;
@@ -53,6 +76,9 @@ type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Re
 
 const TIMEOUT_MS = 5000;
 
+/** Where a town is. Kept for the life of the server, so a week of forecasts asks for the town only once. */
+const knownTowns = new Map<string, { latitude: number; longitude: number }>();
+
 /** The weather of one day at a place (a town or district), or null if anything is missing or goes wrong. */
 export async function fetchWeather(
   search: string,
@@ -60,13 +86,17 @@ export async function fetchWeather(
   fetcher: Fetcher = fetch,
 ): Promise<DayWeather | null> {
   try {
-    const found = await fetcher(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(search)}&count=1&language=de&country=DE`,
-      { signal: AbortSignal.timeout(TIMEOUT_MS) },
-    );
-    if (!found.ok) return null;
-    const place = (await found.json()).results?.[0];
-    if (!place) return null;
+    let place = knownTowns.get(search);
+    if (!place) {
+      const found = await fetcher(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(search)}&count=1&language=de&country=DE`,
+        { signal: AbortSignal.timeout(TIMEOUT_MS) },
+      );
+      if (!found.ok) return null;
+      place = (await found.json()).results?.[0];
+      if (!place) return null;
+      knownTowns.set(search, { latitude: place.latitude, longitude: place.longitude });
+    }
     const forecast = await fetcher(
       `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
         `&hourly=temperature_2m,precipitation,precipitation_probability&timezone=Europe%2FBerlin` +
