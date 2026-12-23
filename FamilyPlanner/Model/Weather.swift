@@ -73,6 +73,18 @@ struct DayWeather: Equatable {
         }
     }
 
+    /// The same hint for the app, without the advice for the pickups: "☔ 4° bis 8°, Regen ab 14 Uhr".
+    var appLine: String {
+        let rainy = rainyDayHours
+        if rainy.count >= Self.wholeDayHours { return "☔ \(range), den ganzen Tag Regen" }
+        if let first = rainy.first { return "☔ \(range), Regen ab \(first.hour) Uhr" }
+        switch kind {
+        case .frost: return "🥶 \(range), Frost"
+        case .heat: return "🥵 \(range), heiß"
+        default: return "🌤️ \(range), trocken"
+        }
+    }
+
     /// True if it rains in the hour of `time` or the hour after it.
     func rains(around time: TimeOfDay) -> Bool {
         hours.contains { ($0.hour == time.hour || $0.hour == time.hour + 1) && $0.isRainy }

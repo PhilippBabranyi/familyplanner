@@ -54,7 +54,8 @@ struct WeekView: View {
             ForEach(plan.items(on: day)) { item in
                 WeekItemRow(
                     item: item,
-                    placeWeather: weather.weather(forPlace: item.place, on: item.dayText ?? dayText(day))
+                    placeWeather: weather.weather(forPlace: item.place, on: item.dayText ?? dayText(day)),
+                    isPast: item.isPast(on: item.dayText ?? dayText(day), now: Date(), calendar: model.calendar)
                 )
                     .contentShape(Rectangle())
                     .onTapGesture { edit(item) }
@@ -189,19 +190,7 @@ struct WeekView: View {
                 model.showWeek(offsetBy: 1)
             }
             Spacer()
-            DatePicker(
-                "Zu Datum springen",
-                selection: Binding(
-                    get: { model.shownDate(of: day) },
-                    set: { date in
-                        model.showWeek(containing: date)
-                        selectedDay = WeekBuilder.weekday(of: date, calendar: WeekBuilder.calendar())
-                    }
-                ),
-                displayedComponents: .date
-            )
-            .labelsHidden()
-            .accessibilityIdentifier("week-jump")
+            jumpToDate
         }
     }
 
@@ -263,6 +252,40 @@ struct WeekView: View {
 }
 
 extension WeekView {
+    /// The shown date as a small serif chip. The system date picker lies invisibly on top and opens on a tap.
+    var jumpToDate: some View {
+        ZStack {
+            Text(germanDate(model.shownDate(of: day)))
+                .font(.system(size: 14, weight: .semibold, design: .serif))
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Theme.surface, in: Capsule())
+                .allowsHitTesting(false)
+            DatePicker(
+                "Zu Datum springen",
+                selection: Binding(
+                    get: { model.shownDate(of: day) },
+                    set: { date in
+                        model.showWeek(containing: date)
+                        selectedDay = WeekBuilder.weekday(of: date, calendar: WeekBuilder.calendar())
+                    }
+                ),
+                displayedComponents: .date
+            )
+            .labelsHidden()
+            .environment(\.locale, Locale(identifier: "de_DE"))
+            .colorMultiply(.clear)
+            .accessibilityIdentifier("week-jump")
+        }
+        .fixedSize()
+    }
+
+    /// "23. Dez. 2026"
+    func germanDate(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "de_DE")))
+    }
+
     var rangeTitle: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
