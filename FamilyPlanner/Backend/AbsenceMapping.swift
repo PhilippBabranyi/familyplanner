@@ -58,3 +58,17 @@ extension SupabaseDataSource {
         try await client.from("absences").delete().eq("id", value: id).execute()
     }
 }
+
+private struct FamilyPlaceRow: Decodable {
+    let name: String
+    let search: String
+}
+
+extension SupabaseDataSource {
+    /// The places of the family ("Zuhause", "Schule"). An extra: without the table there is simply no weather.
+    func loadPlaces() async -> [FamilyPlace] {
+        let rows: [FamilyPlaceRow] = (try? await client.from("family_places")
+            .select("name,search").execute().value) ?? []
+        return rows.map { FamilyPlace(name: $0.name, search: $0.search) }
+    }
+}

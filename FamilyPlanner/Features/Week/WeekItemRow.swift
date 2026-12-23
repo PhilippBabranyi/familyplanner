@@ -7,6 +7,8 @@ func formattedEuros(cents: Int) -> String {
 
 struct WeekItemRow: View {
     let item: WeekItem
+    /// The weather at the place of the appointment, if it has a place and the forecast is there.
+    var placeWeather: DayWeather?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -25,6 +27,12 @@ struct WeekItemRow: View {
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("item-place-label")
+                }
+                if let weather = placeWeather {
+                    Text(Self.placeHint(weather, at: item.time))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("item-place-weather")
                 }
                 if let note = item.note {
                     Text(note)
@@ -58,6 +66,13 @@ struct WeekItemRow: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .shadow(color: Theme.shadow.opacity(0.5), radius: 5, x: 0, y: 2)
         .opacity(item.cancelled ? 0.6 : 1)
+    }
+
+    /// What the weather at the place means for the appointment.
+    static func placeHint(_ weather: DayWeather, at time: TimeOfDay) -> String {
+        weather.rains(around: time)
+            ? "☔ Regen zur Terminzeit – Regenjacke mitnehmen"
+            : "\(weather.range), kein Regen"
     }
 
     /// The time, or for a task a check mark (with the time if it has one).

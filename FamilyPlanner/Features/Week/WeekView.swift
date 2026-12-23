@@ -3,6 +3,7 @@ import SwiftUI
 /// Week overview: pick a day, see pickup time and items.
 struct WeekView: View {
     @ObservedObject var model: WeekViewModel
+    @ObservedObject var weather: WeatherModel
     /// Opens the form of a task that is shown in the week.
     var openTask: (String) -> Void = { _ in }
     @State private var selectedDay: Weekday?
@@ -37,6 +38,9 @@ struct WeekView: View {
                         PickupCard(model: model, day: day, child: child)
                     }
                 }
+                if let forecast = weather.weather(on: dayText(day)) {
+                    WeatherCard(weather: forecast)
+                }
                 DayChips(model: model, plan: plan, day: day)
                 if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
                     EmptyDayText()
@@ -48,7 +52,10 @@ struct WeekView: View {
             .simultaneousGesture(daySwipe)
 
             ForEach(plan.items(on: day)) { item in
-                WeekItemRow(item: item)
+                WeekItemRow(
+                    item: item,
+                    placeWeather: weather.weather(forPlace: item.place, on: item.dayText ?? dayText(day))
+                )
                     .contentShape(Rectangle())
                     .onTapGesture { edit(item) }
                     .listCard()
@@ -76,6 +83,9 @@ struct WeekView: View {
         .onChange(of: model.focusedDay) { _, requested in
             if requested != nil { selectedDay = model.takeFocusedDay() }
         }
+        .task(id: placesToLookUp) {
+            for place in placesToLookUp { await weather.prepare(place: place, today: model.today) }
+        }
         .sensoryFeedback(.success, trigger: model.savedNotice) { _, notice in notice != nil }
         .refreshable { await model.load() }
         .task { await model.load() }
@@ -100,6 +110,17 @@ struct WeekView: View {
         .sheet(isPresented: $showsPickups) {
             PickupSheet(model: model)
         }
+    }
+
+    /// The day as `yyyy-MM-dd`, for the forecast.
+    private func dayText(_ weekday: Weekday) -> String {
+        WeekBuilder.isoString(model.shownDate(of: weekday), calendar: model.calendar)
+    }
+
+    /// The places of the appointments of the shown week, each once.
+    private var placesToLookUp: [String] {
+        var seen: Set<String> = []
+        return Weekday.allCases.flatMap { plan.items(on: $0) }.compactMap(\.place).filter { seen.insert($0).inserted }
     }
 
     private var header: some View {

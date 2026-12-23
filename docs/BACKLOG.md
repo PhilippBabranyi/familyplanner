@@ -20,8 +20,10 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wetter für morgen in der Abendmeldung
 (sonntags für die Woche). Passt zu „Was mitbringen". Orte stehen nur in Supabase (Tabelle `family_places`, Name
 „Zuhause" und „Schule"), nie im Repository. Wetterdaten von einem kostenlosen Dienst ohne Schlüssel (Open-Meteo).
-Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Es fehlt der Sonntagsabend (die Wochen-Push
-hat noch kein Wetter).
+Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Die Sonntagabend-Push mit den Tagen
+mit Regen, Frost oder Hitze kommt mit #154. In der App steht die Wetterzeile auf der Startseite (heute) und in der
+Woche (für den gewählten Tag); Termine mit Ort zeigen dort das Wetter am Ort („☔ Regen zur Terminzeit"). Die App
+fragt Open-Meteo selbst ab, die Orte kommen aus `family_places`. Offen: Feinschliff nach dem Test auf dem Gerät.
 
 **48b · Erinnerungszeit pro Termin einstellbar (wie bei Google Kalender oder Outlook)**
 Gemeint: Im Termin wählen, wie lange vorher die Push kommt (z. B. keine, 15 Minuten, 1 Stunde, 1 Tag). Heute ist es fest
