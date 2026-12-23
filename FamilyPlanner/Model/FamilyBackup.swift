@@ -121,7 +121,8 @@ enum FamilyBackup {
 
     private static func entry(_ item: StoredCalendarItem) -> Entry {
         Entry(
-            title: item.title, note: item.note, place: item.place, remindMinutes: item.remindMinutes, startsOn: item.startsOn,
+            title: item.title, note: item.note, place: item.place, remindMinutes: item.remindMinutes,
+            startsOn: item.startsOn,
             time: item.time.description,
             weekdays: item.weekdays.sorted { $0.rawValue < $1.rawValue }.map(\.shortName),
             repeatUntil: item.repeatUntil, skipHolidays: item.skipHolidays, assignee: item.assignee,
