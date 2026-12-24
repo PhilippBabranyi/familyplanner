@@ -254,31 +254,34 @@ struct WeekView: View {
 extension WeekView {
     /// The shown date as a small serif chip. The system date picker lies invisibly on top and opens on a tap.
     var jumpToDate: some View {
-        ZStack {
-            Text(germanDate(model.shownDate(of: day)))
-                .font(.system(size: 14, weight: .semibold, design: .serif))
-                .foregroundStyle(Theme.text)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Theme.surface, in: Capsule())
-                .allowsHitTesting(false)
-            DatePicker(
-                "Zu Datum springen",
-                selection: Binding(
-                    get: { model.shownDate(of: day) },
-                    set: { date in
-                        model.showWeek(containing: date)
-                        selectedDay = WeekBuilder.weekday(of: date, calendar: WeekBuilder.calendar())
-                    }
-                ),
-                displayedComponents: .date
-            )
-            .labelsHidden()
-            .environment(\.locale, Locale(identifier: "de_DE"))
-            .colorMultiply(.clear)
-            .accessibilityIdentifier("week-jump")
-        }
-        .fixedSize()
+        // The size comes from the text alone: the invisible date picker lies on top of it and must not change the
+        // size when it has drawn itself (that made the chip jump a few pixels after loading).
+        Text(germanDate(model.shownDate(of: day)))
+            .font(.system(size: 14, weight: .semibold, design: .serif))
+            .monospacedDigit()
+            .foregroundStyle(Theme.text)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Theme.surface, in: Capsule())
+            .overlay {
+                DatePicker(
+                    "Zu Datum springen",
+                    selection: Binding(
+                        get: { model.shownDate(of: day) },
+                        set: { date in
+                            model.showWeek(containing: date)
+                            selectedDay = WeekBuilder.weekday(of: date, calendar: WeekBuilder.calendar())
+                        }
+                    ),
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .environment(\.locale, Locale(identifier: "de_DE"))
+                .colorMultiply(.clear)
+                .accessibilityIdentifier("week-jump")
+            }
+            .fixedSize()
     }
 
     /// "23. Dez. 2026"

@@ -38,6 +38,7 @@ struct SupabaseAuthBackend: AuthBackend {
         try? await client.auth.signOut()
         // The next person must not see the answers that were kept for this one.
         OfflineStore.standard.clear()
+        WeatherSnapshotStore.standard.clear()
         await OfflineStatus.shared.markLive()
     }
 }

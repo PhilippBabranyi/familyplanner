@@ -156,13 +156,16 @@ struct StartView: View {
         .accessibilityIdentifier("start-today")
     }
 
-    private static let maxItems = 4
+    private static let maxItems = 6
 
-    private var dateTitle: String {
+    private var dateTitle: String { Self.dateTitle(for: model.today) }
+
+    /// "MITTWOCH · 23. DEZEMBER 2026"
+    static func dateTitle(for date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EEEE · d. MMMM"
-        return formatter.string(from: model.today).uppercased()
+        formatter.dateFormat = "EEEE · d. MMMM yyyy"
+        return formatter.string(from: date).uppercased()
     }
 
     private func pickupText(_ pickup: TodayPickup) -> String {

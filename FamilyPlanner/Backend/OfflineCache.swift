@@ -75,6 +75,22 @@ final class OfflineStatus: ObservableObject {
     }
 }
 
+/// While the app starts it shows the kept answers at once and asks the server afterwards: reads that start inside
+/// `CacheFirst.run` are answered from the kept answers only (or fail if there is none), without network and without
+/// the "old state" hint. The real load follows and replaces them, so the screen is filled before it is up to date.
+enum CacheFirst {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var depth = 0
+
+    static var isActive: Bool { lock.withLock { depth > 0 } }
+
+    static func run<T>(_ body: () async throws -> T) async rethrows -> T {
+        lock.withLock { depth += 1 }
+        defer { lock.withLock { depth -= 1 } }
+        return try await body()
+    }
+}
+
 /// Sits in front of the network for reads of the database: a good answer is kept, and if the network is not
 /// reachable the kept answer is given instead.
 final class OfflineFallbackProtocol: URLProtocol {
@@ -102,6 +118,17 @@ final class OfflineFallbackProtocol: URLProtocol {
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        if CacheFirst.isActive, request.httpMethod ?? "GET" == "GET", let url = request.url {
+            if let kept = Self.store.load(for: url),
+               let response = HTTPURLResponse(
+                   url: url, statusCode: kept.status, httpVersion: "HTTP/1.1", headerFields: kept.headers
+               ) {
+                deliver(response, kept.body)
+            } else {
+                client?.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
+            }
+            return
+        }
         var request = self.request
         // The system hands a body over as a stream; the real request needs it as data.
         if request.httpBody == nil, let stream = request.httpBodyStream {

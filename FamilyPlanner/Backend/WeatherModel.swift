@@ -34,12 +34,25 @@ final class WeatherModel: ObservableObject {
     private(set) var places: [FamilyPlace] = []
     private let source: FamilyDataSource
     private let provider: WeatherProviding
+    private let snapshot: WeatherSnapshotStore
     /// Places asked for so far (search text by lower-case key), to refresh them on every load.
     private var wantedPlaces: [String: String] = [:]
 
-    init(source: FamilyDataSource, provider: WeatherProviding) {
+    init(source: FamilyDataSource, provider: WeatherProviding, snapshot: WeatherSnapshotStore = .standard) {
         self.source = source
         self.provider = provider
+        self.snapshot = snapshot
+    }
+
+    /// Shows the last forecast kept on the phone at once, before the real one is asked for. Silent; it never
+    /// replaces a forecast that has been loaded already.
+    func loadFromCache(today: Date) async {
+        guard homeDays.isEmpty else { return }
+        let kept = await CacheFirst.run { await source.loadPlaces() }
+        guard homeDays.isEmpty, let home = FamilyPlace.named(Self.homeName, in: kept),
+              let days = snapshot.load(for: home.search) else { return }
+        places = kept
+        homeDays = days
     }
 
     /// Loads the places and the forecast at home. Problems only mean that no weather is shown.
@@ -56,7 +69,11 @@ final class WeatherModel: ObservableObject {
             from: WeekBuilder.isoString(today, calendar: calendar),
             to: WeekBuilder.isoString(last, calendar: calendar)
         )
-        homeDays = days
+        // No answer (no network, service down) keeps the last forecast instead of wiping it.
+        if !days.isEmpty {
+            homeDays = days
+            snapshot.save(days, for: home.search)
+        }
         for search in wantedPlaces.values { await loadPlace(search, today: today) }
     }
 
@@ -94,4 +111,37 @@ final class WeatherModel: ObservableObject {
         guard let search = search(forPlace: place) else { return nil }
         return placeDays[search.lowercased()]?[day]
     }
+}
+
+/// The last forecast at home, kept on the phone, so that the weather is there when the app starts.
+struct WeatherSnapshotStore {
+    let directory: URL
+
+    static var standard: WeatherSnapshotStore {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return WeatherSnapshotStore(directory: base.appendingPathComponent("weather", isDirectory: true))
+    }
+
+    private struct Kept: Codable {
+        var search: String
+        var days: [String: DayWeather]
+    }
+
+    private var file: URL { directory.appendingPathComponent("home.json") }
+
+    func save(_ days: [String: DayWeather], for search: String) {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(Kept(search: search, days: days)) else { return }
+        try? data.write(to: file, options: .atomic)
+    }
+
+    /// Only for the same town: after the home place was changed an old forecast would be wrong.
+    func load(for search: String) -> [String: DayWeather]? {
+        guard let data = try? Data(contentsOf: file), let kept = try? JSONDecoder().decode(Kept.self, from: data),
+              kept.search == search, !kept.days.isEmpty else { return nil }
+        return kept.days
+    }
+
+    func clear() { try? FileManager.default.removeItem(at: directory) }
 }
