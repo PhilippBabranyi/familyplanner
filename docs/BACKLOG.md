@@ -54,19 +54,19 @@ Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen,
 wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
 Stand: nichts gebaut (Idee vom 27.12.).
 
-**52 · Verfügbarkeit statt Arbeitskalender (Idee, noch nicht entschieden)**
+**52 · Verfügbarkeit statt Arbeitskalender (verworfen am 27.12.)**
 Die Arbeitskalender lassen sich nicht auslesen. Statt dessen setzt jede Person pro Tag einen groben Stempel (Büro,
 Homeoffice, Reise), als Wochenmuster mit Ausnahmen. Daraus schlägt die App die Abholung vor (siehe 33) und zeigt Engpässe.
-Stand: nur eine Idee.
+Stand: vom Eigentümer verworfen.
 
-**53 · „Vielleicht“-Status bei Terminen (Idee)**
+**53 · „Vielleicht“-Status bei Terminen (verworfen am 27.12.)**
 Ein Termin kann „offen“ sein (z. B. Verabredung, die andere Familie hat noch nicht zugesagt) mit einer Erinnerung zum
-Nachfragen. Stand: nur eine Idee.
+Nachfragen. Stand: vom Eigentümer verworfen.
 
-**54 · Leise Pushes (Idee)**
+**54 · Leise Pushes (Backlog, später)**
 Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
 
-**55 · Familienrat-Karte am Sonntag (Idee)**
+**55 · Familienrat-Karte am Sonntag (gefällt dem Eigentümer, Backlog)**
 Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
 51. Stand: nur eine Idee.
 

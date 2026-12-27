@@ -792,7 +792,7 @@ const ANNA: Occasion = {
   id: "00000000-0000-0000-0000-00000000d001", name: "Anna Test", kind: "birthday", month: 12, day: 8, year: 1980,
   remindDays: 7,
 };
-const occasionPushes = (pushes: { message: PushMessage }[]) => pushes.filter((p) => p.message.title.includes("Anna Test"));
+const occasionPushes = (pushes: { tokens: string[]; message: PushMessage }[]) => pushes.filter((p) => p.message.title.includes("Anna Test"));
 
 Deno.test("a week before a birthday the family gets a reminder", async () => {
   const { deps, pushes } = setup({ now: TUESDAY_0835, occasions: [ANNA] });
