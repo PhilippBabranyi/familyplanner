@@ -148,9 +148,9 @@ enum OccasionPlan {
     /// The next one first. Same day: by name.
     static func sorted(_ occasions: [Occasion], from today: Date) -> [Occasion] {
         occasions.sorted { first, second in
-            let a = first.daysUntil(from: today) ?? Int.max
-            let b = second.daysUntil(from: today) ?? Int.max
-            if a != b { return a < b }
+            let firstDays = first.daysUntil(from: today) ?? Int.max
+            let secondDays = second.daysUntil(from: today) ?? Int.max
+            if firstDays != secondDays { return firstDays < secondDays }
             return first.name.localizedCaseInsensitiveCompare(second.name) == .orderedAscending
         }
     }

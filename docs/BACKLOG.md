@@ -70,6 +70,23 @@ Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
 Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
 51. Stand: nur eine Idee.
 
+**56 · Verantwortungen mit festem Kümmerer (Backlog)**
+Dinge, die niemand terminiert (Vorsorgetermine, Kleider- und Schuhgrößen, Geschenke, Versicherungsfristen,
+Schulanmeldungen), bekommen eine Person, die sich kümmert. Die App erinnert genau diese Person und zeigt, was lange
+niemand angefasst hat. Erster Schritt dahin ist die Geschenk-Aufgabe bei den Anlässen (11, Schritt 2). Stand: Idee vom
+27.12., vom Eigentümer ins Backlog übernommen.
+
+**57 · Freiräume fair verteilen (Backlog)**
+Wer hatte zuletzt einen freien Abend oder Zeit für sich? Kein Ranking und keine Kontrolle, sondern ein leiser Hinweis
+(„seit drei Wochen kein freier Abend“). Hängt mit 32 (Fairness-Übersicht) zusammen. Stand: Idee vom 27.12.
+
+**58 · Wegbringen am Morgen (Drop-off) als eigener Punkt**
+Die App bildet bisher nur das Abholen ab, nicht das Wegbringen am Morgen. Gemeint: eine feste Gewohnheit „Wegbringen“
+mit einer Standardperson, Ausnahmen für einzelne Tage („brauche Unterstützung“, „nicht da“), Hinweis in der
+Morgenmeldung und bei Abwesenheit der Standardperson. In den Ferien entfällt es. Noch zu klären: Soll es wie die
+Abholung aufgebaut werden (Zeit, Fahrer, Erinnerung)? Echte Orte, Zeiten und Namen stehen nur in Supabase, nie hier.
+Stand: nichts gebaut, Entscheidung offen (Hinweis vom 27.12.).
+
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
 landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
