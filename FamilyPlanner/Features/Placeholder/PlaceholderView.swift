@@ -33,11 +33,13 @@ struct MoreView: View {
                 Text("Mehr")
                     .font(Theme.display(36))
                     .foregroundStyle(Theme.text)
-                Text("Anlässe, Reisen und die Bibliothek folgen.")
+                Text("Reisen und die Bibliothek folgen.")
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.muted)
             }
             .listCard(top: 24)
+            moreButton("Anlässe", systemImage: "gift", id: "open-occasions") { open(.occasions) }
+                .listCard()
             moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }
                 .listCard()
             moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }

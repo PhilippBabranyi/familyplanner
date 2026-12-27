@@ -9,6 +9,7 @@ struct RootView: View {
     @StateObject private var week: WeekViewModel
     @StateObject private var inbox: InboxViewModel
     @StateObject private var weather: WeatherModel
+    @StateObject private var occasions: OccasionsModel
     @StateObject private var digest: DigestWatch
     @State private var route: Route = .start
     @State private var showSuggestions = false
@@ -47,6 +48,7 @@ struct RootView: View {
         // The demo (previews and UI tests) has fixed weather instead of asking the internet.
         let provider: WeatherProviding = dataSource is DemoDataSource ? DemoWeather() : OpenMeteoWeather()
         _weather = StateObject(wrappedValue: WeatherModel(source: dataSource, provider: provider))
+        _occasions = StateObject(wrappedValue: OccasionsModel(source: dataSource))
         _digest = StateObject(wrappedValue: DigestWatch(source: dataSource))
     }
 
@@ -75,10 +77,12 @@ struct RootView: View {
             // First what the phone kept from last time, so that nothing jumps when the real answers arrive.
             await week.loadFromCache()
             await tasks.loadFromCache()
+            await occasions.loadFromCache()
             await weather.loadFromCache(today: week.today)
             async let freshTasks: Void = tasks.load()
             await week.load()
             await freshTasks
+            await occasions.load()
             await inbox.load()
             await inbox.processShared()
             let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, lists: lists)
@@ -104,6 +108,7 @@ struct RootView: View {
                 await week.load()
                 await weather.load(today: week.today)
                 await tasks.load()
+                await occasions.load()
                 await inbox.load()
                 await inbox.processShared()
                 await AutoBackup.standard().runIfDue(source: dataSource)
@@ -212,7 +217,7 @@ struct RootView: View {
     private var screen: some View {
         switch route {
         case .start:
-            StartView(model: week, weather: weather) { route = $0 }
+            StartView(model: week, weather: weather, occasions: occasions) { route = $0 }
         case .week:
             WeekView(model: week, weather: weather, openTask: openTask)
         case .tasks:
@@ -221,6 +226,8 @@ struct RootView: View {
             ListsView(model: lists)
         case .more:
             MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
+        case .occasions:
+            OccasionsView(model: occasions, back: { route = .more })
         case .notifications:
             NotificationsView(source: dataSource, back: { route = .more })
         case .diagnosis:

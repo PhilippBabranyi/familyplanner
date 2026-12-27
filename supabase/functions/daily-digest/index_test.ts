@@ -1,4 +1,5 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
+import type { Occasion } from "./occasions.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 import { type Dependencies, handleRequest, type Store, withTimeout, withTimeouts } from "./index.ts";
 import type { ChildData, FamilyData, PushKind } from "./digest.ts";
@@ -43,6 +44,8 @@ function setup(
     optedOut?: Partial<Record<PushKind, string[]>>;
     /** What was finished last month and what is open, for the recap on the 1st. */
     recap?: { finished: { assignee: string | null }[]; open: number };
+    /** The occasions that come back every year (birthdays, ...). */
+    occasions?: Occasion[];
     /** The named places of the family. */
     places?: { name: string; search: string }[];
     /** What the weather service answers for a place; asked places are noted. Missing: no weather service. */
@@ -61,6 +64,7 @@ function setup(
   const store: Store = {
     loadFamilyIds: () => Promise.resolve(["f1"]),
     loadPlaces: () => Promise.resolve(options.places ?? []),
+    loadOccasions: () => Promise.resolve(options.occasions ?? []),
     loadFamilyData: () => options.failLoad ? Promise.reject(new Error("db down")) : Promise.resolve(options.data ?? emptyData),
     claimSlot: (family, day, slot) => {
       const key = `${family}|${day}|${slot}`;
@@ -780,4 +784,53 @@ Deno.test("a task that is not due tomorrow sends nothing", async () => {
   });
   await call(deps);
   assertEquals(pushes.length, 0);
+});
+
+// "On a birthday, and a week before, I get a push at half past eight." 2026-12-01 is a Tuesday.
+const TUESDAY_0835 = "2026-12-01T07:35:00Z"; // 08:35 in Berlin
+const ANNA: Occasion = {
+  id: "00000000-0000-0000-0000-00000000d001", name: "Anna Test", kind: "birthday", month: 12, day: 8, year: 1980,
+  remindDays: 7,
+};
+const occasionPushes = (pushes: { message: PushMessage }[]) => pushes.filter((p) => p.message.title.includes("Anna Test"));
+
+Deno.test("a week before a birthday the family gets a reminder", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0835, occasions: [ANNA] });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent.includes("occasion"), true);
+  assertEquals(occasionPushes(pushes).length, 1);
+  assertEquals(occasionPushes(pushes)[0].message.title, "🎂 Anna Test");
+  assertEquals(occasionPushes(pushes)[0].message.body, "In 7 Tagen Geburtstag, 46 Jahre");
+});
+
+Deno.test("the occasion reminder is sent only once, however often the timer calls", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0835, occasions: [ANNA] });
+  await call(deps);
+  await call(deps);
+  assertEquals(occasionPushes(pushes).length, 1);
+});
+
+Deno.test("somebody who switched the occasion reminders off gets none", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_0835,
+    occasions: [ANNA],
+    tokens: ["sam-phone", "alex-phone"],
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+    optedOut: { occasions: ["u-sam"] },
+  });
+  await call(deps);
+  assertEquals(occasionPushes(pushes)[0].tokens, ["alex-phone"]);
+});
+
+Deno.test("an occasion that is neither today nor on its reminder day sends nothing", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0835, occasions: [{ ...ANNA, day: 9 }] });
+  await call(deps);
+  assertEquals(occasionPushes(pushes).length, 0);
+});
+
+Deno.test("a store without occasions (before their migration) just sends no occasion reminder", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0835 });
+  delete (deps.store as { loadOccasions?: unknown }).loadOccasions;
+  await call(deps);
+  assertEquals(occasionPushes(pushes).length, 0);
 });

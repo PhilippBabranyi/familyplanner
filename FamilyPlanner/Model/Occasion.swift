@@ -1,0 +1,167 @@
+import Foundation
+
+/// What kind of occasion it is. It decides the symbol and the wording: a day of remembrance is quiet.
+enum OccasionKind: String, CaseIterable, Identifiable {
+    case birthday
+    case deathday
+    case anniversary
+    case other
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .birthday: return "Geburtstag"
+        case .deathday: return "Todestag"
+        case .anniversary: return "Jahrestag"
+        case .other: return "Sonstiges"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .birthday: return "🎂"
+        case .deathday: return "🕯️"
+        case .anniversary: return "💐"
+        case .other: return "📅"
+        }
+    }
+}
+
+/// Something that comes back every year: a birthday, a day of remembrance, an anniversary.
+struct Occasion: Identifiable, Equatable {
+    let id: String
+    var name: String
+    var kind: OccasionKind
+    var month: Int
+    var day: Int
+    /// Year of birth (or of the wedding, ...); only used for "wird 40".
+    var year: Int?
+    /// How many days before the reminder comes; 0 = only on the day itself.
+    var remindDays: Int
+
+    /// The day in a year. The 29th of February is celebrated on the 28th in years without one.
+    func date(in yearNumber: Int, calendar: Calendar = WeekBuilder.calendar()) -> Date? {
+        let isLeap = calendar.range(of: .day, in: .month, for: calendar.date(from: DateComponents(
+            year: yearNumber, month: 2, day: 1
+        )) ?? Date())?.count == 29
+        let dayNumber = (month == 2 && day == 29 && !isLeap) ? 28 : day
+        return calendar.date(from: DateComponents(year: yearNumber, month: month, day: dayNumber))
+    }
+
+    /// The next time it happens, today included.
+    func nextDate(from today: Date, calendar: Calendar = WeekBuilder.calendar()) -> Date? {
+        let start = calendar.startOfDay(for: today)
+        let thisYear = calendar.component(.year, from: start)
+        if let candidate = date(in: thisYear, calendar: calendar), candidate >= start { return candidate }
+        return date(in: thisYear + 1, calendar: calendar)
+    }
+
+    /// Whole days until the next time; 0 = today.
+    func daysUntil(from today: Date, calendar: Calendar = WeekBuilder.calendar()) -> Int? {
+        guard let next = nextDate(from: today, calendar: calendar) else { return nil }
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: today), to: next).day
+    }
+
+    /// How old the person turns (or how many years it is) on the given date; nil without a year or before it.
+    func years(on date: Date, calendar: Calendar = WeekBuilder.calendar()) -> Int? {
+        guard let year else { return nil }
+        let years = calendar.component(.year, from: date) - year
+        return years > 0 ? years : nil
+    }
+
+    /// "Anna Test" with the symbol in front.
+    var titleWithSymbol: String { "\(kind.symbol) \(name)" }
+
+    /// What the line says: "Heute Geburtstag, 46 Jahre", "In 3 Tagen Todestag".
+    func dayText(from today: Date, calendar: Calendar = WeekBuilder.calendar()) -> String {
+        guard let days = daysUntil(from: today, calendar: calendar),
+              let next = nextDate(from: today, calendar: calendar) else { return "" }
+        let when: String
+        switch days {
+        case 0: when = "Heute"
+        case 1: when = "Morgen"
+        default: when = "In \(days) Tagen"
+        }
+        let years = years(on: next, calendar: calendar)
+        switch kind {
+        case .birthday: return years.map { "\(when) Geburtstag, \($0) Jahre" } ?? "\(when) Geburtstag"
+        case .deathday: return days == 0 ? "Heute denken wir an dich" : "\(when) jährt sich der Todestag"
+        case .anniversary: return years.map { "\(when) Jahrestag, \($0) Jahre" } ?? "\(when) Jahrestag"
+        case .other: return when
+        }
+    }
+}
+
+/// What the occasion form delivers.
+struct OccasionDraft: Equatable {
+    /// The occasion that is changed; nil for a new one.
+    var id: String?
+    var name = ""
+    var kind: OccasionKind = .birthday
+    var month = 1
+    var day = 1
+    var year: Int?
+    var remindDays = 7
+
+    init(id: String? = nil, name: String = "", kind: OccasionKind = .birthday, month: Int = 1, day: Int = 1,
+         year: Int? = nil, remindDays: Int = 7) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.month = month
+        self.day = day
+        self.year = year
+        self.remindDays = remindDays
+    }
+
+    init(_ occasion: Occasion) {
+        self.init(
+            id: occasion.id, name: occasion.name, kind: occasion.kind, month: occasion.month, day: occasion.day,
+            year: occasion.year, remindDays: occasion.remindDays
+        )
+    }
+
+    /// The biggest day of the month (February has 29 so that a 29th can be kept).
+    static func lastDay(ofMonth month: Int) -> Int {
+        switch month {
+        case 2: return 29
+        case 4, 6, 9, 11: return 30
+        default: return 31
+        }
+    }
+
+    var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var isValid: Bool {
+        !cleanName.isEmpty && cleanName.count <= 80 && (1...12).contains(month)
+            && (1...Self.lastDay(ofMonth: month)).contains(day) && (0...60).contains(remindDays)
+            && (year.map { (1800...2200).contains($0) } ?? true)
+    }
+
+    /// A day that does not exist in the chosen month (after changing the month) is moved to the last one.
+    mutating func fitDay() { day = min(day, Self.lastDay(ofMonth: month)) }
+}
+
+/// Sorting and picking of the occasions for the lists.
+enum OccasionPlan {
+    /// The next one first. Same day: by name.
+    static func sorted(_ occasions: [Occasion], from today: Date) -> [Occasion] {
+        occasions.sorted { first, second in
+            let a = first.daysUntil(from: today) ?? Int.max
+            let b = second.daysUntil(from: today) ?? Int.max
+            if a != b { return a < b }
+            return first.name.localizedCaseInsensitiveCompare(second.name) == .orderedAscending
+        }
+    }
+
+    /// The ones that happen today.
+    static func today(_ occasions: [Occasion], from today: Date) -> [Occasion] {
+        sorted(occasions, from: today).filter { $0.daysUntil(from: today) == 0 }
+    }
+
+    /// The ones from today up to `days` days ahead (the next few days for the start page).
+    static func upcoming(_ occasions: [Occasion], from today: Date, within days: Int) -> [Occasion] {
+        sorted(occasions, from: today).filter { ($0.daysUntil(from: today) ?? Int.max) <= days }
+    }
+}

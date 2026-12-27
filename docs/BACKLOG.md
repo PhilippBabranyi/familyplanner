@@ -49,6 +49,27 @@ Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, m
 
 ## Später / erst entscheiden
 
+**51 · Wochenrückblick (ruhig, ohne Rangliste)**
+Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen, 9 Aufgaben erledigt“. Soll wie ein Dank
+wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
+Stand: nichts gebaut (Idee vom 27.12.).
+
+**52 · Verfügbarkeit statt Arbeitskalender (Idee, noch nicht entschieden)**
+Die Arbeitskalender lassen sich nicht auslesen. Statt dessen setzt jede Person pro Tag einen groben Stempel (Büro,
+Homeoffice, Reise), als Wochenmuster mit Ausnahmen. Daraus schlägt die App die Abholung vor (siehe 33) und zeigt Engpässe.
+Stand: nur eine Idee.
+
+**53 · „Vielleicht“-Status bei Terminen (Idee)**
+Ein Termin kann „offen“ sein (z. B. Verabredung, die andere Familie hat noch nicht zugesagt) mit einer Erinnerung zum
+Nachfragen. Stand: nur eine Idee.
+
+**54 · Leise Pushes (Idee)**
+Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
+
+**55 · Familienrat-Karte am Sonntag (Idee)**
+Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
+51. Stand: nur eine Idee.
+
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
 landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
@@ -77,30 +98,22 @@ laufen schon. Verkehr und Standort fehlen.
 
 **15 · Home-Assistant-Anbindung**
 Gemeint: Pflanzen gießen, Müllabfuhr usw. aus Home Assistant im Tagesplan.
-Stand: nur Demo-Daten, keine echte Anbindung.
+Stand: nur Demo-Daten, keine echte Anbindung. Vom Eigentümer am 27.12. bewusst im Backlog gelassen (gefällt ihm,
+aber nicht jetzt). Eine tägliche Packliste ist nicht gewünscht.
 
 **14 · Google-Kalender-Anbindung** (könnte später von der App ersetzt werden). Stand: nichts gebaut.
 
 **11 · Geburtstage und Anlässe (jährlich wiederkehrend, mit Symbol und Erinnerung)**
-Gemeint (Entwurf, noch nicht bestätigt): Geburtstage und ähnliche Anlässe werden einmal eingetragen und kommen jedes
-Jahr wieder, mit 🎂 (Geschenk-Symbol 🎁 für die Aufgabe). Optional eine Erinnerung einige Tage vorher und ein Geschenk-
-Aufgabe. Sie erscheinen in der Wochenansicht, in der Morgenmeldung und im Sonntagsausblick.
-Vorschlag für die Auswahl: zwei getrennte Fragen. „Wer hat Geburtstag?" (eine Person aus dem Haushalt oder ein freier Name
-wie ein Verwandter) und „Wer wird erinnert?" (eine Person, mehrere oder alle Erwachsenen; Kinder nur, wenn ausgewählt).
-Stand heute: nicht möglich. Termine wiederholen nur wöchentlich nach Wochentagen, nicht jährlich; eine Uhrzeit ist Pflicht;
-„Für" meint, wer den Termin hat, nicht wer Geburtstag hat; Wecker gibt es nur mit einer ausgewählten Person.
-Behelf bis dahin: Einzeltermin mit 🎂 im Titel und „Für: Alle", jedes Jahr neu.
-Antworten des Eigentümers (19.12.): Alle Freunde und Bekannte, nicht nur die Familie. Auch Todestage und ähnliche
-Gedenktage (z. B. von einer verstorbenen Verwandten); also eine Art je Anlass: Geburtstag, Todestag, Jahrestag, sonstiges,
-mit passendem Symbol (bei Todestagen ein ruhiges, kein 🎂). Geburtsjahr optional (für „wird 70"). Die Erinnerung ist pro
-Person einstellbar (jede Person wählt selbst, wie viele Tage vorher). Die Geschenk-Aufgabe ist pro Anlass wählbar, nicht
-automatisch. Kontakte-App als Quelle: unschlüssig, aber als Hilfe für den ersten Import willkommen (braucht Zugriffserlaubnis).
-Noch offen: Standardwerte für die Erinnerung (z. B. 7 Tage vorher und am Tag selbst) und ob Gedenktage in der Morgenmeldung
-leiser formuliert werden sollen.
-Technik: eigene Tabelle (Anlass: Name, Monat, Tag, optional Jahr, Tage vorher, wer erinnert wird), nicht der bestehende
-Kalender umgebaut, damit App, Uhr, Widget und Tagesmeldung nicht alle eine neue Wiederholungsart lernen müssen.
-Berührt die Datenbank (Migration, Zugriffsregeln): braucht deine Freigabe und zuerst Tests, auch mit einer fremden
-Familie. Echte Namen und Geburtstage bleiben nur in Supabase, nie im Repository.
+Stand: Schritt 1 gebaut (PR offen). Braucht SQL (`20261227230000_occasions.sql`: Tabelle `family_occasions`, Schalter
+`occasions` bei den Push-Einstellungen) und ein Deploy von `daily-digest`. Gebaut: Anlässe mit Art (Geburtstag 🎂,
+Todestag 🕯️, Jahrestag 💐, sonstiges 📅), Tag und Monat, freiwilligem Jahr („wird 46“), Erinnerung „n Tage vorher“ (pro
+Anlass, Standard 7) und immer am Tag selbst um 8:30 Uhr; Todestage ruhig formuliert („Heute denken wir an dich“); der
+29. Februar wird in anderen Jahren am 28. gefeiert. In der App: Mehr > Anlässe (Liste, nächster zuerst, Plus,
+Bearbeiten, Wischen zum Löschen) und eine Zeile auf der Startseite für heute und die nächsten zwei Tage. Schalter
+„Anlässe“ bei den Benachrichtigungen.
+Offen (Schritt 2): Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro Anlass (wählbar),
+Erinnerung pro Person statt pro Anlass, Import aus der Kontakte-App, Backup. Echte Namen und Geburtstage bleiben nur in
+Supabase, nie im Repository.
 
 **12 · Reisen, verknüpft mit Aufgaben**
 Stand: nichts. Abwesenheiten mit Packlisten-Angebot gibt es (siehe Erledigt), Reisen als eigene Sache nicht.
