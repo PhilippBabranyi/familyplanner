@@ -937,7 +937,7 @@ Deno.test("a gift task that could not be made is tried again the next time", asy
 
 Deno.test("the Sunday outlook names the occasions of the coming week", async () => {
   // 2026-12-06 is a Sunday; the evening push looks at Monday 7th to Sunday 13th.
-  const { deps, pushes } = setup({ now: "2026-12-06T17:05:00Z", occasions: [ANNA] });
+  const { deps, pushes } = setup({ now: "2026-12-06T18:02:00Z", occasions: [ANNA] });
   await call(deps);
   const week = pushes.find((p) => p.message.body.includes("Anna Test"));
   assertEquals(week?.message.body.includes("🎂 Anna Test: Di"), true);
