@@ -80,12 +80,17 @@ niemand angefasst hat. Erster Schritt dahin ist die Geschenk-Aufgabe bei den Anl
 Wer hatte zuletzt einen freien Abend oder Zeit für sich? Kein Ranking und keine Kontrolle, sondern ein leiser Hinweis
 („seit drei Wochen kein freier Abend“). Hängt mit 32 (Fairness-Übersicht) zusammen. Stand: Idee vom 27.12.
 
-**58 · Wegbringen am Morgen (Drop-off) als eigener Punkt**
-Die App bildet bisher nur das Abholen ab, nicht das Wegbringen am Morgen. Gemeint: eine feste Gewohnheit „Wegbringen“
-mit einer Standardperson, Ausnahmen für einzelne Tage („brauche Unterstützung“, „nicht da“), Hinweis in der
-Morgenmeldung und bei Abwesenheit der Standardperson. In den Ferien entfällt es. Noch zu klären: Soll es wie die
-Abholung aufgebaut werden (Zeit, Fahrer, Erinnerung)? Echte Orte, Zeiten und Namen stehen nur in Supabase, nie hier.
-Stand: nichts gebaut, Entscheidung offen (Hinweis vom 27.12.).
+**58 · Wegbringen am Morgen (Drop-off), gleiche Funktionen wie die Abholung**
+Entscheidung des Eigentümers (27.12.): Das Wegbringen soll genauso funktionieren wie die Abholung, damit man es
+gewohnt ist: Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag („brauche Unterstützung“, „nicht da“), Erinnerung
+zum Losfahren, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten, Hinweis wenn der Fahrer nicht kann. Echte Orte,
+Zeiten und Namen stehen nur in Supabase, nie hier. Berührt die Datenbank (Migration): braucht deine Freigabe und Tests.
+Stand: nichts gebaut; offene Fragen siehe Antwort vom 27.12. (Standardfahrer, Zeit, Erinnerung, Anzeige).
+
+**59 · Redesign und Review der Oberfläche (Backlog)**
+Die ganze App einmal mit frischem Blick durchgehen: einheitliche Abstände und Schriften, Startseite, Woche, Aufgaben,
+Listen, Mehr; ruhiges, klares Bild nach den Apple-Standards. Mit Screenshots aus der CI als Grundlage und kleinen
+Schritten statt einem großen Umbau. Stand: Wunsch vom 27.12., nichts begonnen.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
