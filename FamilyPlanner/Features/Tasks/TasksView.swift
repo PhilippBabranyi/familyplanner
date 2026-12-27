@@ -76,7 +76,7 @@ struct TasksView: View {
         let tasks = model.board.newTasks
         SectionLabel(title: "Neu", count: tasks.count).listCard(top: 8)
         if tasks.isEmpty {
-            if !model.isLoading {
+            if model.hasLoaded {
                 Text(EmptyTexts.noNewTasks)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.muted)
@@ -110,7 +110,7 @@ struct TasksView: View {
         let lanes = model.runningLanes
         let total = lanes.reduce(0) { $0 + $1.tasks.count }
         SectionLabel(title: "Läuft", count: total).listCard(top: 12)
-        if lanes.isEmpty, !model.isLoading {
+        if lanes.isEmpty, model.hasLoaded {
             Text(EmptyTexts.noRunningTasks)
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.muted)
