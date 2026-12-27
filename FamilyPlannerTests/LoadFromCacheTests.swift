@@ -110,11 +110,36 @@ final class LoadFromCacheTests: XCTestCase {
         XCTAssertNotNil(model.board.shownUntil, "the same limits as after a real load")
     }
 
+    func testTheKeptTasksAlreadyKnowWhoIAmSoTheListsDoNotShuffleLater() async {
+        let model = TasksViewModel(source: DemoDataSource())
+        await model.loadFromCache()
+        XCTAssertEqual(model.myName, "Alex")
+        XCTAssertTrue(model.hasLoaded)
+    }
+
+    func testTheListsAppearTogetherWithMyName() async {
+        let model = TasksViewModel(source: DemoDataSource())
+        await model.load()
+        XCTAssertEqual(model.myName, "Alex")
+        XCTAssertTrue(model.hasLoaded)
+    }
+
+    func testEmptyTextsStayWhileReloadingOnceLoaded() async {
+        let model = TasksViewModel(source: DemoDataSource())
+        XCTAssertFalse(model.hasLoaded, "before anything is known, no 'nothing here' text")
+        await model.load()
+        XCTAssertTrue(model.hasLoaded)
+        let reload = Task { await model.load() }
+        XCTAssertTrue(model.hasLoaded, "a reload must not hide the texts again (they would pop back in and shift)")
+        await reload.value
+    }
+
     func testNothingKeptShowsNoErrorInTheTasks() async {
         let model = TasksViewModel(source: FailingSource())
         await model.loadFromCache()
         XCTAssertNil(model.errorMessage)
         XCTAssertTrue(model.board.tasks.isEmpty)
+        XCTAssertFalse(model.hasLoaded)
     }
 
     func testTheKeptTasksNeverReplaceTheRealOnes() async {

@@ -10,6 +10,9 @@ final class TasksViewModel: ObservableObject {
     @Published private(set) var board = TaskBoard(tasks: [])
     @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
+    /// True as soon as the board has been filled once (kept answers or server). The empty-list texts wait for it, but
+    /// not for every later reload: otherwise they appear after each reload and push everything below down.
+    @Published private(set) var hasLoaded = false
     /// Display name of the signed-in person: their list comes first on the tasks page.
     @Published private(set) var myName: String?
     /// Title of the task that was just deleted, as long as it can still be taken back.
@@ -43,9 +46,12 @@ final class TasksViewModel: ObservableObject {
             var loaded = try await source.loadTasks()
             loaded.shownUntil = Self.listHorizon(from: now())
             loaded.archiveCutoff = TaskBoard.cutoff(from: now())
-            board = loaded
-            errorMessage = nil
+            // The name decides the order of the lists ("du" first): ask for it before showing the board, so that the
+            // lists are not shuffled a moment after they appeared.
             if let name = try? await source.currentMemberName() { myName = name }
+            board = loaded
+            hasLoaded = true
+            errorMessage = nil
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
@@ -60,7 +66,11 @@ final class TasksViewModel: ObservableObject {
               !isLoading else { return }
         kept.shownUntil = Self.listHorizon(from: now())
         kept.archiveCutoff = TaskBoard.cutoff(from: now())
+        if myName == nil, let name = try? await CacheFirst.run({ try await source.currentMemberName() }) {
+            myName = name
+        }
         board = kept
+        hasLoaded = true
     }
 
     func members() async -> [Member] {
