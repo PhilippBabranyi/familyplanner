@@ -39,6 +39,8 @@ struct Occasion: Identifiable, Equatable {
     var year: Int?
     /// How many days before the reminder comes; 0 = only on the day itself.
     var remindDays: Int
+    /// True if a task "Geschenk: <name>" is made a week before (never for a day of remembrance).
+    var giftTask = false
 
     /// The day in a year. The 29th of February is celebrated on the 28th in years without one.
     func date(in yearNumber: Int, calendar: Calendar = WeekBuilder.calendar()) -> Date? {
@@ -68,6 +70,23 @@ struct Occasion: Identifiable, Equatable {
         guard let year else { return nil }
         let years = calendar.component(.year, from: date) - year
         return years > 0 ? years : nil
+    }
+
+    /// True if the occasion happens on this day (the 29th of February on the 28th in other years).
+    func happens(on day: Date, calendar: Calendar = WeekBuilder.calendar()) -> Bool {
+        let start = calendar.startOfDay(for: day)
+        return date(in: calendar.component(.year, from: start), calendar: calendar) == start
+    }
+
+    /// What the day is, without "today" or "in 3 days": "Geburtstag, 46 Jahre", "Todestag", "Jahrestag, 10 Jahre".
+    func label(on day: Date, calendar: Calendar = WeekBuilder.calendar()) -> String {
+        let years = years(on: day, calendar: calendar)
+        switch kind {
+        case .birthday: return years.map { "Geburtstag, \($0) Jahre" } ?? "Geburtstag"
+        case .deathday: return "Todestag"
+        case .anniversary: return years.map { "Jahrestag, \($0) Jahre" } ?? "Jahrestag"
+        case .other: return "Anlass"
+        }
     }
 
     /// "Anna Test" with the symbol in front.
@@ -103,9 +122,10 @@ struct OccasionDraft: Equatable {
     var day = 1
     var year: Int?
     var remindDays = 7
+    var giftTask = false
 
     init(id: String? = nil, name: String = "", kind: OccasionKind = .birthday, month: Int = 1, day: Int = 1,
-         year: Int? = nil, remindDays: Int = 7) {
+         year: Int? = nil, remindDays: Int = 7, giftTask: Bool = false) {
         self.id = id
         self.name = name
         self.kind = kind
@@ -113,14 +133,18 @@ struct OccasionDraft: Equatable {
         self.day = day
         self.year = year
         self.remindDays = remindDays
+        self.giftTask = giftTask
     }
 
     init(_ occasion: Occasion) {
         self.init(
             id: occasion.id, name: occasion.name, kind: occasion.kind, month: occasion.month, day: occasion.day,
-            year: occasion.year, remindDays: occasion.remindDays
+            year: occasion.year, remindDays: occasion.remindDays, giftTask: occasion.giftTask
         )
     }
+
+    /// A day of remembrance gets no gift task, whatever the switch says.
+    var wantsGiftTask: Bool { giftTask && kind != .deathday }
 
     /// The biggest day of the month (February has 29 so that a 29th can be kept).
     static func lastDay(ofMonth month: Int) -> Int {
@@ -158,6 +182,13 @@ enum OccasionPlan {
     /// The ones that happen today.
     static func today(_ occasions: [Occasion], from today: Date) -> [Occasion] {
         sorted(occasions, from: today).filter { $0.daysUntil(from: today) == 0 }
+    }
+
+    /// The ones that happen on a day (for the week).
+    static func on(_ day: Date, _ occasions: [Occasion]) -> [Occasion] {
+        occasions.filter { $0.happens(on: day) }.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
     }
 
     /// The ones from today up to `days` days ahead (the next few days for the start page).

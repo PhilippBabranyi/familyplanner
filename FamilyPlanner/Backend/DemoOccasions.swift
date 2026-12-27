@@ -15,7 +15,7 @@ extension DemoDataSource {
     func saveOccasion(_ draft: OccasionDraft) async throws {
         let saved = Occasion(
             id: draft.id ?? UUID().uuidString, name: draft.cleanName, kind: draft.kind, month: draft.month,
-            day: draft.day, year: draft.year, remindDays: draft.remindDays
+            day: draft.day, year: draft.year, remindDays: draft.remindDays, giftTask: draft.wantsGiftTask
         )
         if let index = occasions.firstIndex(where: { $0.id == saved.id }) {
             occasions[index] = saved
@@ -25,6 +25,10 @@ extension DemoDataSource {
     }
 
     func deleteOccasion(id: String) async throws { occasions.removeAll { $0.id == id } }
+
+    func loadOccasionDays() async -> Int? { occasionDays }
+
+    func setOccasionDays(_ days: Int?) async throws { occasionDays = days }
 
     /// Replaces the occasions of the demo (tests).
     func setOccasions(_ new: [Occasion]) { occasions = new }

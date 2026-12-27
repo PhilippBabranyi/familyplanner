@@ -4,6 +4,10 @@ import UserNotifications
 struct RootView: View {
     @ObservedObject var auth: AuthModel
     let dataSource: FamilyDataSource
+    /// The demo (previews and UI tests) has invented contacts; the real app reads the contacts app on request.
+    private var contacts: ContactBirthdayProviding {
+        dataSource is DemoDataSource ? DemoContacts() : SystemContacts()
+    }
     @StateObject private var tasks: TasksViewModel
     @StateObject private var lists: ListsViewModel
     @StateObject private var week: WeekViewModel
@@ -219,7 +223,7 @@ struct RootView: View {
         case .start:
             StartView(model: week, weather: weather, occasions: occasions) { route = $0 }
         case .week:
-            WeekView(model: week, weather: weather, openTask: openTask)
+            WeekView(model: week, weather: weather, occasions: occasions, openTask: openTask)
         case .tasks:
             TasksView(model: tasks)
         case .lists:
@@ -227,7 +231,7 @@ struct RootView: View {
         case .more:
             MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
         case .occasions:
-            OccasionsView(model: occasions, back: { route = .more })
+            OccasionsView(model: occasions, contacts: contacts, back: { route = .more })
         case .notifications:
             NotificationsView(source: dataSource, back: { route = .more })
         case .diagnosis:

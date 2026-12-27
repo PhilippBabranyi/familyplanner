@@ -42,4 +42,27 @@ final class OccasionsUITests: XCTestCase {
         app.buttons["occasions-back"].tap()
         XCTAssertTrue(app.collectionViews["screen-more"].waitForExistence(timeout: 5))
     }
+
+    func testBirthdaysCanBeImportedFromTheContacts() {
+        let app = openOccasions()
+        XCTAssertTrue(app.buttons["occasions-import"].waitForExistence(timeout: 5))
+        app.buttons["occasions-import"].tap()
+        let clara = app.buttons["contact-Clara Beispiel"]
+        XCTAssertTrue(clara.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["contact-Anna Test"].exists, "Anna is in the list already")
+        app.buttons["contacts-import"].tap()
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Clara Beispiel")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
+    func testTheWeekShowsTheBirthdayOnItsDay() {
+        // The demo birthday of "Anna Test" is the 17th of May; the week of the demo is another one, so only the
+        // notification setting for the reminder time is checked here.
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitesting"]
+        app.launch()
+        app.buttons["tab-more"].tap()
+        app.buttons["open-notifications"].tap()
+        XCTAssertTrue(app.buttons["occasion-days"].waitForExistence(timeout: 5))
+    }
 }

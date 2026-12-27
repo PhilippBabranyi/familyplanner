@@ -4,6 +4,7 @@ import SwiftUI
 struct WeekView: View {
     @ObservedObject var model: WeekViewModel
     @ObservedObject var weather: WeatherModel
+    @ObservedObject var occasions: OccasionsModel
     /// Opens the form of a task that is shown in the week.
     var openTask: (String) -> Void = { _ in }
     @State private var selectedDay: Weekday?
@@ -37,6 +38,9 @@ struct WeekView: View {
                     if childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil {
                         PickupCard(model: model, day: day, child: child)
                     }
+                }
+                ForEach(OccasionPlan.on(model.shownDate(of: day), occasions.occasions)) { occasion in
+                    OccasionCard(occasion: occasion, day: model.shownDate(of: day))
                 }
                 if let forecast = weather.weather(on: dayText(day)) {
                     WeatherCard(weather: forecast)

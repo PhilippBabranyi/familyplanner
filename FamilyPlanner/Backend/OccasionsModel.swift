@@ -55,6 +55,23 @@ final class OccasionsModel: ObservableObject {
         return true
     }
 
+    /// Saves several new occasions at once (the import from the contacts). Returns how many were saved; the list is
+    /// loaded once at the end. If one fails the rest is not tried and the error is shown.
+    func saveAll(_ drafts: [OccasionDraft]) async -> Int {
+        var saved = 0
+        for draft in drafts where draft.isValid {
+            do {
+                try await source.saveOccasion(draft)
+                saved += 1
+            } catch {
+                errorMessage = MissingMigration.message("Nicht alle Anlässe konnten gespeichert werden.", error: error)
+                break
+            }
+        }
+        if saved > 0 { await load() }
+        return saved
+    }
+
     @discardableResult
     func delete(id: String) async -> Bool {
         do {

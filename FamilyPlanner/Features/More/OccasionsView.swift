@@ -3,7 +3,9 @@ import SwiftUI
 /// "Mehr > Anlässe": birthdays, days of remembrance and anniversaries that come back every year, the next one first.
 struct OccasionsView: View {
     @ObservedObject var model: OccasionsModel
+    let contacts: ContactBirthdayProviding
     let back: () -> Void
+    @State private var showsContacts = false
     @State private var editor: OccasionEditorTarget?
     @State private var deleting: Occasion?
 
@@ -23,6 +25,13 @@ struct OccasionsView: View {
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
+                Button { showsContacts = true } label: {
+                    Label("Aus Kontakten importieren", systemImage: "person.crop.circle.badge.plus")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("occasions-import")
             }
             .listCard(top: 24)
             if model.occasions.isEmpty, model.hasLoaded {
@@ -56,6 +65,9 @@ struct OccasionsView: View {
             name: { $0.name },
             onDelete: { occasion in Task { _ = await model.delete(id: occasion.id) } }
         )
+        .sheet(isPresented: $showsContacts) {
+            ContactImportSheet(model: model, contacts: contacts)
+        }
         .sheet(item: $editor) { target in
             OccasionFormSheet(model: model, target: target)
         }

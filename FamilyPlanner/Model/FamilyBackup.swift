@@ -15,6 +15,17 @@ enum FamilyBackup {
         var tasks: [TaskEntry]
         var lists: [ListEntry]
         var pickups: [Pickup]
+        var occasions: [OccasionEntry]
+    }
+
+    private struct OccasionEntry: Encodable {
+        var name: String
+        var kind: String
+        var month: Int
+        var day: Int
+        var year: Int?
+        var remindDays: Int
+        var giftTask: Bool
     }
 
     private struct Entry: Encodable {
@@ -79,6 +90,7 @@ enum FamilyBackup {
         let taskBoard = try await board
         let memberList = try await members
         let listEntries = try await listEntries(from: source)
+        let occasionList = await source.loadOccasions()
         let shared = loaded.first ?? CalendarData()
         let file = File(
             createdAt: ISO8601DateFormatter().string(from: now),
@@ -87,7 +99,8 @@ enum FamilyBackup {
             holidays: shared.holidays.map { Holiday(name: $0.name, startsOn: $0.startsOn, endsOn: $0.endsOn) },
             tasks: taskBoard.tasks.map(taskEntry),
             lists: listEntries,
-            pickups: loaded.flatMap(pickups)
+            pickups: loaded.flatMap(pickups),
+            occasions: occasionList.map(occasionEntry)
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -135,6 +148,13 @@ enum FamilyBackup {
             title: task.title, assignee: task.assignee, dueOn: task.dueOn, dueTime: task.dueTime,
             status: task.status.databaseValue, cashCents: task.cashCents, alarmMinutes: task.alarmMinutes,
             note: task.note.isEmpty ? nil : task.note
+        )
+    }
+
+    private static func occasionEntry(_ occasion: Occasion) -> OccasionEntry {
+        OccasionEntry(
+            name: occasion.name, kind: occasion.kind.rawValue, month: occasion.month, day: occasion.day,
+            year: occasion.year, remindDays: occasion.remindDays, giftTask: occasion.giftTask
         )
     }
 
