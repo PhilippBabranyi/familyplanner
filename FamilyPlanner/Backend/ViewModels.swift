@@ -241,11 +241,6 @@ final class WeekViewModel: ObservableObject {
         focusedDay = Weekday(rawValue: (number + 5) % 7 + 1)
     }
 
-    /// Back to the current week with today picked.
-    func goToToday() {
-        focus(on: today)
-    }
-
     /// The requested day, once: the view calls this and the request is gone.
     func takeFocusedDay() -> Weekday? {
         defer { focusedDay = nil }
