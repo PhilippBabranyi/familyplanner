@@ -55,14 +55,16 @@ final class OccasionsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
 
-    func testTheWeekShowsTheBirthdayOnItsDay() {
-        // The demo birthday of "Anna Test" is the 17th of May; the week of the demo is another one, so only the
-        // notification setting for the reminder time is checked here.
+    func testTheNotificationSettingsOfferTheReminderTimeForOccasions() {
         let app = XCUIApplication()
         app.launchArguments = ["-uitesting"]
         app.launch()
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 10))
         app.buttons["tab-more"].tap()
+        XCTAssertTrue(app.buttons["open-notifications"].waitForExistence(timeout: 5))
         app.buttons["open-notifications"].tap()
-        XCTAssertTrue(app.buttons["occasion-days"].waitForExistence(timeout: 5))
+        // A menu picker can show up as a button or as a pop-up button: look for the identifier among all elements.
+        let setting = app.descendants(matching: .any)["occasion-days"]
+        XCTAssertTrue(setting.waitForExistence(timeout: 8))
     }
 }
