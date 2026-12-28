@@ -80,7 +80,7 @@ export interface PickupNote {
 /** The pickup of one child: times, who picks up, changes for single days and what to take along. */
 export interface ChildData {
   id: string;
-  /** First name of the child; the pickup is called "Pickup <name>". */
+  /** First name of the child; the pickup is called "Abholung <name>". */
   name: string;
   /** The "take along" rhythm: a note counts from its start day until a later one for the same weekday. */
   pickupNotes: PickupNote[];
@@ -118,7 +118,7 @@ export interface FamilyData {
 /** The pickup of one child on one day. */
 export interface ChildDay {
   childId: string;
-  /** "Pickup Kim" */
+  /** "Abholung Kim" */
   label: string;
   pickup: string | null;
   /** Name of the person who picks up, or null if nobody is entered. */
@@ -262,7 +262,7 @@ export function bringNote(child: ChildData, date: string, inHoliday: boolean): s
 
 /** How the pickup of a child is called. */
 export function pickupLabel(child: ChildData): string {
-  return `Pickup ${child.name}`;
+  return `Abholung ${child.name}`;
 }
 
 /** True if somebody is away on that day: an absence includes the day and names them (or the whole family). */
@@ -394,9 +394,9 @@ const EVENING_TITLES = ["🌙 Morgen auf dem Plan", "🎒 Kurz vorausgeschaut: m
 const MAX_ITEM_LINES = 4;
 const MAX_TASK_NAMES = 3;
 
-/** "Pickup Kim" -> "Kim" */
+/** "Abholung Kim" -> "Kim" */
 function nameOfLabel(label: string): string {
-  return label.replace(/^Pickup /, "");
+  return label.replace(/^Abholung /, "");
 }
 
 function withPerson(title: string, person: string | null): string {

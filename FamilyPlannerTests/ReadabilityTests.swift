@@ -1,0 +1,46 @@
+import SwiftUI
+import UIKit
+import XCTest
+@testable import FamilyPlanner
+
+/// "I can hardly read the number at the bell and the notes on the coloured cards."
+/// Small text needs a contrast of at least 4.5 : 1 to what is behind it (WCAG 2, level AA).
+final class ReadabilityTests: XCTestCase {
+    private let smallest = 4.5
+
+    /// Relative luminance of a colour, as WCAG defines it.
+    private func luminance(_ color: Color) -> Double {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        func linear(_ value: CGFloat) -> Double {
+            let value = Double(value)
+            return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    private func contrast(_ one: Color, _ other: Color) -> Double {
+        let values = [luminance(one), luminance(other)].sorted()
+        return (values[1] + 0.05) / (values[0] + 0.05)
+    }
+
+    func testTheCalculationKnowsBlackOnWhite() {
+        XCTAssertEqual(contrast(.black, .white), 21, accuracy: 0.1)
+        XCTAssertLessThan(contrast(Theme.surface, Theme.peach), smallest, "the old number at the bell")
+    }
+
+    func testTheNumberAtTheBellCanBeRead() {
+        XCTAssertGreaterThanOrEqual(contrast(Theme.surface, Theme.badge), smallest)
+    }
+
+    func testANoteCanBeReadOnTheCardOfEveryPerson() {
+        for (index, color) in AssigneePalette.colors.enumerated() {
+            XCTAssertGreaterThanOrEqual(contrast(TaskCard.noteColor, color), smallest, "colour \(index)")
+        }
+    }
+
+    func testTheNamesInTheMenuCanBeRead() {
+        XCTAssertGreaterThanOrEqual(contrast(Theme.accent, Theme.sageLight), smallest, "the open page")
+        XCTAssertGreaterThanOrEqual(contrast(Theme.muted, Theme.surface), smallest, "the other pages")
+    }
+}

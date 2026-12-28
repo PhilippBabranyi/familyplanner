@@ -52,7 +52,7 @@ struct AbsenceFormSheet: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(affected == nil ? "Weiter" : "Speichern") { next() }
+                    Button(affected == nil ? "Weiter" : "Sichern") { next() }
                         .disabled(!canContinue || isSaving)
                         .accessibilityIdentifier("absence-save")
                 }

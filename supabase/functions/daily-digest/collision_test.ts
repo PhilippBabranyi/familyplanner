@@ -92,8 +92,8 @@ Deno.test("the morning and the evening push warn right below the pickup", () => 
   const plan = planDay(family([appointment("15:00", "Sam")]), THURSDAY);
   for (const slot of ["morning", "evening"] as const) {
     const lines = buildDigest(slot, plan, () => 0).body.split("\n");
-    assertEquals(lines[0], "Pickup Kim 15:20 (Sam)");
-    assertEquals(lines[1], "⚠️ Sam: 15:00 Zahnarzt kollidiert mit Pickup Kim 15:20");
+    assertEquals(lines[0], "Abholung Kim 15:20 (Sam)");
+    assertEquals(lines[1], "⚠️ Sam: 15:00 Zahnarzt kollidiert mit Abholung Kim 15:20");
   }
 });
 

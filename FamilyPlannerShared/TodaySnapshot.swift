@@ -47,7 +47,7 @@ struct TodaySnapshot: Codable, Equatable {
     let madeAt: Date
     /// The name of the holiday, if today is one. There is no pickup then.
     let holiday: String?
-    /// "Pickup Kim 15:20 · Sam", or "Pickup Kim 15:20 · noch niemand eingetragen". Nil: no pickup today.
+    /// "Abholung Kim 15:20 · Sam", or "Abholung Kim 15:20 · noch niemand eingetragen". Nil: no pickup today.
     let pickup: String?
     let entries: [Entry]
     /// "Bargeld heute: 5,00 €", nil if nothing is needed.

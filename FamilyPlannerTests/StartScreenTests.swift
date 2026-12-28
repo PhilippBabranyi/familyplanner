@@ -56,26 +56,23 @@ final class SeedSpreadTests: XCTestCase {
     }
 }
 
-/// "The first button is the only one without text. Let us call it Home."
+/// "The first button is called Home." That every button shows its name is checked in `BottomBarUITests`.
 final class HomeTabTests: XCTestCase {
     func testTheFirstButtonIsCalledHome() {
         XCTAssertEqual(Route.start.title, "Home")
         XCTAssertEqual(Route.tabs.first, .start)
     }
 
-    func testTheSelectedButtonNamesItselfEvenOnTheStartScreen() {
-        for selected in Route.tabs {
-            XCTAssertTrue(FloatingTabBar.showsLabel(for: selected, selection: selected))
+    func testExactlyTheOpenPageIsHighlighted() {
+        for open in Route.tabs {
+            let highlighted = Route.tabs.filter { FloatingTabBar.isSelected($0, selection: open) }
+            XCTAssertEqual(highlighted, [open])
         }
     }
 
-    func testOnlyTheSelectedButtonShowsItsName() {
-        XCTAssertFalse(FloatingTabBar.showsLabel(for: .week, selection: .start))
-        XCTAssertFalse(FloatingTabBar.showsLabel(for: .start, selection: .week))
-    }
-
     func testAPageUnderMoreHighlightsMore() {
-        XCTAssertTrue(FloatingTabBar.showsLabel(for: .more, selection: .diagnosis))
-        XCTAssertFalse(FloatingTabBar.showsLabel(for: .start, selection: .diagnosis))
+        for page in [Route.diagnosis, .notifications, .occasions] {
+            XCTAssertEqual(Route.tabs.filter { FloatingTabBar.isSelected($0, selection: page) }, [.more])
+        }
     }
 }

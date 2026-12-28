@@ -89,11 +89,11 @@ struct PickupSheet: View {
                 holidaySection
             }
             .softFormStyle()
-            .navigationTitle("\(model.children.count > 1 ? "Pickup" : model.pickupLabel) & Ferien")
+            .navigationTitle("\(model.children.count > 1 ? "Abholung" : model.pickupLabel) & Ferien")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
+                    Button("Abbrechen") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", action: save)
@@ -164,7 +164,7 @@ struct PickupSheet: View {
         } header: {
             Text("Ferien")
         } footer: {
-            Text("In den Ferien gibt es kein Pickup, und Serien mit „Nicht in den Ferien“ pausieren.")
+            Text("In den Ferien gibt es keine Abholung, und Serien mit „Nicht in den Ferien“ pausieren.")
         }
     }
 

@@ -11,6 +11,8 @@ struct ListsView: View {
     @State private var toRename: CustomList?
     @State private var renameName = ""
     @State private var copyName = ""
+    /// True while the name of a new list is typed; the plus sets it.
+    @FocusState private var isNaming: Bool
     /// The archive is closed whenever the page is opened.
     @State private var showsArchive = false
 
@@ -25,6 +27,24 @@ struct ListsView: View {
     }
 
     private var overview: some View {
+        ScrollViewReader { scroll in
+            lists.addButton(identifier: "add-list") { nameNewList(scroll) }
+        }
+    }
+
+    /// The plus leads to the field for the name. That field is at the top and may have left the screen.
+    private func nameNewList(_ scroll: ScrollViewProxy) {
+        Task {
+            withAnimation { scroll.scrollTo(Self.top, anchor: .top) }
+            // The list builds the field only when it is on the screen again.
+            try? await Task.sleep(for: .milliseconds(400))
+            isNaming = true
+        }
+    }
+
+    private static let top = "lists-top"
+
+    private var lists: some View {
         List {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Listen")
@@ -36,6 +56,7 @@ struct ListsView: View {
                 addRow
             }
             .listCard(top: 24)
+            .id(Self.top)
             if model.lists.isEmpty {
                 Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")
                     .font(.system(size: 15))
@@ -105,6 +126,7 @@ struct ListsView: View {
             TextField("Neue Liste", text: $draft)
                 .font(.system(size: 15))
                 .submitLabel(.done)
+                .focused($isNaming)
                 .onSubmit(create)
                 .padding(.horizontal, 20)
                 .frame(height: 52)

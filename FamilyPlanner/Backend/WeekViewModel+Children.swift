@@ -38,7 +38,7 @@ extension WeekViewModel {
 
     var shownPlan: WeekPlan { shownWeekPlan() }
 
-    /// How the pickup is called, e.g. "Pickup Kim".
+    /// How the pickup is called, e.g. "Abholung Kim".
     func childLabel(for child: String? = nil) -> String { calendarData(for: child).pickupLabel }
 
     var pickupLabel: String { childLabel() }
@@ -57,7 +57,7 @@ extension WeekViewModel {
 
     /// Enters who picks up on any day (`yyyy-MM-dd`), or nobody (nil).
     func setPickupDriver(dayText: String, memberId: String?, child: String? = nil) async -> Bool {
-        await change("Der Pickup konnte nicht gespeichert werden.") {
+        await change("Die Abholung konnte nicht gespeichert werden.") {
             try await $0.setPickupDriver(day: dayText, memberId: memberId, child: child)
         }
     }

@@ -64,6 +64,9 @@ struct TaskCard: View {
     let actionTitle: String
     let advance: () -> Void
 
+    /// The card has the colour of the person; grey text cannot be read on it.
+    static let noteColor = Theme.text
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(task.title)
@@ -73,7 +76,7 @@ struct TaskCard: View {
             if !task.note.isEmpty {
                 Text(task.note)
                     .font(.system(size: 14))
-                    .foregroundStyle(Theme.muted)
+                    .foregroundStyle(Self.noteColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("task-note-\(task.id)")
             }
@@ -110,7 +113,7 @@ struct TaskCard: View {
     }
 
     private var personName: String {
-        task.assignee ?? "Keiner zuständig"
+        task.assignee ?? "Niemand"
     }
 
     /// "Alex · bis 4.12." and, if cash is needed, " · 5 €".

@@ -206,7 +206,7 @@ struct TasksView: View {
         Button(title, action: action)
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(Theme.muted)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .accessibilityIdentifier(id)
     }
 

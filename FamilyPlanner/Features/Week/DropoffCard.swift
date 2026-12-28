@@ -24,7 +24,7 @@ struct DropoffHeaderButton: View {
             Image(systemName: "figure.walk")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.text)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .background(Theme.surface, in: Circle())
         }
         .buttonStyle(.plain)
@@ -53,6 +53,7 @@ struct DropoffCard: View {
                 if time != nil { driverMenu }
                 changeMenu
             }
+            .padding(.vertical, -DayChip.extraReach)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -110,7 +111,7 @@ struct DropoffCard: View {
                 Text(driverText(name: name, away: away))
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
-            .dropoffChip()
+            .dayChip()
         }
         .accessibilityIdentifier("dropoff-driver")
     }
@@ -138,7 +139,7 @@ struct DropoffCard: View {
                 Text("Nur dieser Tag")
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
-            .dropoffChip()
+            .dayChip()
         }
         .accessibilityIdentifier("dropoff-override")
     }
@@ -170,15 +171,5 @@ struct DropoffCard: View {
 
     private func apply(_ change: PickupOverride?) {
         Task { _ = await model.setDropoffOverride(day: day, override: change, child: child.id) }
-    }
-}
-
-private extension View {
-    func dropoffChip() -> some View {
-        font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Theme.text)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Theme.surface, in: Capsule())
     }
 }

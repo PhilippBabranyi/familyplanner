@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// "Ferien: Winterferien · kein Pickup", shown on a day inside the holidays.
+/// "Ferien: Winterferien · keine Abholung", shown on a day inside the holidays.
 struct HolidayChip: View {
     let name: String
 
     var body: some View {
-        Text("Ferien: \(name) · kein Pickup")
+        Text("Ferien: \(name) · keine Abholung")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 14)
@@ -28,6 +28,8 @@ struct AbsenceChip: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .background(Theme.butter, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
             .onTapGesture(perform: onEdit)
             .contextMenu {
                 Button("Bearbeiten", systemImage: "pencil", action: onEdit)

@@ -1,43 +1,18 @@
 import SwiftUI
 
-/// Stand-in for screens that are not built yet.
-struct PlaceholderView: View {
-    let title: String
-    let message: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(Theme.display(36))
-                .foregroundStyle(Theme.text)
-            Text(message)
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.muted)
-            Spacer()
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// "Mehr": entry point to the secondary screens. Only the way back to the start screen works for now.
+/// "Mehr": entry point to the secondary screens.
 struct MoreView: View {
     let source: FamilyDataSource
     let open: (Route) -> Void
     let signOut: () -> Void
+    @State private var asksToSignOut = false
 
     var body: some View {
         List {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Mehr")
-                    .font(Theme.display(36))
-                    .foregroundStyle(Theme.text)
-                Text("Reisen und die Bibliothek folgen.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.muted)
-            }
-            .listCard(top: 24)
+            Text("Mehr")
+                .font(Theme.display(36))
+                .foregroundStyle(Theme.text)
+                .listCard(top: 24)
             moreButton("Anlässe", systemImage: "gift", id: "open-occasions") { open(.occasions) }
                 .listCard()
             moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }
@@ -45,12 +20,21 @@ struct MoreView: View {
             moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }
                 .listCard()
             BackupButton(source: source).listCard()
-            moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out", action: signOut)
-                .listCard()
+            moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out") {
+                asksToSignOut = true
+            }
+            .listCard()
             listEnd()
         }
         .screenList(spacing: 14)
         .accessibilityIdentifier("screen-more")
+        // The button looks like the others and sits right below them: one wrong tap must not sign anybody out.
+        .alert("Abmelden?", isPresented: $asksToSignOut) {
+            Button("Abmelden", role: .destructive, action: signOut)
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Zum Anmelden brauchst du wieder E-Mail und Passwort.")
+        }
     }
 
     private func moreButton(

@@ -48,21 +48,21 @@ final class PickupChildrenTests: XCTestCase {
     func testEveryChildHasAPickupOfTheirOwn() async throws {
         let model = try await model(on: "2026-11-26")
         XCTAssertEqual(model.children.map(\.name), ["Kim", "Robin"])
-        XCTAssertEqual(model.childLabel(for: "ROBIN"), "Pickup Robin")
+        XCTAssertEqual(model.childLabel(for: "ROBIN"), "Abholung Robin")
         XCTAssertEqual(model.weekPlan(for: "KIM").pickupTime(on: .thursday), .at(16, 20))
         XCTAssertEqual(model.weekPlan(for: "ROBIN").pickupTime(on: .thursday), .at(15, 30))
     }
 
     func testTodayShowsOnePickupPerChild() async throws {
         let model = try await model(on: "2026-11-26")
-        XCTAssertEqual(model.todayPickups.map(\.label), ["Pickup Kim", "Pickup Robin"])
+        XCTAssertEqual(model.todayPickups.map(\.label), ["Abholung Kim", "Abholung Robin"])
     }
 
     func testTheBellListsTheOpenPickupOfEachChild() async throws {
         let model = try await model(on: "2026-11-26")
         let noon = try XCTUnwrap(WeekBuilder.calendar().date(bySettingHour: 12, minute: 0, second: 0, of: model.today))
         let open = model.openPickups(now: noon)
-        XCTAssertEqual(open.filter { $0.dayText == "2026-11-26" }.map(\.label), ["Pickup Kim", "Pickup Robin"])
+        XCTAssertEqual(open.filter { $0.dayText == "2026-11-26" }.map(\.label), ["Abholung Kim", "Abholung Robin"])
         XCTAssertEqual(Set(open.map(\.id)).count, open.count, "the ids are different for each child")
     }
 

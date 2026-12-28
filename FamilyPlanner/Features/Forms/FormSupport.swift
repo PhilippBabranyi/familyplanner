@@ -34,43 +34,7 @@ enum FormDates {
     }
 }
 
-/// The look of the round plus button.
-struct AddButtonLabel: View {
-    var body: some View {
-        Image(systemName: "plus")
-            .font(.system(size: 24, weight: .bold))
-            .foregroundStyle(Theme.surface)
-            .frame(width: 58, height: 58)
-            .background(Theme.accent, in: Circle())
-            .shadow(color: Theme.shadow, radius: 8, x: 0, y: 4)
-    }
-}
-
-/// Round plus button that floats above the tab bar.
-struct AddButton: View {
-    let identifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            AddButtonLabel()
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Neu")
-        .accessibilityIdentifier(identifier)
-    }
-}
-
 extension View {
-    /// Places the round plus button at the lower right, above the floating tab bar.
-    func addButton(identifier: String, action: @escaping () -> Void) -> some View {
-        overlay(alignment: .bottomTrailing) {
-            AddButton(identifier: identifier, action: action)
-                .padding(.trailing, 20)
-                .padding(.bottom, 96)
-        }
-    }
-
     /// Soft background for forms.
     func softFormStyle() -> some View {
         scrollContentBackground(.hidden)

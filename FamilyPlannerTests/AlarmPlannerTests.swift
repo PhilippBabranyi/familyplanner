@@ -94,7 +94,7 @@ final class AlarmPlannerTests: XCTestCase {
     func testThePersonWhoPicksUpGetsTheAlarm() {
         let alarms = plan(pickupData(driver: "alex"))
         XCTAssertEqual(alarms.map(\.fireAt), [moment("2026-11-25", 14, 35)])
-        XCTAssertEqual(alarms.first?.title, "Zeit zum Losfahren: Pickup Kim um 15:20")
+        XCTAssertEqual(alarms.first?.title, "Zeit zum Losfahren: Abholung Kim um 15:20")
     }
 
     func testThePersonWhoDoesNotPickUpGetsNothing() {

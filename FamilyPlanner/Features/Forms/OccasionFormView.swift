@@ -68,7 +68,7 @@ struct OccasionFormSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
+                    Button("Sichern") { save() }
                         .disabled(!draft.isValid || isSaving)
                         .accessibilityIdentifier("occasion-save")
                 }

@@ -55,7 +55,7 @@ struct FoldHeader: View {
             }
             .foregroundStyle(Theme.muted)
             .padding(.horizontal, 8)
-            .frame(minHeight: 36)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

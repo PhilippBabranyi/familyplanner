@@ -30,6 +30,7 @@ struct PickupCard: View {
                 if time != nil { driverMenu }
                 changeMenu
             }
+            .padding(.vertical, -DayChip.extraReach)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -91,7 +92,7 @@ struct PickupCard: View {
                 Text(driverText(name: name, away: away))
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
-            .chip()
+            .dayChip()
         }
         .accessibilityIdentifier("pickup-driver")
     }
@@ -108,7 +109,7 @@ struct PickupCard: View {
                 editsTime = true
             }
             if time != nil {
-                Button("Pickup entfällt an diesem Tag") { apply(.cancelled) }
+                Button("Abholung entfällt an diesem Tag") { apply(.cancelled) }
             }
             if override != nil {
                 Button("Auf normale Zeit zurücksetzen") { apply(nil) }
@@ -134,7 +135,7 @@ struct PickupCard: View {
                 Text("Nur dieser Tag")
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
             }
-            .chip()
+            .dayChip()
         }
         .accessibilityIdentifier("pickup-override")
     }
@@ -197,15 +198,5 @@ struct PickupCard: View {
 
     private func apply(_ change: PickupOverride?) {
         Task { _ = await model.setPickupOverride(day: day, override: change, child: child.id) }
-    }
-}
-
-private extension View {
-    func chip() -> some View {
-        font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Theme.text)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Theme.surface, in: Capsule())
     }
 }
