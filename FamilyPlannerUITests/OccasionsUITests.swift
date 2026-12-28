@@ -64,7 +64,16 @@ final class OccasionsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["open-notifications"].waitForExistence(timeout: 5))
         app.buttons["open-notifications"].tap()
         // A menu picker can show up as a button or as a pop-up button: look for the identifier among all elements.
+        // The list only draws what is on the screen: scroll down to the row, found by its title or its identifier.
+        let list = app.collectionViews["screen-notifications"]
+        XCTAssertTrue(list.waitForExistence(timeout: 8))
+        let title = app.staticTexts["Anlässe: wie früh"]
         let setting = app.descendants(matching: .any)["occasion-days"]
-        XCTAssertTrue(setting.waitForExistence(timeout: 8))
+        var tries = 0
+        while !title.exists && !setting.exists && tries < 6 {
+            list.swipeUp()
+            tries += 1
+        }
+        XCTAssertTrue(title.exists || setting.exists)
     }
 }
