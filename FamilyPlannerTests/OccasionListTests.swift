@@ -62,6 +62,7 @@ final class OccasionListTests: XCTestCase {
         XCTAssertTrue(names("xyz").isEmpty)
     }
 
+    @MainActor
     func testTheModelUsesTheSameFilter() async {
         let model = OccasionsModel(source: DemoDataSource())
         await model.load()
