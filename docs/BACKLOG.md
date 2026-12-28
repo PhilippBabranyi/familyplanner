@@ -179,7 +179,7 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 - **59** Redesign und Review der Oberfläche: Durchsicht am 28.12., umgesetzt in den sechs Paketen 60 bis 65. Die Regeln daraus
   stehen als Leitplanken in `CLAUDE.md` („App look and feel").
-- **65** Design-Paket 6, Aufgaben mit einer Zeile (#PR6): Jede Aufgabe ist eine Zeile mit Kreis, Titel und Fälligkeit, sortiert
+- **65** Design-Paket 6, Aufgaben mit einer Zeile (#172): Jede Aufgabe ist eine Zeile mit Kreis, Titel und Fälligkeit, sortiert
   nach Fälligkeit; „überfällig seit Freitag" steht oben und ist rot. Neue Aufgaben stehen unter „Wer macht das?"
   untereinander, ein Tipp auf den Kreis einer Person gibt sie weiter. Löschen geht sofort und lässt sich auf jeder Seite mit
   „Rückgängig" zurückholen, auch bei Einträgen einer Liste und Anlässen; gefragt wird nur bei einer ganzen Liste, einer Serie
