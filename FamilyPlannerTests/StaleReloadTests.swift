@@ -22,6 +22,27 @@ final class StaleReloadTests: XCTestCase {
         XCTAssertEqual(model.content.items.map(\.name), ["Schal"], "the late answer brought the entry back")
     }
 
+    /// "On Home I tapped Einkauf. The name was right, but below were the entries of the list I had open before."
+    func testTheEntriesOfTheListBeforeNeverAppearUnderTheNewName() async throws {
+        let source = DemoDataSource(readDelay: .milliseconds(200))
+        let long = try await source.createList(name: "Lange Liste")
+        _ = try await source.addListItem(listId: long.id, draft: CustomListItemDraft(name: "Eintrag 01"))
+        let shop = try await source.createList(name: "Einkauf", kind: .shopping)
+        _ = try await source.addListItem(listId: shop.id, draft: CustomListItemDraft(name: "Mehl"))
+        let model = ListsViewModel(source: source)
+        await model.open(long)
+
+        // The page of the long list asks once more, then the shopping list is opened.
+        let late = Task { await model.reload(long) }
+        try await Task.sleep(for: .milliseconds(80))
+        model.startShowing(shop)
+        await late.value
+        XCTAssertTrue(model.content.items.isEmpty, "the late answer belongs to the list before")
+        await model.reload(shop)
+        await model.reload(long)
+        XCTAssertEqual(model.content.items.map(\.name), ["Mehl"], "a page that goes away changes nothing")
+    }
+
     func testAListEntryStaysGoneAfterReopeningTheList() async throws {
         let source = DemoDataSource()
         let list = try await source.createList(name: "Packliste")

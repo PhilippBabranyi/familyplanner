@@ -43,8 +43,12 @@ struct HomeCard: View {
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .padding(.bottom, 8)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: Theme.shadow, radius: 12, x: 0, y: 6)
+        // Only the card itself throws a shadow, not what is on it.
+        .background {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.shadow, radius: 12, x: 0, y: 6)
+        }
     }
 
     private var header: some View {

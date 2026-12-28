@@ -65,12 +65,22 @@ final class ListsViewModel: ObservableObject {
 
     func open(_ list: CustomList) async {
         startShowing(list)
+        await reload(list)
+    }
+
+    /// Loads the entries of the list again. Only the list that is open counts: the page of the one before may ask once
+    /// more while it goes away, and its entries must not appear under the name of the new one.
+    func reload(_ list: CustomList) async {
+        guard openListId == list.id else { return }
+        notice = nil
+        sortProposal = nil
         do {
             let loaded = try await source.loadListItems(listId: list.id)
+            guard openListId == list.id else { return }
             content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })
             errorMessage = nil
         } catch {
-            if isCancellation(error) { return }
+            if isCancellation(error) || openListId != list.id { return }
             errorMessage = MissingMigration.message("Die Liste konnte nicht geladen werden.", error: error)
         }
     }

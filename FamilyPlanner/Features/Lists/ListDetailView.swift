@@ -49,8 +49,8 @@ struct ListDetailView: View {
             ToolbarItem(placement: .principal) { progress }
         }
         .addButton(identifier: "add-list-entry") { target = ListItemTarget(item: nil) }
-        .refreshable { await model.open(list) }
-        .task { await model.open(list) }
+        .refreshable { await model.reload(list) }
+        .task { await model.reload(list) }
         .sheet(item: $target) { target in
             ListItemForm(
                 existing: target.item, sections: model.content.sectionTitles(for: list.kind), members: model.members
