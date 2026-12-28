@@ -35,7 +35,7 @@ struct OccasionsView: View {
                     .listCard()
             }
             ForEach(model.sorted) { occasion in
-                OccasionRow(occasion: occasion, dayText: model.dayText(occasion))
+                OccasionListRow(occasion: occasion, dayText: model.dayText(occasion))
                     .contentShape(Rectangle())
                     .onTapGesture { editor = OccasionEditorTarget(occasion: occasion) }
                     .listCard()
@@ -69,7 +69,7 @@ struct OccasionEditorTarget: Identifiable {
 }
 
 /// One occasion as a card: symbol and name, the day, and how long it is until then.
-private struct OccasionRow: View {
+private struct OccasionListRow: View {
     let occasion: Occasion
     let dayText: String
 
