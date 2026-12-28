@@ -1,5 +1,38 @@
 import SwiftUI
 
+/// The drop-off cards of a day: one per child that has a drop-off (or a changed one) on that day.
+struct DropoffCards: View {
+    @ObservedObject var model: WeekViewModel
+    let day: Weekday
+
+    var body: some View {
+        ForEach(model.children) { child in
+            let plan = model.shownDropoffPlan(for: child.id)
+            if plan.pickupTime(on: day) != nil || plan.overrideByDay[day] != nil {
+                DropoffCard(model: model, day: day, child: child)
+            }
+        }
+    }
+}
+
+/// The round button in the week header that opens the drop-off settings.
+struct DropoffHeaderButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "figure.walk")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 40, height: 40)
+                .background(Theme.surface, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Wegbringen")
+        .accessibilityIdentifier("open-dropoffs")
+    }
+}
+
 /// The drop-off of one day: time, who brings the child, and a change for this day only.
 struct DropoffCard: View {
     @ObservedObject var model: WeekViewModel

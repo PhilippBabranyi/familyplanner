@@ -24,7 +24,12 @@ struct DropoffSheet: View {
     }
 
     /// What the sheet shows for stored data. Nothing stored yet: Monday to Friday at 8:30.
-    typealias Shown = (enabled: Set<Weekday>, times: [Weekday: Date], remind: Int, driver: String?)
+    struct Shown {
+        var enabled: Set<Weekday>
+        var times: [Weekday: Date]
+        var remind: Int
+        var driver: String?
+    }
 
     static func state(of data: DropoffData) -> Shown {
         let fresh = data.times.isEmpty
@@ -33,7 +38,7 @@ struct DropoffSheet: View {
         for day in Weekday.allCases {
             shown[day] = FormDates.date(from: data.times[day] ?? DropoffData.standardTime)
         }
-        return (enabled, shown, data.remindMinutes, data.defaultDriver)
+        return Shown(enabled: enabled, times: shown, remind: data.remindMinutes, driver: data.defaultDriver)
     }
 
     var body: some View {

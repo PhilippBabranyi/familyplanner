@@ -34,12 +34,7 @@ struct WeekView: View {
                     }
                 }
                 dayPicker
-                ForEach(model.children) { child in
-                    let dropoffPlan = model.shownDropoffPlan(for: child.id)
-                    if dropoffPlan.pickupTime(on: day) != nil || dropoffPlan.overrideByDay[day] != nil {
-                        DropoffCard(model: model, day: day, child: child)
-                    }
-                }
+                DropoffCards(model: model, day: day)
                 ForEach(model.children) { child in
                     let childPlan = model.shownWeekPlan(for: child.id)
                     if childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil {
@@ -141,16 +136,7 @@ struct WeekView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
-                Button { showsDropoffs = true } label: {
-                    Image(systemName: "figure.walk")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.surface, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Wegbringen")
-                .accessibilityIdentifier("open-dropoffs")
+                DropoffHeaderButton { showsDropoffs = true }
                 Button { showsPickups = true } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .semibold))
