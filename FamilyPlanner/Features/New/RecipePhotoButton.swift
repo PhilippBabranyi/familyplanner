@@ -4,50 +4,27 @@ import SwiftUI
 /// "Rezept": photograph a recipe or choose a picture; the ingredients go onto a shopping list after asking for how
 /// many people and for which list.
 struct RecipePhotoButton: View {
-    @StateObject private var model: RecipeViewModel
+    @ObservedObject var model: RecipeViewModel
     @State private var choice: PhotosPickerItem?
     @State private var showPicker = false
     @State private var showCamera = false
     @State private var showSheet = false
 
-    init(inbox: InboxViewModel) {
-        _model = StateObject(wrappedValue: inbox.makeRecipeModel())
-    }
-
     private var cameraAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Menu {
-                if cameraAvailable {
-                    Button { showCamera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }
-                        .accessibilityIdentifier("recipe-camera")
-                }
-                Button { showPicker = true } label: {
-                    Label("Aus Fotos wählen", systemImage: "photo.on.rectangle")
-                }
+        Menu {
+            if cameraAvailable {
+                Button { showCamera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }
+                    .accessibilityIdentifier("recipe-camera")
+            }
+            Button { showPicker = true } label: { Label("Aus Fotos wählen", systemImage: "photo.on.rectangle") }
                 .accessibilityIdentifier("recipe-library")
-            } label: {
-                Label(model.isReading ? "Ich lese das Rezept …" : "Rezept → Einkauf", systemImage: "fork.knife")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Theme.surface, in: Capsule())
-            }
-            .disabled(model.isReading)
-            .accessibilityIdentifier("recipe-suggest")
-            if let text = model.message ?? model.confirmation {
-                Text(text)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .padding(.horizontal, 12)
-                    .background(Theme.sage, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .accessibilityIdentifier("recipe-message")
-            }
+        } label: {
+            NewTile(title: "Rezept", systemImage: "fork.knife", isBusy: model.isReading)
         }
+        .disabled(model.isReading)
+        .accessibilityIdentifier("recipe-suggest")
         .photosPicker(isPresented: $showPicker, selection: $choice, matching: .images)
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in read(PhotoPreparation.jpeg(from: image)) }

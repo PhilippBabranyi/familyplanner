@@ -8,6 +8,8 @@ struct EntryLook: Equatable {
     /// Stands in the place of the time, for what counts all day long.
     var symbol: String?
     var person: String?
+    /// How much of it ("500 g"), for an entry of a list.
+    var amount: String?
     /// False if the line is about nobody: nil as a person means the whole family.
     var showsPerson = true
     var ringsAlarm = false
@@ -52,6 +54,13 @@ struct EntryRow<Accessory: View>: View {
                 HStack(spacing: 0) {
                     if tick == nil { leading }
                     texts
+                    if let amount = look.amount {
+                        Text(amount)
+                            .font(.system(size: 15))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1)
+                            .padding(.trailing, look.showsPerson ? 8 : 0)
+                    }
                     if look.showsPerson { AssigneeBadge(assignee: look.person) }
                 }
                 .frame(minHeight: EntryRowSize.height)
@@ -116,7 +125,7 @@ struct EntryRow<Accessory: View>: View {
 
     private var spokenText: String {
         let person = look.showsPerson ? look.person : nil
-        let parts: [String?] = [look.time.map { "\($0) Uhr" }, look.title, look.detail, person]
+        let parts: [String?] = [look.time.map { "\($0) Uhr" }, look.title, look.amount, look.detail, person]
         return parts.compactMap { $0 }.joined(separator: ", ")
     }
 }

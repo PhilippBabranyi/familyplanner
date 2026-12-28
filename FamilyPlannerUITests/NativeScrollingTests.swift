@@ -93,24 +93,18 @@ final class NativeScrollingTests: XCTestCase {
         input.tap()
         input.typeText("Einkauf")
         app.buttons["lists-add"].tap()
-        for name in ["Tomaten", "Mehl"] {
-            app.buttons["list-add-item"].tap()
-            let field = app.textFields["list-form-name"]
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.typeText(name)
-            app.buttons["list-form-save"].tap()
-            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
-        }
+        app.addToList(["Tomaten", "Mehl"])
+        XCTAssertTrue(app.entry("Tomaten").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.entry("Mehl").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["list-section-Obst & Gemüse"].exists, "Tomaten sit under their heading")
         XCTAssertTrue(app.buttons["list-section-Backen"].exists, "Mehl sits under its heading")
         // The count sits at the top, on the level of the way back, not next to the name.
         XCTAssertTrue(app.staticTexts["list-progress"].exists || app.otherElements["list-progress"].exists)
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-tick-'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tick-'")).firstMatch.tap()
         XCTAssertTrue(app.buttons["list-done-header"].waitForExistence(timeout: 5), "the basket appears")
-        XCTAssertFalse(app.staticTexts["Tomaten"].exists, "a ticked item is folded away")
+        XCTAssertFalse(app.entry("Tomaten").exists, "a ticked item is folded away")
         app.buttons["list-done-header"].tap()
-        XCTAssertTrue(app.staticTexts["Tomaten"].waitForExistence(timeout: 5), "it is back when the basket is opened")
+        XCTAssertTrue(app.entry("Tomaten").waitForExistence(timeout: 5), "it is back when the basket is opened")
     }
 
     func testAnItemCanBeMovedUnderAnotherHeading() {
@@ -122,17 +116,11 @@ final class NativeScrollingTests: XCTestCase {
         input.tap()
         input.typeText("Einkauf")
         app.buttons["lists-add"].tap()
-        for name in ["Tomaten", "Mehl"] {
-            app.buttons["list-add-item"].tap()
-            let field = app.textFields["list-form-name"]
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.typeText(name)
-            app.buttons["list-form-save"].tap()
-            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
-        }
+        app.addToList(["Tomaten", "Mehl"])
+        XCTAssertTrue(app.entry("Tomaten").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.entry("Mehl").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["list-section-Backen"].exists)
-        app.staticTexts["Mehl"].swipeRight()
+        app.entry("Mehl").swipeRight()
         XCTAssertTrue(app.buttons["Verschieben"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["Verschieben"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Obst & Gemüse"].waitForExistence(timeout: 5))
@@ -140,7 +128,11 @@ final class NativeScrollingTests: XCTestCase {
         let gone = NSPredicate(format: "exists == false")
         expectation(for: gone, evaluatedWith: app.buttons["list-section-Backen"])
         waitForExpectations(timeout: 5)
-        XCTAssertTrue(app.buttons["list-reorder"].exists, "the way to reorder is offered")
+        // Putting them in order by hand: in the menu, and "Fertig" leads out of it.
+        app.chooseInListMenu("Reihenfolge ändern")
+        XCTAssertTrue(app.buttons["list-reorder-done"].waitForExistence(timeout: 5))
+        app.buttons["list-reorder-done"].tap()
+        XCTAssertTrue(app.buttons["list-reorder-done"].waitForNonExistence(timeout: 5))
     }
 
     func testSortingShowsAPreviewFirstAndOnlyThenChangesTheList() throws {
@@ -149,19 +141,19 @@ final class NativeScrollingTests: XCTestCase {
         let shopping = row("Einkauf", in: app)
         XCTAssertTrue(shopping.waitForExistence(timeout: 5))
         shopping.tap()
-        XCTAssertTrue(app.buttons["list-sort"].waitForExistence(timeout: 5))
-        app.buttons["list-sort"].tap()
+        XCTAssertTrue(app.entry("Mehl").waitForExistence(timeout: 5))
+        app.chooseInListMenu("Sortieren")
         XCTAssertTrue(app.buttons["sort-apply"].waitForExistence(timeout: 5), "a preview is shown first")
         XCTAssertTrue(app.staticTexts["sort-merges"].exists || app.otherElements["sort-merges"].exists)
         app.buttons["sort-cancel"].tap()
         XCTAssertFalse(app.buttons["sort-apply"].waitForExistence(timeout: 1))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "Tomaten").count, 2, "nothing changed after cancelling")
-        app.buttons["list-sort"].tap()
+        XCTAssertEqual(app.entries("Tomaten").count, 2, "nothing changed after cancelling")
+        app.chooseInListMenu("Sortieren")
         XCTAssertTrue(app.buttons["sort-apply"].waitForExistence(timeout: 5))
         app.buttons["sort-apply"].tap()
         XCTAssertFalse(app.buttons["sort-apply"].waitForExistence(timeout: 2))
         let one = NSPredicate(format: "count == 1")
-        expectation(for: one, evaluatedWith: app.staticTexts.matching(identifier: "Tomaten"))
+        expectation(for: one, evaluatedWith: app.entries("Tomaten"))
         waitForExpectations(timeout: 5)
     }
 
@@ -178,7 +170,7 @@ final class NativeScrollingTests: XCTestCase {
         input.tap()
         input.typeText(name)
         app.buttons["lists-add"].tap()
-        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["list-quick-add"].waitForExistence(timeout: 5))
         app.backButton.tap()
     }
 }

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Where the menu and the plus sit at the bottom of the screen. Both are drawn by different views (the menu by the
-/// app, the plus by each page), so the measures live here, once.
+/// Where the menu and the plus sit at the bottom of the screen.
 enum BottomBar {
     /// Height of the menu and of the round plus.
     static let height: CGFloat = 62

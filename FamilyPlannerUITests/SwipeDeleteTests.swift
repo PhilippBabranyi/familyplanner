@@ -19,14 +19,8 @@ final class SwipeDeleteTests: XCTestCase {
         input.tap()
         input.typeText("Wocheneinkauf")
         app.buttons["lists-add"].tap()
-        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
-        app.buttons["list-add-item"].tap()
-        let itemName = app.textFields["list-form-name"]
-        XCTAssertTrue(itemName.waitForExistence(timeout: 5))
-        itemName.tap()
-        itemName.typeText("Tomaten")
-        app.buttons["list-form-save"].tap()
-        let item = app.staticTexts["Tomaten"]
+        app.addToList(["Tomaten"])
+        let item = app.entry("Tomaten")
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.swipeLeft()
 

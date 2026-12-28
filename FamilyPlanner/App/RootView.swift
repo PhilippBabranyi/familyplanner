@@ -19,6 +19,7 @@ struct RootView: View {
     @State private var showSuggestions = false
     @State private var taskEditor: TaskEditorTarget?
     @State private var itemEditor: ItemEditorTarget?
+    @State private var newTarget: NewTarget?
     @Environment(\.scenePhase) private var scenePhase
 
     init(auth: AuthModel, dataSource: FamilyDataSource, now: Date = Date()) {
@@ -144,9 +145,7 @@ struct RootView: View {
         MainPages(
             navigation: $navigation, tasks: tasks, lists: lists, week: week, weather: weather, occasions: occasions,
             digest: digest, source: dataSource, contacts: contacts, openTask: openTask,
-            addTask: { taskEditor = TaskEditorTarget(task: nil) },
             openAppointment: { itemEditor = ItemEditorTarget(item: $0, defaultDate: week.today) },
-            addAppointment: { itemEditor = ItemEditorTarget(item: nil, defaultDate: week.today) },
             signOut: { Task { await auth.signOut() } }
         )
         // Always at the same place at the top right, also while a page slides in.
@@ -154,11 +153,20 @@ struct RootView: View {
             .padding(.trailing, BottomBar.margin)
             .padding(.top, PageFrame.bellTop)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        // To the right of the menu there is always room for the plus, which every page draws itself.
-        FloatingTabBar(selection: navigation.tab, select: select)
-            .padding(.leading, BottomBar.margin)
-            .padding(.trailing, BottomBar.margin + BottomBar.height + BottomBar.gap)
-            .padding(.bottom, BottomBar.bottom)
+        BottomControls(selection: navigation.tab, select: select) {
+            // In the week a new appointment begins with the day that is looked at.
+            let day = navigation.tab == .week ? week.shownDay : nil
+            newTarget = NewTarget(date: day ?? week.today)
+        }
+        .modifier(NewFlow(
+            target: $newTarget, inbox: inbox, tasks: tasks, week: week, occasions: occasions,
+            nameNewList: {
+                navigation.open(.lists)
+                navigation.listPath = []
+                lists.asksForNewList = true
+            },
+            openSuggestions: { showSuggestions = true }
+        ))
     }
 
     private func select(_ route: Route) {

@@ -23,6 +23,8 @@ struct TasksView: View {
                     ErrorBanner(message: message)
                 }
             }
+            // As high as a row at least is: a lower one would be put into its middle and stand below the bell.
+            .frame(minHeight: 56, alignment: .top)
             .listCard()
             newSection
             runningSection
@@ -34,7 +36,6 @@ struct TasksView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .task { members = await model.members() }
-        .addButton(identifier: "add-task") { editor = TaskEditorTarget(task: nil) }
         .confirmDelete(
             $deleting,
             title: "Aufgabe löschen?",

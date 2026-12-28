@@ -10,6 +10,7 @@ struct MoreView: View {
     var body: some View {
         List {
             PageTitle("Mehr")
+                .frame(minHeight: 56, alignment: .top)
                 .listCard()
             moreButton("Anlässe", systemImage: "gift", id: "open-occasions") { open(.occasions) }
                 .listCard()

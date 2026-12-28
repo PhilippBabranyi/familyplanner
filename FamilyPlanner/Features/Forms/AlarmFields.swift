@@ -20,38 +20,9 @@ struct AlarmFields: View {
         memberId != nil && Member.personId(from: memberId) == nil
     }
 
-    private var isOn: Binding<Bool> {
-        Binding(
-            get: { available && minutes != nil },
-            set: { minutes = $0 ? (minutes ?? Self.defaultMinutes) : nil }
-        )
-    }
-
-    @State private var blocked = AlarmScheduler.status().needsSettingsHint
-
     var body: some View {
         Section {
-            if blocked {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(Self.settingsHint)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Theme.pickupOpen)
-                    Button("iOS-Einstellungen öffnen") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                    .accessibilityIdentifier("alarm-open-settings")
-                }
-                .accessibilityIdentifier("alarm-settings-hint")
-            }
-            Toggle("Wecker", isOn: isOn)
-                .disabled(!available)
-                .accessibilityIdentifier("alarm-toggle")
-            if available, let current = minutes {
-                Stepper(value: Binding(get: { current }, set: { minutes = $0 }), in: Self.range, step: 5) {
-                    Text(Self.label(minutes: current))
-                }
-                .accessibilityIdentifier("alarm-minutes")
-            }
+            AlarmRows(minutes: $minutes, available: available)
         } footer: {
             Text(available
                  ? "Der Wecker klingelt auf dem Handy der Person, auch lautlos."
@@ -72,5 +43,53 @@ struct AlarmFields: View {
         if hours == 0 { return "\(rest) Minuten" }
         if rest == 0 { return minutes == 60 ? "60 Minuten" : hourText }
         return "\(hourText) \(rest) Minuten"
+    }
+}
+
+/// The lines of the alarm, for a section that holds other things too.
+struct AlarmRows: View {
+    @Binding var minutes: Int?
+    let available: Bool
+    /// Why it cannot be switched on, below its name.
+    var hint: String?
+    /// The small sign in front of the name, if its neighbours have one.
+    var systemImage: String?
+    @State private var blocked = AlarmScheduler.status().needsSettingsHint
+
+    private var isOn: Binding<Bool> {
+        Binding(
+            get: { available && minutes != nil },
+            set: { minutes = $0 ? (minutes ?? AlarmFields.defaultMinutes) : nil }
+        )
+    }
+
+    var body: some View {
+        if blocked {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(AlarmFields.settingsHint)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.pickupOpen)
+                Button("iOS-Einstellungen öffnen") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .accessibilityIdentifier("alarm-open-settings")
+            }
+            .accessibilityIdentifier("alarm-settings-hint")
+        }
+        Toggle(isOn: isOn) {
+            if let systemImage {
+                FormLineLabel(title: "Wecker", systemImage: systemImage, hint: hint)
+            } else {
+                Text("Wecker")
+            }
+        }
+        .disabled(!available)
+        .accessibilityIdentifier("alarm-toggle")
+        if available, let current = minutes {
+            Stepper(value: Binding(get: { current }, set: { minutes = $0 }), in: AlarmFields.range, step: 5) {
+                Text(AlarmFields.label(minutes: current))
+            }
+            .accessibilityIdentifier("alarm-minutes")
+        }
     }
 }

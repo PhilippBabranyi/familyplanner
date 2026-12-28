@@ -19,11 +19,6 @@ struct SuggestionsSheet: View {
                     if let message = inbox.errorMessage {
                         ErrorBanner(message: message)
                     }
-                    HStack(spacing: 10) {
-                        PasteTextButton(inbox: inbox)
-                        PhotoSuggestButton(inbox: inbox)
-                    }
-                    RecipePhotoButton(inbox: inbox)
                     ReadMessage(inbox: inbox)
                 }
                 .listCard(top: 20)
@@ -104,6 +99,7 @@ struct SuggestionsSheet: View {
             CalendarItemFormView(
                 existing: nil,
                 defaultDate: FormDates.date(fromISO: suggestion.date) ?? Date(),
+                today: week.today,
                 members: members,
                 prefill: SuggestionDrafts.event(from: suggestion),
                 onSave: { draft in

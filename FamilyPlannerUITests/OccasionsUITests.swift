@@ -26,8 +26,8 @@ final class OccasionsUITests: XCTestCase {
 
     func testANewBirthdayCanBeAdded() {
         let app = openOccasions()
-        XCTAssertTrue(app.buttons["add-occasion"].waitForExistence(timeout: 5))
-        app.buttons["add-occasion"].tap()
+        XCTAssertTrue(app.collectionViews["screen-occasions"].waitForExistence(timeout: 5))
+        app.makeNew("occasion")
         let name = app.textFields["occasion-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()

@@ -14,9 +14,7 @@ struct MainPages: View {
     let source: FamilyDataSource
     let contacts: ContactBirthdayProviding
     let openTask: (String) -> Void
-    let addTask: () -> Void
     let openAppointment: (StoredCalendarItem) -> Void
-    let addAppointment: () -> Void
     let signOut: () -> Void
     /// Today's way to school or back, opened from Home.
     @State private var waySheet: WaySheet?
@@ -26,12 +24,11 @@ struct MainPages: View {
             StartView(
                 model: week, tasks: tasks, lists: lists, weather: weather, occasions: occasions, actions: homeActions
             )
-                .addChoice(model: week, menu: addMenu)
                 .waySheets($waySheet, model: week)
                 .modifier(pageFrame(.start))
                 .tag(Route.start)
             WeekView(
-                model: week, tasks: tasks, weather: weather, occasions: occasions, openTask: openTask, addTask: addTask,
+                model: week, tasks: tasks, weather: weather, occasions: occasions, openTask: openTask,
                 openOccasions: { navigation.open(.occasions) }
             )
                 .modifier(pageFrame(.page))
@@ -61,7 +58,6 @@ struct MainPages: View {
     private var morePages: some View {
         NavigationStack(path: $navigation.morePath) {
             MoreView(source: source, open: { navigation.open($0) }, signOut: signOut)
-                .addChoice(model: week, menu: addMenu)
                 .modifier(pageFrame(.page))
                 .navigationTitle(Route.more.title)
                 .navigationDestination(for: Route.self) { route in
@@ -76,9 +72,9 @@ struct MainPages: View {
         case .occasions:
             OccasionsView(model: occasions, contacts: contacts)
         case .notifications:
-            NotificationsView(source: source).addChoice(model: week, menu: addMenu)
+            NotificationsView(source: source)
         case .diagnosis:
-            DiagnosisView(source: source) { week.lastLoadedAt }.addChoice(model: week, menu: addMenu)
+            DiagnosisView(source: source) { week.lastLoadedAt }
         case .start, .week, .tasks, .lists, .more:
             // These have their own place in the menu and never open under "Mehr".
             EmptyView()
@@ -101,11 +97,6 @@ struct MainPages: View {
     private func openList(_ list: CustomList) {
         lists.startShowing(list)
         navigation.listPath = [list]
-    }
-
-    /// The plus menu of the pages that have no day of their own.
-    private var addMenu: AddMenu {
-        AddMenu(date: week.today, addAppointment: addAppointment, addTask: addTask)
     }
 
     private func pageFrame(_ kind: PageFrame.Kind) -> PageFrame {

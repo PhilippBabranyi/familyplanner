@@ -182,7 +182,9 @@ actor DemoDataSource: FamilyDataSource {
     var customItems: [String: [CustomListItem]] = DemoData.launchLists.items
     /// What a photo of a recipe gives: a small invented recipe, or nothing. `recipeFails`: the server is down.
     var recipeToRead: Recipe? = .demo
-    var recipeFails = false, reorderFails = false, archiveFails = false
+    var recipeFails = false, reorderFails = false, archiveFails = false, addFails = false
+    /// The next new entry of a list takes this long to be saved, only that one.
+    var slowAdd: Duration?
     /// What sorting a list gives, set by tests; nil: the demo sorts by heading and name and merges equal names.
     var sortAnswer: Result<ListSortProposal?, Error>?
     /// How often the calendar was asked for, and an optional pause per request: lets the tests check loading.

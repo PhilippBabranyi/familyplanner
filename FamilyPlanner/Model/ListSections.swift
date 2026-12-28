@@ -58,6 +58,9 @@ struct ListFolding: Equatable {
     }
 
     mutating func toggleDone() { showsDone.toggle() }
+
+    /// Something was added there: it must not stay hidden.
+    mutating func open(_ title: String) { collapsed.remove(title) }
 }
 
 extension ShoppingGroup {

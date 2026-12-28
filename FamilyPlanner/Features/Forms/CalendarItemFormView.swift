@@ -1,35 +1,27 @@
 import SwiftUI
 
-/// Form for a new or an existing calendar item, one-off or as a series.
+/// Form for a new or an existing calendar item, one-off or as a series. It asks for what every appointment needs
+/// (title, when, for whom); everything else is one line each below and says what is set.
 struct CalendarItemFormView: View {
     @Environment(\.dismiss) private var dismiss
 
     let existing: StoredCalendarItem?
     /// The mail behind this item: the stored one, or the suggestion that is being accepted.
     private let source: MailSource?
+    /// For "Heute" and "Morgen".
+    let today: Date
     let members: [Member]
     let onSave: (CalendarItemDraft) async -> Bool
     let onDelete: (String) async -> Bool
 
-    @State private var title: String
-    @State private var note: String
-    @State private var place: String
-    @State private var date: Date
-    @State private var time: Date
-    @State private var isSeries: Bool
-    @State private var weekdays: Set<Weekday>
-    @State private var hasEnd: Bool
-    @State private var endDate: Date
-    @State private var skipHolidays: Bool
-    @State private var assigneeId: String?
-    @State private var cash: String
-    @State private var alarmMinutes: Int?
-    @State private var remindMinutes: Int
+    @State private var form: ItemForm
     @State private var isSaving = false
+    @FocusState private var isNaming: Bool
 
     init(
         existing: StoredCalendarItem?,
         defaultDate: Date,
+        today: Date,
         members: [Member],
         prefill: CalendarItemDraft? = nil,
         onSave: @escaping (CalendarItemDraft) async -> Bool,
@@ -37,67 +29,26 @@ struct CalendarItemFormView: View {
     ) {
         self.existing = existing
         self.source = existing?.source ?? prefill?.source
+        self.today = today
         self.members = members
         self.onSave = onSave
         self.onDelete = onDelete
-        // A suggestion from a mail fills the form of a new item; an existing item always wins.
-        let start = FormDates.date(fromISO: existing?.startsOn ?? prefill?.startsOn) ?? defaultDate
-        let end = FormDates.date(fromISO: existing?.repeatUntil)
-        _title = State(initialValue: existing?.title ?? prefill?.title ?? "")
-        _note = State(initialValue: existing?.note ?? prefill?.note ?? "")
-        _place = State(initialValue: existing?.place ?? "")
-        _date = State(initialValue: start)
-        _time = State(initialValue: FormDates.date(from: existing?.time ?? prefill?.time ?? .at(9, 0)))
-        _isSeries = State(initialValue: existing?.isSeries ?? false)
-        _weekdays = State(initialValue: existing?.weekdays ?? [])
-        _hasEnd = State(initialValue: end != nil)
-        _endDate = State(initialValue: end ?? Calendar.current.date(byAdding: .month, value: 3, to: start) ?? start)
-        _skipHolidays = State(initialValue: existing?.skipHolidays ?? false)
-        _assigneeId = State(initialValue: existing?.assigneeId ?? prefill?.assigneeId)
-        _cash = State(initialValue: FormDates.text(fromCents: existing?.cashCents ?? prefill?.cashCents))
-        _alarmMinutes = State(initialValue: existing?.alarmMinutes)
-        _remindMinutes = State(initialValue: existing?.remindMinutes ?? ReminderChoice.standard)
+        _form = State(initialValue: ItemForm(existing: existing, prefill: prefill, defaultDate: defaultDate))
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Titel", text: $title)
+                    TextField("Was steht an?", text: $form.title)
+                        .font(.system(size: 18, weight: .semibold))
+                        .focused($isNaming)
+                        .submitLabel(.done)
                         .accessibilityIdentifier("item-title")
-                    TextField("Notiz (z. B. Buch mitnehmen)", text: $note, axis: .vertical)
-                        .lineLimit(1...4)
-                        .accessibilityIdentifier("item-note")
-                    TextField("Ort (z. B. Schwimmbad Essen)", text: $place)
-                        .accessibilityIdentifier("item-place")
-                    PersonPicker(title: "Für", noneLabel: "Alle", members: members, selection: $assigneeId)
                 }
-                Section {
-                    DatePicker(isSeries ? "Ab" : "Tag", selection: $date, displayedComponents: .date)
-                    DatePicker("Uhrzeit", selection: $time, displayedComponents: .hourAndMinute)
-                    Toggle("Wiederholen (Serie)", isOn: $isSeries)
-                        .accessibilityIdentifier("item-series")
-                }
-                if isSeries {
-                    seriesSection
-                }
-                Section {
-                    Picker("Erinnerung", selection: $remindMinutes) {
-                        ForEach(ReminderChoice.all, id: \.self) { Text(ReminderChoice.title($0)).tag($0) }
-                    }
-                    .accessibilityIdentifier("item-reminder")
-                } footer: {
-                    Text("Eine Push für alle, die der Termin betrifft.")
-                }
-                AlarmFields(
-                    minutes: $alarmMinutes,
-                    available: AlarmFields.ringsFor(assigneeId),
-                    unavailableHint: "Wähle oben eine Person aus, dann kannst du einen Wecker stellen."
-                )
-                Section("Bargeld") {
-                    TextField("Betrag in € (optional)", text: $cash)
-                        .keyboardType(.decimalPad)
-                }
+                whenSection
+                whoSection
+                moreSection
                 if let source {
                     MailSourceSection(source: source)
                 }
@@ -122,63 +73,80 @@ struct CalendarItemFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", action: save)
-                        .disabled(!canSave || isSaving)
+                        .disabled(!form.canSave || isSaving)
                         .accessibilityIdentifier("item-save")
+                }
+            }
+            // A new appointment begins with its name.
+            .onAppear { isNaming = form.title.isEmpty }
+        }
+    }
+
+    private var whenSection: some View {
+        Section(form.isSeries ? "Ab wann" : "Wann") {
+            HStack(spacing: 8) {
+                ForEach(ItemForm.quickDays(today: today)) { day in
+                    ChoiceChip(title: day.title, isOn: form.isOn(day), identifier: "item-day-\(day.title)") {
+                        form.date = day.date
+                    }
+                }
+                Spacer(minLength: 0)
+                DatePicker("Tag", selection: $form.date, displayedComponents: .date)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier("item-date")
+            }
+            DatePicker("Uhrzeit", selection: $form.time, displayedComponents: .hourAndMinute)
+                .accessibilityIdentifier("item-time")
+        }
+    }
+
+    private var whoSection: some View {
+        Section("Für wen") {
+            FlowLayout {
+                ChoiceChip(title: "Alle", isOn: form.assigneeId == nil, identifier: "item-for-all") {
+                    form.assigneeId = nil
+                }
+                ForEach(members) { member in
+                    ChoiceChip(
+                        title: member.name, isPerson: true, isOn: form.assigneeId == member.id,
+                        identifier: "item-for-\(member.name)"
+                    ) { form.assigneeId = member.id }
                 }
             }
         }
     }
 
-    private var canSave: Bool {
-        !title.trimmingCharacters(in: .whitespaces).isEmpty && (!isSeries || !weekdays.isEmpty)
-    }
-
-    private var seriesSection: some View {
-        Section("Serie") {
-            HStack(spacing: 6) {
-                ForEach(Weekday.allCases) { day in
-                    let isOn = weekdays.contains(day)
-                    Button {
-                        if isOn { weekdays.remove(day) } else { weekdays.insert(day) }
-                    } label: {
-                        Text(day.shortName)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(isOn ? Theme.surface : Theme.text)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(isOn ? Theme.accent : Theme.surfaceAlt, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(day.longName)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                    .accessibilityIdentifier("weekday-\(day.shortName)")
-                }
+    private var moreSection: some View {
+        Section("Mehr, nur wenn nötig") {
+            FormLine(title: "Ort", systemImage: "mappin.and.ellipse", empty: "kein", text: $form.place)
+                .accessibilityIdentifier("item-place")
+            FormLine(title: "Notiz", systemImage: "text.alignleft", empty: "keine", text: $form.note, wraps: true)
+                .accessibilityIdentifier("item-note")
+            FormLine(title: "Bargeld", systemImage: "eurosign", empty: "keins", text: $form.cash, unit: "€")
+                .keyboardType(.decimalPad)
+                .accessibilityIdentifier("item-cash")
+            Picker(selection: $form.remindMinutes) {
+                ForEach(ReminderChoice.all, id: \.self) { Text(ReminderChoice.title($0)).tag($0) }
+            } label: {
+                FormLineLabel(title: "Erinnerung", systemImage: "bell")
             }
-            Toggle("Endet am", isOn: $hasEnd)
-            if hasEnd {
-                DatePicker("Letzter Tag", selection: $endDate, in: date..., displayedComponents: .date)
+            .accessibilityIdentifier("item-reminder")
+            Toggle(isOn: $form.isSeries) {
+                FormLineLabel(title: "Wiederholen", systemImage: "repeat")
             }
-            Toggle("Nicht in den Ferien", isOn: $skipHolidays)
+            .accessibilityIdentifier("item-series")
+            if form.isSeries { ItemSeriesRows(form: $form) }
+            AlarmRows(
+                minutes: $form.alarmMinutes, available: form.canRing,
+                hint: form.canRing ? nil : "Dafür oben eine Person mit Handy wählen", systemImage: "alarm"
+            )
         }
     }
 
     private func save() {
         isSaving = true
-        let draft = CalendarItemDraft(
-            id: existing?.id,
-            title: title,
-            note: note,
-            startsOn: FormDates.iso(date),
-            time: FormDates.time(from: time),
-            weekdays: isSeries ? weekdays : [],
-            repeatUntil: isSeries && hasEnd ? FormDates.iso(endDate) : nil,
-            skipHolidays: isSeries && skipHolidays,
-            assigneeId: assigneeId,
-            cashCents: FormDates.cents(from: cash),
-            alarmMinutes: AlarmFields.ringsFor(assigneeId) ? alarmMinutes : nil,
-            source: existing == nil ? source : nil,
-            place: place,
-            remindMinutes: remindMinutes
-        )
+        let draft = form.draft(id: existing?.id, source: source)
         Task {
             if await onSave(draft) {
                 Haptics.saved()
@@ -186,5 +154,36 @@ struct CalendarItemFormView: View {
             }
             isSaving = false
         }
+    }
+}
+
+/// How an appointment repeats: on which weekdays, until when, and not in the holidays.
+private struct ItemSeriesRows: View {
+    @Binding var form: ItemForm
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Weekday.allCases) { day in
+                let isOn = form.weekdays.contains(day)
+                Button {
+                    if isOn { form.weekdays.remove(day) } else { form.weekdays.insert(day) }
+                } label: {
+                    Text(day.shortName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(isOn ? Theme.surface : Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(isOn ? Theme.accent : Theme.surfaceAlt, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.longName)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+                .accessibilityIdentifier("weekday-\(day.shortName)")
+            }
+        }
+        Toggle("Endet am", isOn: $form.hasEnd)
+        if form.hasEnd {
+            DatePicker("Letzter Tag", selection: $form.endDate, in: form.date..., displayedComponents: .date)
+        }
+        Toggle("Nicht in den Ferien", isOn: $form.skipHolidays)
     }
 }

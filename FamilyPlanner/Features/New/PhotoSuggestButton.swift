@@ -4,6 +4,8 @@ import SwiftUI
 /// "Foto": take a picture of a document or choose one from the library; the AI makes suggestions out of it.
 struct PhotoSuggestButton: View {
     @ObservedObject var inbox: InboxViewModel
+    /// The photo gave something.
+    let done: () -> Void
     @State private var choice: PhotosPickerItem?
     @State private var showPicker = false
     @State private var showCamera = false
@@ -19,28 +21,28 @@ struct PhotoSuggestButton: View {
             Button { showPicker = true } label: { Label("Aus Fotos wählen", systemImage: "photo.on.rectangle") }
                 .accessibilityIdentifier("photo-library")
         } label: {
-            Label(inbox.isReadingText ? "Ich lese …" : "Foto", systemImage: "camera.viewfinder")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Theme.surface, in: Capsule())
+            NewTile(title: "Foto", systemImage: "camera", isBusy: inbox.isReadingText)
         }
         .disabled(inbox.isReadingText)
         .accessibilityIdentifier("photo-suggest")
         .photosPicker(isPresented: $showPicker, selection: $choice, matching: .images)
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in
-                Task { await inbox.suggest(fromPhoto: PhotoPreparation.jpeg(from: image)) }
+                read(PhotoPreparation.jpeg(from: image))
             }
             .ignoresSafeArea()
         }
         .onChange(of: choice) { _, item in
             guard let item else { return }
             choice = nil
-            Task {
-                let data = try? await item.loadTransferable(type: Data.self)
-                await inbox.suggest(fromPhoto: PhotoPreparation.jpeg(fromData: data))
-            }
+            Task { read(PhotoPreparation.jpeg(fromData: try? await item.loadTransferable(type: Data.self))) }
+        }
+    }
+
+    private func read(_ jpeg: Data?) {
+        Task {
+            await inbox.suggest(fromPhoto: jpeg)
+            if inbox.pasteMessage == nil { done() }
         }
     }
 }

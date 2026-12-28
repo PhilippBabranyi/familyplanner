@@ -34,7 +34,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(scrollTo(app.buttons["status-Fertig"], in: app))
 
         // Create a task through the plus button.
-        app.buttons["add-task"].tap()
+        app.makeNew("task")
         let titleField = app.textFields["task-title"]
         XCTAssertTrue(titleField.waitForExistence(timeout: 5))
         titleField.tap()
@@ -79,20 +79,7 @@ final class ScreenshotTests: XCTestCase {
         input.tap()
         input.typeText("Wocheneinkauf")
         app.buttons["lists-add"].tap()
-        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
-        app.buttons["list-add-item"].tap()
-        let itemName = app.textFields["list-form-name"]
-        XCTAssertTrue(itemName.waitForExistence(timeout: 5))
-        itemName.tap()
-        itemName.typeText("Tomaten")
-        app.buttons["list-form-save"].tap()
-        XCTAssertTrue(app.staticTexts["Tomaten"].waitForExistence(timeout: 5))
-    }
-
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        app.addToList(["Tomaten"])
+        XCTAssertTrue(app.entry("Tomaten").waitForExistence(timeout: 5))
     }
 }

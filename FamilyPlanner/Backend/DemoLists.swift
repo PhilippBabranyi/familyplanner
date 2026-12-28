@@ -5,6 +5,8 @@ extension DemoDataSource {
     func setRecipeFails(_ fails: Bool) { recipeFails = fails }
     func setReorderFails(_ fails: Bool) { reorderFails = fails }
     func setArchiveFails(_ fails: Bool) { archiveFails = fails }
+    func setAddFails(_ fails: Bool) { addFails = fails }
+    func setSlowAdd(_ time: Duration) { slowAdd = time }
     func setSortAnswer(_ answer: Result<ListSortProposal?, Error>?) { sortAnswer = answer }
 
     func sortList(kind: String, items: [ListSortItem]) async throws -> ListSortProposal? {
@@ -62,6 +64,11 @@ extension DemoDataSource {
     }
 
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
+        if addFails { throw DataSourceError.unsupported }
+        if let time = slowAdd {
+            slowAdd = nil
+            try await Task.sleep(for: time)
+        }
         let item = CustomListItem(
             id: UUID().uuidString, name: draft.name, quantity: draft.quantity, note: draft.note,
             section: draft.section, assigneeId: draft.assigneeId

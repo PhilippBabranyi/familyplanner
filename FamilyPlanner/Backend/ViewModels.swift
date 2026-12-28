@@ -187,6 +187,8 @@ final class WeekViewModel: ObservableObject {
     @Published private(set) var weekStart: Date
     /// The week the week screen currently shows; the person can leave the current week.
     @Published private(set) var shownWeekStart: Date
+    /// The day that is marked on the week page, nil before it was opened. A new appointment begins with it.
+    var shownDay: Date?
     /// The day the app treats as today; `rollOver` moves it on when the app stays open overnight.
     @Published private(set) var today: Date
     /// The current time for `rollOver`. Nil (previews, tests): today stays as given.

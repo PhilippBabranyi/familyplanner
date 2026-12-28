@@ -8,8 +8,6 @@ struct WeekView: View {
     @ObservedObject var occasions: OccasionsModel
     /// Opens the form of a task that is shown in the week.
     let openTask: (String) -> Void
-    /// Opens the form of a new task.
-    let addTask: () -> Void
     let openOccasions: () -> Void
 
     /// The day that was tapped in the strip. As soon as the finger scrolls, the list decides which day is marked.
@@ -47,7 +45,7 @@ struct WeekView: View {
 
     /// The page begins with today, any other week with its Monday.
     private var startDay: Weekday { model.isShowingCurrentWeek ? model.todayWeekday : .monday }
-    /// The day that is marked in the strip. A new appointment starts with it.
+    /// The day that is marked in the strip.
     private var shownDay: Weekday { picked ?? topDay ?? startDay }
 
     private var content: WeekContent {
@@ -103,11 +101,7 @@ struct WeekView: View {
     var body: some View {
         page
             .sensoryFeedback(.success, trigger: model.savedNotice) { _, notice in notice != nil }
-            .addChoice(model: model, menu: AddMenu(
-                date: model.shownDate(of: shownDay),
-                addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: shownDay)) },
-                addTask: addTask
-            ))
+            .onChange(of: model.shownDate(of: shownDay), initial: true) { _, date in model.shownDay = date }
             .undoBar(
                 model.undoOffer ?? tasks.undoOffer,
                 onUndo: undo,
@@ -277,6 +271,7 @@ struct ItemFormSheet: View {
         CalendarItemFormView(
             existing: target.item,
             defaultDate: target.defaultDate,
+            today: model.today,
             members: members,
             onSave: { await model.save($0) },
             onDelete: { await model.deleteItem(id: $0) }
