@@ -174,7 +174,8 @@ final class OccasionTests: XCTestCase {
 
     func testRemovingTheYearIsSentAsNullSoItReallyGoesAway() throws {
         let write = OccasionWrite(
-            familyId: UUID(), name: "Anna Test", kind: "birthday", month: 1, day: 1, birthYear: nil, remindDays: 7
+            familyId: UUID(), name: "Anna Test", kind: "birthday", month: 1, day: 1, birthYear: nil, remindDays: 7,
+            giftTask: false
         )
         let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(write)) as? [String: Any]
         XCTAssertTrue(object?["birth_year"] is NSNull)
