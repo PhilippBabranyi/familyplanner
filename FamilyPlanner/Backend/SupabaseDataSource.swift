@@ -130,6 +130,7 @@ actor SupabaseDataSource: FamilyDataSource {
         for child in children {
             var data = shared
             await loadPickup(of: child, into: &data)
+            await loadDropoff(of: child, into: &data)
             result.append(data)
         }
         return result

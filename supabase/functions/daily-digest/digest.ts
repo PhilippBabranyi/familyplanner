@@ -13,7 +13,7 @@ export type Slot = "morning" | "evening";
 export type PushKind = "morning" | "evening" | "entries" | "pickup" | "recap" | "events" | "tasks" | "occasions";
 
 /** The slots that are written to digest_log: the two digests, the pickup reminder of a child and the nudge at leaving. */
-export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}` | `event:${string}` | `task:${string}` | `occasion:${string}`;
+export type LogSlot = Slot | "leave" | "recap" | `pickup:${string}` | `dropoff:${string}` | `event:${string}` | `task:${string}` | `occasion:${string}`;
 
 export interface CalendarItem {
   /** The id in the database. Needed for the reminder before the appointment (one per appointment and day). */
@@ -94,6 +94,14 @@ export interface ChildData {
   pickupOverrides: Record<string, string | null>;
   /** Who picks up on which day (`yyyy-MM-dd`). A day that is missing has nobody entered yet. */
   pickupDrivers: Record<string, { id: string; name: string }>;
+  /** The drop-off ("Wegbringen"), same shape as the pickup. An extra that needs its migration: missing = none. */
+  dropoffs?: Record<number, string>;
+  /** Minutes before the drop-off at which the reminder comes. */
+  dropoffRemind?: number;
+  dropoffOverrides?: Record<string, string | null>;
+  dropoffDrivers?: Record<string, { id: string; name: string }>;
+  /** Who brings the child when nobody is entered for a day. */
+  dropoffDefaultDriver?: { id: string; name: string } | null;
 }
 
 export interface FamilyData {
@@ -123,6 +131,13 @@ export interface ChildDay {
   clash?: { title: string; time: string };
   /** True if it rains around the pickup at the school. Only set when the weather there is known. */
   rain?: boolean;
+  /** The drop-off of that day: only set if there is one. */
+  dropoff?: string;
+  /** Name of the person who brings the child, or null if nobody is entered. */
+  dropoffDriver?: string | null;
+  dropoffDriverId?: string;
+  /** Name of the entered driver if that person is away that day (then `dropoffDriver` is null). */
+  dropoffDriverAway?: string;
 }
 
 export interface DayPlan {
@@ -259,6 +274,27 @@ export function isAway(absences: Absence[], date: string, who: string): boolean 
   );
 }
 
+/** The drop-off of a child on a day: time, and who brings the child (the day's entry, else the standing driver). */
+export function planDropoff(
+  child: ChildData,
+  date: string,
+  noDropoff: boolean,
+  absences: Absence[] = [],
+): Pick<ChildDay, "dropoff" | "dropoffDriver" | "dropoffDriverId" | "dropoffDriverAway"> {
+  if (noDropoff || !child.dropoffs) return {};
+  const overrides = child.dropoffOverrides ?? {};
+  const time = date in overrides ? overrides[date] : child.dropoffs[isoWeekday(date)] ?? null;
+  if (!time) return {};
+  const driver = child.dropoffDrivers?.[date] ?? child.dropoffDefaultDriver ?? undefined;
+  const away = driver !== undefined && isAway(absences, date, driver.id);
+  return {
+    dropoff: hhmm(time),
+    dropoffDriver: driver && !away ? driver.name : null,
+    ...(driver && !away ? { dropoffDriverId: driver.id } : {}),
+    ...(driver && away ? { dropoffDriverAway: driver.name } : {}),
+  };
+}
+
 export function planChild(child: ChildData, date: string, inHoliday: boolean, absences: Absence[] = []): ChildDay {
   // A child that is away has no pickup, like on a holiday.
   const noPickup = inHoliday || isAway(absences, date, `person:${child.id}`);
@@ -274,6 +310,7 @@ export function planChild(child: ChildData, date: string, inHoliday: boolean, ab
     pickupDriver: driver && !driverAway ? driver.name : null,
     bring: bringNote(child, date, noPickup),
     ...(driver && driverAway ? { pickupDriverAway: driver.name } : {}),
+    ...planDropoff(child, date, noPickup, absences),
   };
 }
 
@@ -380,6 +417,17 @@ export function buildDigest(
   if (weather) lines.push(weather);
   const weatherLines = lines.length;
   for (const child of plan.children) {
+    if (!child.dropoff) continue;
+    const name = nameOfLabel(child.label);
+    lines.push(
+      child.dropoffDriver
+        ? `🏫 Wegbringen ${name} ${child.dropoff} (${child.dropoffDriver})`
+        : child.dropoffDriverAway
+        ? `🏫 Wegbringen ${name} ${child.dropoff}: ${child.dropoffDriverAway} ist abwesend, noch niemand eingetragen`
+        : `🏫 Wegbringen ${name} ${child.dropoff}: noch niemand eingetragen`,
+    );
+  }
+  for (const child of plan.children) {
     if (!child.pickup) continue;
     const rain = child.rain ? " ☔" : "";
     lines.push(
@@ -420,7 +468,8 @@ export function buildDigest(
     lines.push(slot === "morning" ? "Heute steht nichts an. Einen schönen Tag!" : "Morgen steht nichts an. Gute Nacht!");
   }
   // The evening before a pickup that nobody is entered for: one on the icon, until the app is opened.
-  const openPickup = slot === "evening" && plan.children.some((child) => child.pickup && !child.pickupDriver);
+  const openPickup = slot === "evening" &&
+    plan.children.some((child) => (child.pickup && !child.pickupDriver) || (child.dropoff && !child.dropoffDriver));
   return { title, body: lines.join("\n"), ...(openPickup ? { badge: 1 } : {}) };
 }
 
@@ -565,4 +614,43 @@ export function taskReminders(data: FamilyData, clock: Clock): TaskReminder[] {
     due.push({ taskId: task.id, userId, message: { title: `📋 ${task.title}`, body: when } });
   }
   return due;
+}
+
+export interface DropoffReminder {
+  childId: string;
+  /** Account that has to leave soon. */
+  driverId: string;
+  message: { title: string; body: string };
+}
+
+/**
+ * The reminders "time to leave" for today's drop-offs: from `dropoffRemind` minutes (30 if not set) before the
+ * drop-off until the drop-off itself (a missed tick is made up for). Only if somebody is entered (or the standing
+ * driver counts) and that person is not away; not in the holidays.
+ */
+export function dropoffReminders(data: FamilyData, clock: Clock): DropoffReminder[] {
+  const plan = planDay(data, clock.date);
+  const due: DropoffReminder[] = [];
+  for (const child of data.children) {
+    const day = plan.children.find((entry) => entry.childId === child.id);
+    if (!day?.dropoff || !day.dropoffDriverId) continue;
+    const [hours, minutes] = day.dropoff.split(":").map(Number);
+    const at = hours * 60 + minutes;
+    const lead = child.dropoffRemind ?? 30;
+    if (clock.minutes < at - lead || clock.minutes >= at) continue;
+    due.push({
+      childId: child.id,
+      driverId: day.dropoffDriverId,
+      message: {
+        title: "🏫 Zeit zum Losfahren",
+        body: `Wegbringen ${nameOfLabel(day.label)} um ${day.dropoff}. Du bringst heute weg.`,
+      },
+    });
+  }
+  return due;
+}
+
+/** The digest_log slot of the drop-off reminder of a child. */
+export function dropoffSlot(childId: string): LogSlot {
+  return `dropoff:${childId}`;
 }

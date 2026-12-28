@@ -102,6 +102,8 @@ struct CalendarData {
     var pickupAlarmMinutes: Int?
     /// The child this pickup data belongs to. Nil while no child has a pickup yet.
     var child: PickupChild?
+    /// The way to school of this child ("Wegbringen").
+    var dropoff = DropoffData()
 
     /// How the pickup is called: "Pickup Kim".
     var pickupLabel: String { child?.label ?? "Pickup" }

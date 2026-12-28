@@ -34,9 +34,11 @@ Everything committed here is visible to the world, forever (including history).
   jobs that wait too long for a runner) or that fails on a known flaky step (Supabase CLI "rate limit exceeded") is
   started again at once (`rerun-failed-jobs`). A run that fails on a real test or lint error is fixed, pushed and
   watched again. Only a change that is green is reported as ready.
-  This applies to every PR without being asked. The watching must survive the end of a reply (a detached background
-  process, e.g. `setsid nohup`), must restart cancelled runs for missing runner capacity as well, and must be checked
-  again before every reply: a dead watcher or a `failed` status on the PR is never left unnoticed.
+  This applies to every PR without being asked. A process on the agent's machine does NOT survive the end of a
+  reply (it is stopped a few minutes later), so a watcher alone is not enough: the agent also schedules itself a
+  follow-up (a scheduled message every ~10 minutes) that checks the runs, restarts cancelled runs (also for missing
+  runner capacity) and runs that wait for a runner for more than ~15 minutes, fixes real failures and schedules the
+  next check, until every PR is green. A `failed` status on a PR is never left unnoticed.
 - **Division of work:** the agent builds, tests and keeps the PRs green; the owner merges (releases) and builds
   TestFlight himself. Database SQL and Edge Function deployments happen only when the owner says so.
 - Keep changes small and scoped to the task; do not touch unrelated files.

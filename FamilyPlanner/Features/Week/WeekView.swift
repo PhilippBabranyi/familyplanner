@@ -10,6 +10,7 @@ struct WeekView: View {
     @State private var selectedDay: Weekday?
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
+    @State private var showsDropoffs = false
     @State private var deleting: StoredCalendarItem?
 
     /// In the current week the selected day defaults to today, in any other week to Monday.
@@ -34,6 +35,12 @@ struct WeekView: View {
                 }
                 dayPicker
                 ForEach(model.children) { child in
+                    let dropoffPlan = model.shownDropoffPlan(for: child.id)
+                    if dropoffPlan.pickupTime(on: day) != nil || dropoffPlan.overrideByDay[day] != nil {
+                        DropoffCard(model: model, day: day, child: child)
+                    }
+                }
+                ForEach(model.children) { child in
                     let childPlan = model.shownWeekPlan(for: child.id)
                     if childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil {
                         PickupCard(model: model, day: day, child: child)
@@ -46,7 +53,8 @@ struct WeekView: View {
                     WeatherCard(weather: forecast)
                 }
                 DayChips(model: model, plan: plan, day: day)
-                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
+                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && !model.hasDropoff(on: day)
+                    && plan.holidays[day] == nil {
                     EmptyDayText()
                 }
             }
@@ -115,6 +123,9 @@ struct WeekView: View {
         .sheet(isPresented: $showsPickups) {
             PickupSheet(model: model)
         }
+        .sheet(isPresented: $showsDropoffs) {
+            DropoffSheet(model: model)
+        }
     }
 
     private var header: some View {
@@ -130,6 +141,16 @@ struct WeekView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
+                Button { showsDropoffs = true } label: {
+                    Image(systemName: "figure.walk")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.surface, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Wegbringen")
+                .accessibilityIdentifier("open-dropoffs")
                 Button { showsPickups = true } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .semibold))

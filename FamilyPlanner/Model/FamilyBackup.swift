@@ -15,6 +15,7 @@ enum FamilyBackup {
         var tasks: [TaskEntry]
         var lists: [ListEntry]
         var pickups: [Pickup]
+        var dropoffs: [Pickup]
         var occasions: [OccasionEntry]
     }
 
@@ -100,6 +101,7 @@ enum FamilyBackup {
             tasks: taskBoard.tasks.map(taskEntry),
             lists: listEntries,
             pickups: loaded.flatMap(pickups),
+            dropoffs: loaded.flatMap(dropoffs),
             occasions: occasionList.map(occasionEntry)
         )
         let encoder = JSONEncoder()
@@ -156,6 +158,12 @@ enum FamilyBackup {
             name: occasion.name, kind: occasion.kind.rawValue, month: occasion.month, day: occasion.day,
             year: occasion.year, remindDays: occasion.remindDays, giftTask: occasion.giftTask
         )
+    }
+
+    private static func dropoffs(_ data: CalendarData) -> [Pickup] {
+        guard let child = data.child else { return [] }
+        return data.dropoff.times.sorted { $0.key.rawValue < $1.key.rawValue }
+            .map { Pickup(child: child.name, weekday: $0.key.shortName, time: $0.value.description) }
     }
 
     private static func pickups(_ data: CalendarData) -> [Pickup] {
