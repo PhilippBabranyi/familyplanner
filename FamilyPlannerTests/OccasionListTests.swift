@@ -7,7 +7,9 @@ final class OccasionListTests: XCTestCase {
     private var today: Date { WeekBuilder.date(fromISO: "2026-12-28", calendar: calendar)! }
 
     private func occasion(_ name: String, _ month: Int, _ day: Int) -> Occasion {
-        Occasion(id: name + "\(month)-\(day)", name: name, kind: .birthday, month: month, day: day, year: nil, remindDays: 7)
+        Occasion(
+            id: name + "\(month)-\(day)", name: name, kind: .birthday, month: month, day: day, year: nil, remindDays: 7
+        )
     }
 
     private var all: [Occasion] {
