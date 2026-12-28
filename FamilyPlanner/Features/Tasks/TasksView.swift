@@ -23,8 +23,6 @@ struct TasksView: View {
                     ErrorBanner(message: message)
                 }
             }
-            // As high as a row at least is: a lower one would be put into its middle and stand below the bell.
-            .frame(minHeight: 56, alignment: .top)
             .listCard()
             newSection
             runningSection

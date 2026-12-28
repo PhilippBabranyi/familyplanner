@@ -140,7 +140,6 @@ struct WeekView: View {
             listEnd()
         }
         .screenList(spacing: 0)
-        .environment(\.defaultMinListRowHeight, 1)
         .onScrollByHand { picked = nil }
         .onGeometryChange(for: Double.self) { Double($0.frame(in: .global).minY) } action: { tracker.listTop = $0 }
         .refreshable { await model.load() }

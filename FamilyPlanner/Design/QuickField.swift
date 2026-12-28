@@ -18,7 +18,7 @@ struct QuickField: View {
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
-            TextField(prompt, text: $text)
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Theme.muted))
                 .font(.system(size: 17))
                 .foregroundStyle(Theme.text)
                 .focused($isTyping)

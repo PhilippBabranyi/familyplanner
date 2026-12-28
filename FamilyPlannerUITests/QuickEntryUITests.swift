@@ -58,6 +58,10 @@ final class QuickEntryUITests: XCTestCase {
         let field = app.textFields["list-quick-add"]
         XCTAssertLessThan(field.frame.maxY, app.buttons["tab-lists"].frame.minY, "the menu does not cover the field")
         XCTAssertTrue(field.isHittable)
+        XCTAssertEqual(
+            app.buttons["entry-long-1"].frame.maxY, app.buttons["entry-long-2"].frame.minY, accuracy: 0.5,
+            "the lines of a card belong together, without a gap"
+        )
         let last = app.entry("Eintrag 20")
         for _ in 0..<6 where !last.exists || last.frame.maxY > field.frame.minY { app.swipeUp() }
         XCTAssertTrue(last.exists)
@@ -118,12 +122,15 @@ final class QuickEntryUITests: XCTestCase {
         waitForCursor(in: title)
         // Nothing has to be tapped before typing.
         app.typeText("Impftermin")
+        capture("12-new-appointment-typing")
+        // Return closes the keyboard.
+        app.typeText("\n")
         app.buttons["item-day-Morgen"].tap()
         app.buttons["item-for-Kim"].tap()
         XCTAssertTrue(app.buttons["item-day-Morgen"].isSelected)
         XCTAssertFalse(app.buttons["item-day-Heute"].isSelected)
         XCTAssertTrue(app.buttons["item-for-Kim"].isSelected)
-        capture("12-new-appointment")
+        capture("12a-new-appointment")
         app.buttons["item-save"].tap()
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         app.buttons["tab-week"].tap()

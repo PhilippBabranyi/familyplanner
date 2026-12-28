@@ -59,6 +59,8 @@ struct NewSheet: View {
                 Section {
                     ForEach(NewChoice.allCases) { choice in row(choice) }
                 }
+                // The system greys the rows of a sheet that is not at full height.
+                .listRowBackground(Theme.surface)
                 Section("Aus einem Bild oder Text übernehmen") {
                     HStack(spacing: 8) {
                         PhotoSuggestButton(inbox: inbox, done: showSuggestions)
@@ -76,6 +78,7 @@ struct NewSheet: View {
                 }
             }
             .softFormStyle()
+            .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle("Neu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -40,7 +40,8 @@ struct FormLine: View {
     @FocusState private var isTyping: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        // A field that can grow has no baseline of its first line; it would stand too low.
+        HStack(alignment: wraps ? .top : .firstTextBaseline, spacing: 12) {
             FormLineLabel(title: title, systemImage: systemImage)
                 .fixedSize()
                 .accessibilityHidden(true)

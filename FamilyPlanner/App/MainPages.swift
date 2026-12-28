@@ -140,7 +140,8 @@ struct PageFrame: ViewModifier {
             .background(alignment: .bottomTrailing) {
                 if kind != .start { DandelionWatermark() }
             }
-            .background(Theme.background)
+            // Also behind the keyboard, whose round corners show what is below.
+            .background { Theme.background.ignoresSafeArea() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(systemBar, for: .navigationBar)
             .toolbar(.hidden, for: .tabBar)

@@ -65,6 +65,8 @@ struct CalendarItemFormView: View {
                 }
             }
             .softFormStyle()
+            // The people are still above the keyboard while the name is typed.
+            .listSectionSpacing(.compact)
             .navigationTitle(existing == nil ? "Neuer Termin" : "Termin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

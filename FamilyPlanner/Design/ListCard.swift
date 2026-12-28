@@ -32,6 +32,9 @@ extension View {
         listStyle(.plain)
             .scrollContentBackground(.hidden)
             .listRowSpacing(spacing)
+            // The system makes low rows higher and puts them into the middle: the pieces of a card came apart, and the
+            // name of a page stood below the bell.
+            .environment(\.defaultMinListRowHeight, 1)
             .scrollIndicators(.hidden)
     }
 
