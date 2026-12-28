@@ -3,9 +3,9 @@ import SwiftUI
 /// "Listen": the family's free-form lists (packing list, ...). A tap opens a list.
 struct ListsView: View {
     @ObservedObject var model: ListsViewModel
+    let open: (CustomList) -> Void
     @State private var draft = ""
     @State private var newKind: CustomListKind = .shopping
-    @State private var openList: CustomList?
     @State private var toDelete: CustomList?
     @State private var toCopy: CustomList?
     @State private var toRename: CustomList?
@@ -17,16 +17,6 @@ struct ListsView: View {
     @State private var showsArchive = false
 
     var body: some View {
-        if let list = openList {
-            ListDetailView(model: model, list: list) {
-                openList = nil
-            }
-        } else {
-            overview
-        }
-    }
-
-    private var overview: some View {
         ScrollViewReader { scroll in
             lists.addButton(identifier: "add-list") { nameNewList(scroll) }
         }
@@ -97,7 +87,7 @@ struct ListsView: View {
         .alert("Liste kopieren", isPresented: Binding(get: { toCopy != nil }, set: { if !$0 { toCopy = nil } })) {
             TextField("Name der Kopie", text: $copyName)
             Button("Kopieren") {
-                if let list = toCopy { Task { openList = await model.duplicate(list, as: copyName) } }
+                if let list = toCopy { copy(list) }
             }
             Button("Abbrechen", role: .cancel) {}
         } message: {
@@ -187,7 +177,7 @@ struct ListsView: View {
         .frame(minHeight: 52)
         .background(Theme.surface, in: Capsule())
         .contentShape(Capsule())
-        .onTapGesture { openList = list }
+        .onTapGesture { open(list) }
         .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button("Bearbeiten", systemImage: "pencil") {
@@ -211,6 +201,14 @@ struct ListsView: View {
         let name = draft
         draft = ""
         let kind = newKind
-        Task { openList = await model.create(name: name, kind: kind) }
+        Task {
+            if let list = await model.create(name: name, kind: kind) { open(list) }
+        }
+    }
+
+    private func copy(_ list: CustomList) {
+        Task {
+            if let copy = await model.duplicate(list, as: copyName) { open(copy) }
+        }
     }
 }

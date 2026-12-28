@@ -3,23 +3,14 @@ import SwiftUI
 /// "Mehr > Benachrichtigungen": which pushes this person gets. The times stay the same for everybody.
 struct NotificationsView: View {
     @StateObject private var model: PushSettingsModel
-    let back: () -> Void
 
-    init(source: FamilyDataSource, back: @escaping () -> Void) {
+    init(source: FamilyDataSource) {
         _model = StateObject(wrappedValue: PushSettingsModel(source: source))
-        self.back = back
     }
 
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 14) {
-                Button(action: back) {
-                    Label("Mehr", systemImage: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("notifications-back")
                 Text("Benachrichtigungen")
                     .font(Theme.display(32))
                     .foregroundStyle(Theme.text)
@@ -33,7 +24,7 @@ struct NotificationsView: View {
                         .accessibilityIdentifier("notifications-error")
                 }
             }
-            .listCard(top: 24)
+            .listCard(top: 8)
             ForEach(PushKind.allCases) { kind in
                 row(kind).listCard()
                 if kind == .occasions { occasionDaysRow.listCard() }

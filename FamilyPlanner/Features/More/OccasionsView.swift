@@ -4,7 +4,6 @@ import SwiftUI
 struct OccasionsView: View {
     @ObservedObject var model: OccasionsModel
     let contacts: ContactBirthdayProviding
-    let back: () -> Void
     @State private var showsContacts = false
     @State private var editor: OccasionEditorTarget?
     @State private var deleting: Occasion?
@@ -46,13 +45,6 @@ struct OccasionsView: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 14) {
-                Button(action: back) {
-                    Label("Mehr", systemImage: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("occasions-back")
                 Text("Anlässe")
                     .font(Theme.display(36))
                     .foregroundStyle(Theme.text)
@@ -70,7 +62,7 @@ struct OccasionsView: View {
                 .accessibilityIdentifier("occasions-import")
                 if !model.occasions.isEmpty { searchAndOrder }
             }
-            .listCard(top: 24)
+            .listCard(top: 8)
             if model.occasions.isEmpty, model.hasLoaded {
                 Text("Noch kein Anlass. Lege mit dem Plus den ersten an, zum Beispiel einen Geburtstag.")
                     .font(.system(size: 15))

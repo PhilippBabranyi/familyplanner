@@ -16,7 +16,7 @@ struct ListDetailView: View {
     /// scrolling.
     var body: some View {
         List {
-            header.listCard(top: 24)
+            header.listCard(top: 8)
             ForEach(model.content.openSections) { section in
                 sectionHeader(
                     section.title, id: "list-section-\(section.title)", count: section.items.count,
@@ -44,6 +44,10 @@ struct ListDetailView: View {
         }
         .screenList()
         .environment(\.editMode, $editMode)
+        // On the level of the way back, not next to the name.
+        .toolbar {
+            ToolbarItem(placement: .principal) { progress }
+        }
         .addButton(identifier: "add-list-entry") { target = ListItemTarget(item: nil) }
         .refreshable { await model.open(list) }
         .task { await model.open(list) }
@@ -156,27 +160,21 @@ struct ListDetailView: View {
         FoldHeader(title: title, id: id, count: count, folded: folded, toggle: toggle)
     }
 
+    @ViewBuilder
+    private var progress: some View {
+        if let text = model.content.progressText(for: list.kind) {
+            Text(text)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(Theme.sage, in: Capsule())
+                .accessibilityIdentifier("list-progress")
+        }
+    }
+
     private var header: some View {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center) {
-                    Button(action: close) {
-                        Label("Listen", systemImage: "chevron.left")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.muted)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("list-back")
-                    Spacer()
-                    if let progress = model.content.progressText(for: list.kind) {
-                        Text(progress)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(Theme.sage, in: Capsule())
-                            .accessibilityIdentifier("list-progress")
-                    }
-                }
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: list.kind.systemImage)
                         .font(.system(size: 22, weight: .semibold))

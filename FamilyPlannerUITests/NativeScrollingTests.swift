@@ -104,7 +104,7 @@ final class NativeScrollingTests: XCTestCase {
         }
         XCTAssertTrue(app.buttons["list-section-Obst & Gemüse"].exists, "Tomaten sit under their heading")
         XCTAssertTrue(app.buttons["list-section-Backen"].exists, "Mehl sits under its heading")
-        // The count sits at the top right, on the level of the way back, not next to the name.
+        // The count sits at the top, on the level of the way back, not next to the name.
         XCTAssertTrue(app.staticTexts["list-progress"].exists || app.otherElements["list-progress"].exists)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'list-tick-'")).firstMatch.tap()
         XCTAssertTrue(app.buttons["list-done-header"].waitForExistence(timeout: 5), "the basket appears")
@@ -178,7 +178,7 @@ final class NativeScrollingTests: XCTestCase {
         input.tap()
         input.typeText(name)
         app.buttons["lists-add"].tap()
-        XCTAssertTrue(app.buttons["list-back"].waitForExistence(timeout: 5))
-        app.buttons["list-back"].tap()
+        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
+        app.backButton.tap()
     }
 }

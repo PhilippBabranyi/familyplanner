@@ -24,13 +24,6 @@ final class RememberPlaceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
     }
 
-    /// The finger comes in from the left edge of the screen, as everywhere in iOS.
-    private func swipeBack(in app: XCUIApplication) {
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
-        let far = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
-        edge.press(forDuration: 0.05, thenDragTo: far)
-    }
-
     func testAnOpenListIsStillOpenAfterALookAtTheWeek() {
         let app = launch()
         openList("Einkauf", in: app)
@@ -99,7 +92,7 @@ final class RememberPlaceUITests: XCTestCase {
     func testSwipingFromTheEdgeLeadsBackFromAList() {
         let app = launch()
         openList("Einkauf", in: app)
-        swipeBack(in: app)
+        app.swipeBack()
         XCTAssertTrue(app.textFields["lists-input"].waitForExistence(timeout: 5), "back at all lists")
     }
 
@@ -113,7 +106,7 @@ final class RememberPlaceUITests: XCTestCase {
             XCTAssertTrue(app.buttons[button].waitForExistence(timeout: 5))
             app.buttons[button].tap()
             XCTAssertTrue(app.collectionViews[screen].waitForExistence(timeout: 5))
-            swipeBack(in: app)
+            app.swipeBack()
             XCTAssertTrue(app.collectionViews["screen-more"].waitForExistence(timeout: 5), "back from \(screen)")
         }
     }

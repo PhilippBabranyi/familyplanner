@@ -45,7 +45,7 @@ final class ListArchiveUITests: XCTestCase {
         XCTAssertTrue(app.buttons["list-archive"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["list-archive"].label, "Wieder öffnen")
         app.buttons["list-archive"].tap()
-        app.buttons["list-back"].tap()
+        app.backButton.tap()
         XCTAssertTrue(row("Einkauf", in: app).waitForExistence(timeout: 5))
         for _ in 0..<8 where !app.buttons["lists-archive-header"].exists { app.swipeUp() }
         XCTAssertFalse(app.buttons["lists-archive-header"].exists, "nothing is archived anymore")

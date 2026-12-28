@@ -39,7 +39,8 @@ final class OccasionsUITests: XCTestCase {
 
     func testBackLeadsToMore() {
         let app = openOccasions()
-        app.buttons["occasions-back"].tap()
+        XCTAssertTrue(app.collectionViews["screen-occasions"].waitForExistence(timeout: 5))
+        app.backButton.tap()
         XCTAssertTrue(app.collectionViews["screen-more"].waitForExistence(timeout: 5))
     }
 
