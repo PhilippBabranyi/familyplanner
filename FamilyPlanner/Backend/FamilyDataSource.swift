@@ -36,6 +36,11 @@ protocol FamilyDataSource {
     func setPickupReminder(minutes: Int, child: String?) async throws
     /// Minutes before the pickup at which the person who picks up gets an alarm; nil switches it off.
     func setPickupAlarm(minutes: Int?, child: String?) async throws
+    // The drop-off ("Wegbringen") works like the pickup; see DropoffDataSource.swift.
+    func setDropoffTimes(_ times: [Weekday: TimeOfDay], remindMinutes: Int, child: String?) async throws
+    func setDropoffDriver(day: String, memberId: String?, child: String?) async throws
+    func setDropoffOverride(day: String, override: PickupOverride?, child: String?) async throws
+    func setDropoffDefaultDriver(memberId: String?, child: String?) async throws
     /// The member id of the signed-in person, to find the alarms that are for this phone.
     func currentMemberId() async throws -> String?
     func addHoliday(name: String, startsOn: String, endsOn: String) async throws
@@ -151,7 +156,7 @@ extension FamilyDataSource {
 /// In-memory source with invented data. Used for UI tests and previews.
 actor DemoDataSource: FamilyDataSource {
     private var board = DemoData.taskBoard
-    private var calendar = DemoData.calendarData
+    var calendar = DemoData.calendarData
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
     private var pushPreferences = PushPreferences()

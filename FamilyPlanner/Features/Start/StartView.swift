@@ -106,7 +106,7 @@ struct StartView: View {
                     .foregroundStyle(Theme.text)
                     .accessibilityIdentifier("start-occasion")
             }
-            ForEach(model.todayPickups) { pickup in
+            ForEach(model.todayDropoffs + model.todayPickups) { pickup in
                 HStack(spacing: 8) {
                     Circle().fill(dotColor(for: pickup)).frame(width: 10, height: 10)
                     Text(pickupText(pickup))
@@ -154,7 +154,7 @@ struct StartView: View {
             if let today = weather.weather(on: WeekBuilder.isoString(model.today, calendar: model.calendar)) {
                 WeatherLine(weather: today)
             }
-            if items.isEmpty && model.todayPickups.isEmpty && occasionLines.isEmpty {
+            if items.isEmpty && model.todayPickups.isEmpty && model.todayDropoffs.isEmpty && occasionLines.isEmpty {
                 Text("Heute steht nichts an.")
                     .foregroundStyle(Theme.muted)
             }
@@ -177,7 +177,8 @@ struct StartView: View {
 
     private func pickupText(_ pickup: TodayPickup) -> String {
         guard let driver = pickup.driver else { return "\(pickup.label) \(pickup.time): noch niemand eingetragen" }
-        return "\(pickup.label) \(pickup.time): \(driver) holt ab"
+        let verb = pickup.label.hasPrefix("Wegbringen") ? "bringt weg" : "holt ab"
+        return "\(pickup.label) \(pickup.time): \(driver) \(verb)"
     }
 
     private func dotColor(for pickup: TodayPickup) -> Color {

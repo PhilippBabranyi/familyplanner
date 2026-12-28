@@ -281,6 +281,41 @@ Deno.test("no reminder before the lead time or when nobody is entered", async ()
   assertEquals(early.pushes.length + nobody.pushes.length, 0);
 });
 
+// 08:05 in Berlin on Tuesday 2026-12-01 (UTC+1): 25 minutes before the drop-off at 8:30.
+const TUESDAY_0805 = "2026-12-01T07:05:00Z";
+const dropoffData: FamilyData = {
+  ...emptyData,
+  children: [{
+    ...kim, dropoffs: { 2: "08:30:00" }, dropoffRemind: 30, dropoffOverrides: {}, dropoffDrivers: {},
+    dropoffDefaultDriver: { id: "u-sam", name: "Sam" },
+  }],
+};
+
+Deno.test("the drop-off reminder goes only to the driver, once", async () => {
+  const { deps, pushes, tokenUsers } = setup({ now: TUESDAY_0805, data: dropoffData });
+  assertEquals((await (await call(deps)).json()).sent.includes("dropoff"), true);
+  const again = (await (await call(deps)).json()).sent;
+  assertEquals(again.includes("dropoff"), false);
+  const reminders = pushes.filter((p) => p.message.title === "🏫 Zeit zum Losfahren");
+  assertEquals(reminders.length, 1);
+  assertEquals(reminders[0].message.day, "2026-12-01");
+  assertEquals(tokenUsers.includes("u-sam"), true);
+});
+
+Deno.test("the drop-off reminder is not sent when the driver switched the pickup push off", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_0805, data: dropoffData, userTokens: { "u-sam": ["sam-phone"] }, optedOut: { pickup: ["u-sam"] },
+  });
+  await call(deps);
+  assertEquals(pushes.filter((p) => p.message.title === "🏫 Zeit zum Losfahren").length, 0);
+});
+
+Deno.test("no drop-off reminder before the lead time", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-01T06:50:00Z", data: dropoffData });
+  await call(deps);
+  assertEquals(pushes.filter((p) => p.message.title === "🏫 Zeit zum Losfahren").length, 0);
+});
+
 Deno.test("at night old suggestions are deleted, during the day nothing is", async () => {
   // 03:10 in Berlin on Tuesday 2026-12-01 (UTC+1).
   const night = setup({ now: "2026-12-01T02:10:00Z" });

@@ -21,6 +21,8 @@ import {
   type FamilyData,
   leaveNudge,
   type LogSlot,
+  dropoffReminders,
+  dropoffSlot,
   pickupReminders,
   pickupSlot,
   planDay,
@@ -194,6 +196,28 @@ async function sendPickupReminders(familyId: string, clock: Clock, deps: Depende
   let sent = 0;
   for (const reminder of pickupReminders(data, clock)) {
     const slot = pickupSlot(reminder.childId);
+    if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
+    try {
+      const tokens = await tokensFor(deps, familyId, "pickup", reminder.driverId);
+      if (tokens.length > 0) {
+        const { invalid } = await deps.push(tokens, { ...reminder.message, day: clock.date });
+        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+      }
+      sent++;
+    } catch (error) {
+      await deps.store.releaseSlot(familyId, clock.date, slot);
+      throw error;
+    }
+  }
+  return sent;
+}
+
+/** Sends "time to leave" for the drop-off, once per child and day. Returns how many were sent. */
+async function sendDropoffReminders(familyId: string, clock: Clock, deps: Dependencies): Promise<number> {
+  const data = await deps.store.loadFamilyData(familyId);
+  let sent = 0;
+  for (const reminder of dropoffReminders(data, clock)) {
+    const slot = dropoffSlot(reminder.childId);
     if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
     try {
       const tokens = await tokensFor(deps, familyId, "pickup", reminder.driverId);
@@ -412,6 +436,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         fail("pickup reminder failed", error);
       }
       try {
+        for (let i = await sendDropoffReminders(familyId, clock, deps); i > 0; i--) sent.push("dropoff");
+      } catch (error) {
+        fail("drop-off reminder failed", error);
+      }
+      try {
         if (await sendLeaveNudge(familyId, clock, deps)) sent.push("leave");
       } catch (error) {
         fail("leave nudge failed", error);
@@ -450,6 +479,33 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
 /** Yesterday in UTC is early enough for every Berlin day that can matter, and keeps the old rows out. */
 function yesterday(): string {
   return new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/** The drop-off fields of a child from the rows of the four drop-off tables. */
+export function loadDropoff(
+  times: Record<string, unknown>[],
+  drivers: Record<string, unknown>[],
+  overrides: Record<string, unknown>[],
+  settings: Record<string, unknown> | null,
+  names: Map<string, string>,
+): Pick<ChildData, "dropoffs" | "dropoffRemind" | "dropoffOverrides" | "dropoffDrivers" | "dropoffDefaultDriver"> {
+  const dropoffs: Record<number, string> = {};
+  for (const row of times) dropoffs[row.weekday as number] = row.dropoff_time as string;
+  const dropoffOverrides: Record<string, string | null> = {};
+  for (const row of overrides) dropoffOverrides[row.day as string] = (row.dropoff_time as string | null) ?? null;
+  const dropoffDrivers: Record<string, { id: string; name: string }> = {};
+  for (const row of drivers) {
+    const driver = row.driver as string;
+    dropoffDrivers[row.day as string] = { id: driver, name: names.get(driver) ?? "?" };
+  }
+  const standing = (settings?.default_driver as string | null | undefined) ?? null;
+  return {
+    dropoffs,
+    dropoffRemind: (settings?.remind_minutes as number | undefined) ?? 30,
+    dropoffOverrides,
+    dropoffDrivers,
+    dropoffDefaultDriver: standing ? { id: standing, name: names.get(standing) ?? "?" } : null,
+  };
 }
 
 async function createStore(): Promise<Store> {
@@ -494,7 +550,23 @@ async function createStore(): Promise<Store> {
     }
     const pickupNoteOverrides: Record<string, string> = {};
     for (const row of noteDays.data ?? []) pickupNoteOverrides[row.day as string] = row.note as string;
+    // The drop-off is an extra that needs its migration: without it the child simply has none.
+    const [dropTimes, dropDrivers, dropOverrides, dropSettings] = await Promise.all([
+      client.from("dropoff_times").select("weekday,dropoff_time").eq("family_id", familyId).eq("person_id", id),
+      client.from("dropoff_drivers").select("day,driver")
+        .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
+      client.from("dropoff_overrides").select("day,dropoff_time")
+        .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
+      client.from("dropoff_settings").select("default_driver,remind_minutes")
+        .eq("family_id", familyId).eq("person_id", id),
+    ]);
+    const dropoff = dropTimes.error || dropDrivers.error || dropOverrides.error || dropSettings.error
+      ? {}
+      : loadDropoff(
+        dropTimes.data ?? [], dropDrivers.data ?? [], dropOverrides.data ?? [], dropSettings.data?.[0] ?? null, names,
+      );
     return {
+      ...dropoff,
       id,
       name,
       pickups,

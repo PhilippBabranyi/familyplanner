@@ -85,7 +85,12 @@ Entscheidung des Eigentümers (27.12.): Das Wegbringen soll genauso funktioniere
 gewohnt ist: Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag („brauche Unterstützung“, „nicht da“), Erinnerung
 zum Losfahren, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten, Hinweis wenn der Fahrer nicht kann. Echte Orte,
 Zeiten und Namen stehen nur in Supabase, nie hier. Berührt die Datenbank (Migration): braucht deine Freigabe und Tests.
-Stand: nichts gebaut; offene Fragen siehe Antwort vom 27.12. (Standardfahrer, Zeit, Erinnerung, Anzeige).
+Stand: gebaut (28.12., Pull Request „Wegbringen"), braucht das SQL `20261228120000_dropoff.sql` und danach „Deploy"
+von daily-digest. Entscheidungen: Standardzeit 8:30 an Wochentagen (kann ab 8 Uhr gebracht werden, spätestens 8:30
+da), Erinnerung 30 Minuten vorher, ein Standardfahrer pro Kind (zählt, wenn für einen Tag niemand eingetragen ist),
+Ausnahmen pro Tag, Ferien und Abwesenheiten wie bei der Abholung. Der Schalter „Abholung" der Mitteilungen gilt auch
+für das Wegbringen. Noch nicht dabei (später, falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget für das
+Wegbringen.
 
 **59 · Redesign und Review der Oberfläche (Backlog)**
 Die ganze App einmal mit frischem Blick durchgehen: einheitliche Abstände und Schriften, Startseite, Woche, Aufgaben,

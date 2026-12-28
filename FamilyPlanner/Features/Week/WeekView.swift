@@ -10,6 +10,7 @@ struct WeekView: View {
     @State private var selectedDay: Weekday?
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
+    @State private var showsDropoffs = false
     @State private var deleting: StoredCalendarItem?
 
     /// In the current week the selected day defaults to today, in any other week to Monday.
@@ -33,6 +34,7 @@ struct WeekView: View {
                     }
                 }
                 dayPicker
+                DropoffCards(model: model, day: day)
                 ForEach(model.children) { child in
                     let childPlan = model.shownWeekPlan(for: child.id)
                     if childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil {
@@ -46,7 +48,8 @@ struct WeekView: View {
                     WeatherCard(weather: forecast)
                 }
                 DayChips(model: model, plan: plan, day: day)
-                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && plan.holidays[day] == nil {
+                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && !model.hasDropoff(on: day)
+                    && plan.holidays[day] == nil {
                     EmptyDayText()
                 }
             }
@@ -115,6 +118,9 @@ struct WeekView: View {
         .sheet(isPresented: $showsPickups) {
             PickupSheet(model: model)
         }
+        .sheet(isPresented: $showsDropoffs) {
+            DropoffSheet(model: model)
+        }
     }
 
     private var header: some View {
@@ -130,6 +136,7 @@ struct WeekView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 8)
+                DropoffHeaderButton { showsDropoffs = true }
                 Button { showsPickups = true } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .semibold))
