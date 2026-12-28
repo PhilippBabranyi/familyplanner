@@ -72,7 +72,7 @@ final class HomeUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(button.frame.width, 43.5)
         }
         app.buttons["home-ask-Alex"].tap()
-        XCTAssertTrue(app.staticTexts["home-question"].waitForNonExistence(withTimeout: 5), "decided, so it is gone")
+        XCTAssertTrue(app.staticTexts["home-question"].waitForNonExistence(timeout: 5), "decided, so it is gone")
         app.buttons["seed-week"].tap()
         let driver = app.descendants(matching: .any)["pickup-driver"].firstMatch
         XCTAssertTrue(driver.waitForExistence(timeout: 5))
@@ -107,7 +107,7 @@ final class HomeUITests: XCTestCase {
         let app = launch()
         XCTAssertFalse(app.buttons["entry-tue-cake"].exists, "the fourth entry waits")
         app.buttons["tick-form"].tap()
-        XCTAssertTrue(app.buttons["entry-form"].waitForNonExistence(withTimeout: 5))
+        XCTAssertTrue(app.buttons["entry-form"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["entry-tue-cake"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["tick-tue-dentist"].exists, "an appointment has no circle")
         app.buttons["tab-tasks"].tap()
