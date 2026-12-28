@@ -152,8 +152,13 @@ final class QuickEntryUITests: XCTestCase {
         XCTAssertFalse(app.buttons["weekday-Di"].exists, "how it repeats is only asked if it does")
         // The switch itself is at the right end of its line.
         series.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertTrue(app.buttons["weekday-Di"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["weekday-Di"].isSelected, "today is Tuesday in the demo")
+        // The new line would be below the screen; the form goes to it by itself.
+        let tuesday = app.buttons["weekday-Di"]
+        XCTAssertTrue(tuesday.waitForExistence(timeout: 5))
+        expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: tuesday)
+        waitForExpectations(timeout: 5)
+        capture("12c-new-appointment-repeats")
+        XCTAssertTrue(tuesday.isSelected, "today is Tuesday in the demo")
         XCTAssertTrue(app.buttons["item-save"].isEnabled)
     }
 
