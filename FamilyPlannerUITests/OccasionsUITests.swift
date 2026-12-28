@@ -55,6 +55,26 @@ final class OccasionsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
 
+    func testTheContactImportCanSelectNoneAllAndSearch() {
+        let app = openOccasions()
+        XCTAssertTrue(app.buttons["occasions-import"].waitForExistence(timeout: 5))
+        app.buttons["occasions-import"].tap()
+        XCTAssertTrue(app.buttons["contact-Clara Beispiel"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["contacts-count"].label, "2 von 2")
+        app.buttons["contacts-select-none"].tap()
+        XCTAssertEqual(app.staticTexts["contacts-count"].label, "0 von 2")
+        XCTAssertFalse(app.buttons["contacts-import"].isEnabled, "nothing picked, nothing to import")
+        app.buttons["contacts-select-all"].tap()
+        XCTAssertEqual(app.staticTexts["contacts-count"].label, "2 von 2")
+        XCTAssertTrue(app.buttons["contacts-import"].isEnabled)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Dora")
+        XCTAssertTrue(app.buttons["contact-Dora Muster"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["contact-Clara Beispiel"].exists, "the search hides the others")
+    }
+
     func testTheNotificationSettingsOfferTheReminderTimeForOccasions() {
         let app = XCUIApplication()
         app.launchArguments = ["-uitesting"]

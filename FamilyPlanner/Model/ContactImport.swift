@@ -32,6 +32,21 @@ enum ContactImport {
         return result
     }
 
+    /// The contacts whose name contains the search text (any case, with or without accents). No text shows all.
+    static func filter(_ contacts: [ContactBirthday], matching query: String) -> [ContactBirthday] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !words.isEmpty else { return contacts }
+        return contacts.filter { contact in
+            words.allSatisfy { contact.name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+
+    /// Ticks or unticks exactly the contacts that are shown; the ones hidden by a search keep their state.
+    static func setting(_ picked: Set<String>, to selected: Bool, for shown: [ContactBirthday]) -> Set<String> {
+        let ids = Set(shown.map(\.id))
+        return selected ? picked.union(ids) : picked.subtracting(ids)
+    }
+
     static func draft(for contact: ContactBirthday) -> OccasionDraft {
         OccasionDraft(
             name: contact.name, kind: .birthday, month: contact.month, day: contact.day, year: contact.year,
