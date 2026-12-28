@@ -95,6 +95,9 @@ protocol FamilyDataSource {
     func loadOccasions() async -> [Occasion]
     func saveOccasion(_ draft: OccasionDraft) async throws
     func deleteOccasion(id: String) async throws
+    /// How many days before this person wants the reminder for occasions; nil = as the occasion says.
+    func loadOccasionDays() async -> Int?
+    func setOccasionDays(_ days: Int?) async throws
 }
 
 extension FamilyDataSource {
@@ -108,6 +111,8 @@ extension FamilyDataSource {
     func loadOccasions() async -> [Occasion] { [] }
     func saveOccasion(_ draft: OccasionDraft) async throws { throw DataSourceError.unsupported }
     func deleteOccasion(id: String) async throws { throw DataSourceError.unsupported }
+    func loadOccasionDays() async -> Int? { nil }
+    func setOccasionDays(_ days: Int?) async throws { throw DataSourceError.unsupported }
     func loadPushPreferences() async throws -> PushPreferences { PushPreferences() }
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw DataSourceError.unsupported }
     func loadLastMailAt() async throws -> Date? { nil }
@@ -155,6 +160,7 @@ actor DemoDataSource: FamilyDataSource {
     private var places = [FamilyPlace(name: "Zuhause", search: "Musterstadt")]
     // The occasions; their methods are in DemoOccasions.swift.
     var occasions: [Occasion] = DemoOccasions.initial
+    var occasionDays: Int?
     // The free-form lists; their methods are in DemoLists.swift.
     var customLists: [CustomList] = DemoData.launchLists.lists
     var customItems: [String: [CustomListItem]] = DemoData.launchLists.items

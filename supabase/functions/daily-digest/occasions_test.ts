@@ -1,7 +1,18 @@
 // Run with: DIGEST_TEST=1 deno test --allow-env supabase/functions/daily-digest
 import { assertEquals } from "jsr:@std/assert@1";
 import type { Clock } from "./digest.ts";
-import { dateIn, daysBetween, nextDate, type Occasion, occasionMessage, occasionReminders } from "./occasions.ts";
+import {
+  dateIn,
+  daysBetween,
+  giftTasks,
+  nextDate,
+  type Occasion,
+  occasionMessage,
+  occasionReminders,
+  weekOccasionLines,
+} from "./occasions.ts";
+import { planDay } from "./digest.ts";
+import { weekAhead } from "./week.ts";
 
 // "Birthdays, days of remembrance and anniversaries come back every year; I get a push on the day and a few days
 // before." All names are invented. 2026-12-01 is a Tuesday.
@@ -72,4 +83,51 @@ Deno.test("days between two dates, also over a change of the year and a leap day
 Deno.test("several occasions on one day each get their own reminder", () => {
   const due = occasionReminders([occasion(), occasion({ id: "o-2", name: "Ben Test" })], at(8, 30, "2026-12-08"));
   assertEquals(due.map((r) => r.occasionId), ["o-1", "o-2"]);
+});
+
+Deno.test("without own wishes everybody is reminded as the occasion says, with them each person as they chose", () => {
+  assertEquals(occasionReminders([occasion()], at(8, 30))[0].userIds, null);
+  const people = ["u-a", "u-b"];
+  const asked = occasionReminders([occasion()], at(8, 30), people, { "u-b": 7 });
+  assertEquals(asked[0].userIds, ["u-a", "u-b"]);
+  assertEquals(occasionReminders([occasion()], at(8, 30), people, { "u-a": 3, "u-b": 3 }), []);
+  assertEquals(occasionReminders([occasion()], at(8, 30, "2026-12-05"), people, { "u-b": 3 })[0].userIds, ["u-b"]);
+  assertEquals(occasionReminders([occasion()], at(8, 30, "2026-12-08"), people, { "u-a": 3 })[0].userIds, null);
+});
+
+Deno.test("a person who wants 0 days is reminded only on the day", () => {
+  const people = ["u-a"];
+  assertEquals(occasionReminders([occasion()], at(8, 30), people, { "u-a": 0 }), []);
+  assertEquals(occasionReminders([occasion()], at(8, 30, "2026-12-08"), people, { "u-a": 0 }).length, 1);
+});
+
+Deno.test("a gift task is due from a week before, up to the day, once a year", () => {
+  const gift = occasion({ giftTask: true, giftTaskYear: null });
+  assertEquals(giftTasks([gift], at(8, 30, "2026-11-30")), []); // 8 days before
+  assertEquals(giftTasks([gift], at(8, 30, "2026-12-01"))[0], {
+    occasionId: "o-1", year: 2026, title: "🎁 Geschenk: Anna Test", dueOn: "2026-12-08",
+  });
+  assertEquals(giftTasks([gift], at(8, 30, "2026-12-08")).length, 1); // late is better than never
+  assertEquals(giftTasks([{ ...gift, giftTaskYear: 2026 }], at(8, 30, "2026-12-03")), []);
+  assertEquals(giftTasks([{ ...gift, giftTaskYear: 2025 }], at(8, 30, "2026-12-03")).length, 1);
+});
+
+Deno.test("an earlier reminder moves the gift task earlier", () => {
+  const gift = occasion({ giftTask: true, remindDays: 14 });
+  assertEquals(giftTasks([gift], at(8, 30, "2026-11-24")).length, 1); // 14 days before
+  assertEquals(giftTasks([gift], at(8, 30, "2026-11-23")), []);
+});
+
+Deno.test("no gift task without the wish, for a day of remembrance, or outside the time window", () => {
+  assertEquals(giftTasks([occasion()], at(8, 30, "2026-12-03")), []);
+  assertEquals(giftTasks([occasion({ giftTask: true, kind: "deathday" })], at(8, 30, "2026-12-03")), []);
+  assertEquals(giftTasks([occasion({ giftTask: true })], at(8, 29, "2026-12-03")), []);
+});
+
+Deno.test("the week outlook names the days of the occasions", () => {
+  const data = { children: [], items: [], holidays: [], tasks: [] };
+  const plans = weekAhead(data, "2026-12-06"); // Monday 7th to Sunday 13th
+  assertEquals(weekOccasionLines([occasion()], plans), ["🎂 Anna Test: Di"]);
+  assertEquals(weekOccasionLines([occasion({ day: 20 })], plans), []);
+  assertEquals(planDay(data, "2026-12-08").date, "2026-12-08");
 });

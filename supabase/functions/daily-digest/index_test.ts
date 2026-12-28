@@ -46,6 +46,10 @@ function setup(
     recap?: { finished: { assignee: string | null }[]; open: number };
     /** The occasions that come back every year (birthdays, ...). */
     occasions?: Occasion[];
+    /** What people chose as "days before" for occasions (`userId` to days). */
+    occasionDays?: Record<string, number>;
+    /** Adding a task fails (the database is down). */
+    failAddTask?: boolean;
     /** The named places of the family. */
     places?: { name: string; search: string }[];
     /** What the weather service answers for a place; asked places are noted. Missing: no weather service. */
@@ -61,10 +65,28 @@ function setup(
   const cursors: number[] = [];
   const recapMonths: string[] = [];
   const weatherAsked: string[] = [];
+  const giftClaims = new Set<string>();
+  const tasksAdded: { title: string; dueOn: string }[] = [];
   const store: Store = {
     loadFamilyIds: () => Promise.resolve(["f1"]),
     loadPlaces: () => Promise.resolve(options.places ?? []),
     loadOccasions: () => Promise.resolve(options.occasions ?? []),
+    loadOccasionDays: () => Promise.resolve(options.occasionDays ?? {}),
+    claimGiftTask: (id, year) => {
+      const key = `${id}|${year}`;
+      if (giftClaims.has(key)) return Promise.resolve(false);
+      giftClaims.add(key);
+      return Promise.resolve(true);
+    },
+    releaseGiftTask: (id) => {
+      for (const key of [...giftClaims]) if (key.startsWith(`${id}|`)) giftClaims.delete(key);
+      return Promise.resolve();
+    },
+    addTask: (_family, title, dueOn) => {
+      if (options.failAddTask) return Promise.reject(new Error("db down"));
+      tasksAdded.push({ title, dueOn });
+      return Promise.resolve();
+    },
     loadFamilyData: () => options.failLoad ? Promise.reject(new Error("db down")) : Promise.resolve(options.data ?? emptyData),
     claimSlot: (family, day, slot) => {
       const key = `${family}|${day}|${slot}`;
@@ -125,7 +147,7 @@ function setup(
       }
       : undefined,
   };
-  return { weatherAsked, deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors, recapMonths };
+  return { tasksAdded, weatherAsked, deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors, recapMonths };
 }
 
 const call = (deps: Dependencies, headers: Record<string, string> = { "x-digest-secret": SECRET }, method = "POST") =>
@@ -833,4 +855,90 @@ Deno.test("a store without occasions (before their migration) just sends no occa
   delete (deps.store as { loadOccasions?: unknown }).loadOccasions;
   await call(deps);
   assertEquals(occasionPushes(pushes).length, 0);
+});
+
+// Per person: "I want to hear about birthdays 14 days ahead, my wife only 3 days ahead."
+Deno.test("each person is reminded the number of days before that they chose", async () => {
+  const sam = { ...ANNA, remindDays: 7 };
+  const { deps, pushes } = setup({
+    now: "2026-12-01T07:35:00Z",
+    occasions: [{ ...sam, day: 8 }],
+    tokens: ["sam-phone", "alex-phone"],
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+    occasionDays: { "u-alex": 3 },
+  });
+  await call(deps);
+  // On the 1st the occasion is 7 days away: Sam (no wish, the occasion says 7) gets it, Alex (3 days) not yet.
+  assertEquals(occasionPushes(pushes).length, 1);
+  assertEquals(occasionPushes(pushes)[0].tokens, ["sam-phone"]);
+});
+
+Deno.test("a person with an own number is reminded on that day", async () => {
+  const { deps, pushes } = setup({
+    now: "2026-12-05T07:35:00Z", // 3 days before the 8th
+    occasions: [ANNA],
+    tokens: ["sam-phone", "alex-phone"],
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+    occasionDays: { "u-alex": 3 },
+  });
+  await call(deps);
+  assertEquals(occasionPushes(pushes)[0].tokens, ["alex-phone"]);
+});
+
+Deno.test("on the day itself everybody gets the reminder, whatever they chose", async () => {
+  const { deps, pushes } = setup({
+    now: "2026-12-08T07:35:00Z",
+    occasions: [ANNA],
+    tokens: ["sam-phone", "alex-phone"],
+    userTokens: { "u-sam": ["sam-phone"], "u-alex": ["alex-phone"] },
+    occasionDays: { "u-alex": 3 },
+  });
+  await call(deps);
+  assertEquals(occasionPushes(pushes)[0].tokens.sort(), ["alex-phone", "sam-phone"]);
+});
+
+// The gift task: made once a week before (or at the reminder, if that is earlier).
+const GIFT = { ...ANNA, giftTask: true, giftTaskYear: null };
+
+Deno.test("an occasion with a gift task gets the task a week before, once", async () => {
+  const { deps, tasksAdded } = setup({ now: "2026-12-01T07:35:00Z", occasions: [GIFT] });
+  await call(deps);
+  await call(deps);
+  assertEquals(tasksAdded, [{ title: "🎁 Geschenk: Anna Test", dueOn: "2026-12-08" }]);
+});
+
+Deno.test("no gift task is made before the week, without the wish, or for a day of remembrance", async () => {
+  const early = setup({ now: "2026-11-30T07:35:00Z", occasions: [GIFT] });
+  await call(early.deps);
+  assertEquals(early.tasksAdded, []);
+  const without = setup({ now: "2026-12-01T07:35:00Z", occasions: [ANNA] });
+  await call(without.deps);
+  assertEquals(without.tasksAdded, []);
+  const quiet = setup({ now: "2026-12-01T07:35:00Z", occasions: [{ ...GIFT, kind: "deathday" }] });
+  await call(quiet.deps);
+  assertEquals(quiet.tasksAdded, []);
+});
+
+Deno.test("the gift task of this year is not made again once it was made", async () => {
+  const { deps, tasksAdded } = setup({
+    now: "2026-12-03T07:35:00Z",
+    occasions: [{ ...GIFT, giftTaskYear: 2026 }],
+  });
+  await call(deps);
+  assertEquals(tasksAdded, []);
+});
+
+Deno.test("a gift task that could not be made is tried again the next time", async () => {
+  const failing = setup({ now: "2026-12-01T07:35:00Z", occasions: [GIFT], failAddTask: true });
+  const answer = await (await call(failing.deps)).json();
+  assertEquals(answer.sent.includes("gift-task"), false);
+  assertEquals(failing.tasksAdded, []);
+});
+
+Deno.test("the Sunday outlook names the occasions of the coming week", async () => {
+  // 2026-12-06 is a Sunday; the evening push looks at Monday 7th to Sunday 13th.
+  const { deps, pushes } = setup({ now: "2026-12-06T18:02:00Z", occasions: [ANNA] });
+  await call(deps);
+  const week = pushes.find((p) => p.message.body.includes("Anna Test"));
+  assertEquals(week?.message.body.includes("🎂 Anna Test: Di"), true);
 });

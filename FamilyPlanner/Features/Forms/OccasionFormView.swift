@@ -53,8 +53,13 @@ struct OccasionFormSheet: View {
                         ForEach(Self.remindChoices, id: \.self) { days in Text(Self.remindTitle(days)).tag(days) }
                     }
                     .accessibilityIdentifier("occasion-remind")
+                    if draft.kind != .deathday {
+                        Toggle("Geschenk-Aufgabe anlegen", isOn: $draft.giftTask)
+                            .accessibilityIdentifier("occasion-gift")
+                    }
                 } footer: {
-                    Text("Am Tag selbst kommt immer eine Erinnerung, um 8:30 Uhr.")
+                    Text("Am Tag selbst kommt immer eine Erinnerung, um 8:30 Uhr. Die Geschenk-Aufgabe wird eine "
+                        + "Woche vorher angelegt (oder zur Erinnerung, wenn die früher ist).")
                 }
             }
             .softFormStyle()

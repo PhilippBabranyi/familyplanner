@@ -57,6 +57,7 @@ export function buildWeekDigest(
   random: () => number = Math.random,
   absences: Absence[] = [],
   weather: string | null = null,
+  occasionLines: string[] = [],
 ): { title: string; body: string; badge?: number } {
   const title = WEEK_TITLES[Math.floor(random() * WEEK_TITLES.length) % WEEK_TITLES.length];
   const open = plans.filter((plan) => plan.children.some((child) => child.pickup && !child.pickupDriver));
@@ -65,6 +66,7 @@ export function buildWeekDigest(
   const clashing = plans.filter((plan) => plan.children.some((child) => child.clash));
   if (clashing.length > 0) lines.push(`⚠️ Abholung kollidiert mit einem Termin: ${clashing.map(dayName).join(", ")}`);
   lines.push(...awayLines(plans, absences));
+  lines.push(...occasionLines);
   if (weather) lines.push(weather);
   const quiet: string[] = [];
   for (const plan of plans) {

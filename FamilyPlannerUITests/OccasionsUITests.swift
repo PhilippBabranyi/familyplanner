@@ -42,4 +42,38 @@ final class OccasionsUITests: XCTestCase {
         app.buttons["occasions-back"].tap()
         XCTAssertTrue(app.collectionViews["screen-more"].waitForExistence(timeout: 5))
     }
+
+    func testBirthdaysCanBeImportedFromTheContacts() {
+        let app = openOccasions()
+        XCTAssertTrue(app.buttons["occasions-import"].waitForExistence(timeout: 5))
+        app.buttons["occasions-import"].tap()
+        let clara = app.buttons["contact-Clara Beispiel"]
+        XCTAssertTrue(clara.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["contact-Anna Test"].exists, "Anna is in the list already")
+        app.buttons["contacts-import"].tap()
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Clara Beispiel")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+    }
+
+    func testTheNotificationSettingsOfferTheReminderTimeForOccasions() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitesting"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-more"].waitForExistence(timeout: 10))
+        app.buttons["tab-more"].tap()
+        XCTAssertTrue(app.buttons["open-notifications"].waitForExistence(timeout: 5))
+        app.buttons["open-notifications"].tap()
+        // A menu picker can show up as a button or as a pop-up button: look for the identifier among all elements.
+        // The list only draws what is on the screen: scroll down to the row, found by its title or its identifier.
+        let list = app.collectionViews["screen-notifications"]
+        XCTAssertTrue(list.waitForExistence(timeout: 8))
+        let title = app.staticTexts["Anlässe: wie früh"]
+        let setting = app.descendants(matching: .any)["occasion-days"]
+        var tries = 0
+        while !title.exists && !setting.exists && tries < 6 {
+            list.swipeUp()
+            tries += 1
+        }
+        XCTAssertTrue(title.exists || setting.exists)
+    }
 }

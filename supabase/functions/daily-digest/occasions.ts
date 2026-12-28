@@ -1,7 +1,8 @@
 // Reminders for occasions that come back every year: birthdays, days of remembrance, anniversaries.
 // Pure functions, no database and no network. All names in the tests are invented.
 
-import { CATCH_UP_MINUTES, type Clock } from "./digest.ts";
+import { CATCH_UP_MINUTES, type Clock, type DayPlan } from "./digest.ts";
+import { dayName } from "./week.ts";
 
 export type OccasionKind = "birthday" | "deathday" | "anniversary" | "other";
 
@@ -15,6 +16,10 @@ export interface Occasion {
   year: number | null;
   /** How many days before the reminder comes; 0 = only on the day itself. */
   remindDays: number;
+  /** True if a gift task is wanted. Missing before the migration of step 2. */
+  giftTask?: boolean;
+  /** The year for which the gift task was made already. */
+  giftTaskYear?: number | null;
 }
 
 /** The reminders come at 08:30 and are caught up for the catch-up time after that. */
@@ -24,8 +29,13 @@ export interface OccasionReminder {
   occasionId: string;
   /** The day of the occasion itself (`yyyy-MM-dd`): the push opens that day. */
   date: string;
+  /** The accounts that get it; null for everybody who has not switched the reminders off. */
+  userIds: string[] | null;
   message: { title: string; body: string };
 }
+
+/** How many days before each person wants the reminder (`userId` to days). Missing: as the occasion says. */
+export type OccasionDays = Record<string, number>;
 
 function isLeap(year: number): boolean {
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
@@ -91,18 +101,74 @@ export function occasionMessage(occasion: Occasion, date: string, days: number):
 }
 
 /**
- * The reminders that are due now: on the day itself and, if the occasion wants it, `remindDays` days before. They
- * come from 08:30 for the catch-up time. An occasion with the same number of days away is reminded once.
+ * The reminders that are due now: on the day itself (for everybody) and before it. Without `people` the days before
+ * are the ones of the occasion, for everybody. With `people` (the accounts with their own wish in `days`) every
+ * person is reminded the number of days before that they chose, or else the occasion's number; a day on which
+ * nobody wants a reminder sends nothing. They come from 08:30 for the catch-up time.
  */
-export function occasionReminders(occasions: Occasion[], clock: Clock): OccasionReminder[] {
+export function occasionReminders(
+  occasions: Occasion[],
+  clock: Clock,
+  people?: string[],
+  days: OccasionDays = {},
+): OccasionReminder[] {
   if (clock.minutes < OCCASION_REMIND_MINUTES || clock.minutes >= OCCASION_REMIND_MINUTES + CATCH_UP_MINUTES) return [];
   const due: OccasionReminder[] = [];
   for (const occasion of occasions) {
     const date = nextDate(occasion, clock.date);
-    const days = daysBetween(clock.date, date);
-    if (days !== 0 && days !== occasion.remindDays) continue;
-    due.push({ occasionId: occasion.id, date, message: occasionMessage(occasion, date, days) });
+    const away = daysBetween(clock.date, date);
+    let userIds: string[] | null = null;
+    if (away !== 0) {
+      if (!people) {
+        if (away !== occasion.remindDays) continue;
+      } else {
+        userIds = people.filter((userId) => (days[userId] ?? occasion.remindDays) === away);
+        if (userIds.length === 0) continue;
+      }
+    }
+    due.push({ occasionId: occasion.id, date, userIds, message: occasionMessage(occasion, date, away) });
   }
   return due;
 }
 
+/** A gift task is made at the latest this many days before the occasion, so that there is time to get something. */
+export const GIFT_LEAD_DAYS = 7;
+
+export interface GiftTask {
+  occasionId: string;
+  /** The year of the occasion that this task is for. */
+  year: number;
+  title: string;
+  /** The day of the occasion. */
+  dueOn: string;
+}
+
+/**
+ * The gift tasks to make now: for occasions that want one (not for days of remembrance), once per year, from
+ * `GIFT_LEAD_DAYS` days before (or from the reminder, if that is earlier) up to the day itself. Same time window as
+ * the reminders.
+ */
+export function giftTasks(occasions: Occasion[], clock: Clock): GiftTask[] {
+  if (clock.minutes < OCCASION_REMIND_MINUTES || clock.minutes >= OCCASION_REMIND_MINUTES + CATCH_UP_MINUTES) return [];
+  const due: GiftTask[] = [];
+  for (const occasion of occasions) {
+    if (!occasion.giftTask || occasion.kind === "deathday") continue;
+    const date = nextDate(occasion, clock.date);
+    const year = Number(date.slice(0, 4));
+    if (occasion.giftTaskYear === year) continue;
+    if (daysBetween(clock.date, date) > Math.max(occasion.remindDays, GIFT_LEAD_DAYS)) continue;
+    due.push({ occasionId: occasion.id, year, title: `🎁 Geschenk: ${occasion.name}`, dueOn: date });
+  }
+  return due;
+}
+
+/** One line for the Sunday outlook: the occasions of the coming week with their days, or nothing. */
+export function weekOccasionLines(occasions: Occasion[], plans: DayPlan[]): string[] {
+  const lines: string[] = [];
+  for (const occasion of occasions) {
+    const days = plans.filter((plan) => dateIn(Number(plan.date.slice(0, 4)), occasion) === plan.date);
+    if (days.length === 0) continue;
+    lines.push(`${SYMBOL[occasion.kind]} ${occasion.name}: ${days.map(dayName).join(", ")}`);
+  }
+  return lines;
+}
