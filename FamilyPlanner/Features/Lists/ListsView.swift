@@ -73,6 +73,8 @@ struct ListsView: View {
         .accessibilityIdentifier("screen-lists")
         .refreshable { await model.load() }
         .task { await model.load() }
+        // The page itself stays alive while others are open; the archive is meant to be closed at every visit.
+        .onDisappear { showsArchive = false }
         .confirmDelete(
             $toDelete, title: "Liste löschen?", name: { "\($0.name) mit allen Einträgen" },
             onDelete: { list in Task { await model.delete(list) } }

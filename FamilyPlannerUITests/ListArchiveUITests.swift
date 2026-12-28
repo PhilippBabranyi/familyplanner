@@ -41,12 +41,27 @@ final class ListArchiveUITests: XCTestCase {
         let archived = row("Einkauf", in: app)
         scrollTo(archived, in: app)
         XCTAssertTrue(archived.exists, "it is in the archive")
+
+        // The archive is closed whenever the page is opened, also after a look at another page.
+        app.buttons["tab-week"].tap()
+        XCTAssertTrue(app.collectionViews["screen-week"].waitForExistence(timeout: 5))
+        app.buttons["tab-lists"].tap()
+        XCTAssertTrue(app.collectionViews["screen-lists"].waitForExistence(timeout: 5))
+        scrollTo(header, in: app)
+        XCTAssertTrue(header.exists)
+        XCTAssertFalse(archived.exists, "closed again")
+
+        header.tap()
+        scrollTo(archived, in: app)
         archived.tap()
         XCTAssertTrue(app.buttons["list-archive"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["list-archive"].label, "Wieder öffnen")
         app.buttons["list-archive"].tap()
         app.backButton.tap()
-        XCTAssertTrue(row("Einkauf", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.collectionViews["screen-lists"].waitForExistence(timeout: 5))
+        // The overview is still scrolled down to where the archive was; the list is back at the top.
+        for _ in 0..<8 where !row("Einkauf", in: app).exists { app.swipeDown() }
+        XCTAssertTrue(row("Einkauf", in: app).exists)
         for _ in 0..<8 where !app.buttons["lists-archive-header"].exists { app.swipeUp() }
         XCTAssertFalse(app.buttons["lists-archive-header"].exists, "nothing is archived anymore")
     }
