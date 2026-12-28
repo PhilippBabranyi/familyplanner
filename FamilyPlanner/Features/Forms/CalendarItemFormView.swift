@@ -38,31 +38,11 @@ struct CalendarItemFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Was steht an?", text: $form.title)
-                        .font(.system(size: 18, weight: .semibold))
-                        .focused($isNaming)
-                        .submitLabel(.done)
-                        .accessibilityIdentifier("item-title")
-                }
-                whenSection
-                whoSection
-                moreSection
-                if let source {
-                    MailSourceSection(source: source)
-                }
-                if let existing {
-                    Section {
-                        DestructiveRow(
-                            title: existing.isSeries ? "Ganze Serie löschen" : "Termin löschen",
-                            identifier: "item-delete",
-                            confirmation: existing.isSeries ? "Die ganze Serie löschen?" : "Diesen Termin löschen?"
-                        ) {
-                            if await onDelete(existing.id) { dismiss() }
-                        }
-                    }
-                }
+            ScrollViewReader { scroll in
+                fields
+                    // What a switch brings appears below it, and that may be below the screen.
+                    .onChange(of: form.isSeries) { _, isOn in if isOn { show(Self.weekdays, scroll) } }
+                    .onChange(of: form.alarmMinutes != nil) { _, isOn in if isOn { show(AlarmRows.minutesRow, scroll) } }
             }
             .softFormStyle()
             // The people are still above the keyboard while the name is typed.
@@ -81,6 +61,45 @@ struct CalendarItemFormView: View {
             }
             // A new appointment begins with its name.
             .onAppear { isNaming = form.title.isEmpty }
+        }
+    }
+
+    private static let weekdays = "item-weekdays"
+
+    private func show(_ row: String, _ scroll: ScrollViewProxy) {
+        Task {
+            // The line has to be there before one can go to it.
+            try? await Task.sleep(for: .milliseconds(100))
+            withAnimation { scroll.scrollTo(row, anchor: .center) }
+        }
+    }
+
+    private var fields: some View {
+        Form {
+            Section {
+                TextField("Was steht an?", text: $form.title)
+                    .font(.system(size: 18, weight: .semibold))
+                    .focused($isNaming)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier("item-title")
+            }
+            whenSection
+            whoSection
+            moreSection
+            if let source {
+                MailSourceSection(source: source)
+            }
+            if let existing {
+                Section {
+                    DestructiveRow(
+                        title: existing.isSeries ? "Ganze Serie löschen" : "Termin löschen",
+                        identifier: "item-delete",
+                        confirmation: existing.isSeries ? "Die ganze Serie löschen?" : "Diesen Termin löschen?"
+                    ) {
+                        if await onDelete(existing.id) { dismiss() }
+                    }
+                }
+            }
         }
     }
 
@@ -138,7 +157,7 @@ struct CalendarItemFormView: View {
                 FormLineLabel(title: "Wiederholen", systemImage: "repeat")
             }
             .accessibilityIdentifier("item-series")
-            if form.isSeries { ItemSeriesRows(form: $form) }
+            if form.isSeries { ItemSeriesRows(form: $form, id: Self.weekdays) }
             AlarmRows(
                 minutes: $form.alarmMinutes, available: form.canRing,
                 hint: form.canRing ? nil : "Dafür oben eine Person mit Handy wählen", systemImage: "alarm"
@@ -162,6 +181,8 @@ struct CalendarItemFormView: View {
 /// How an appointment repeats: on which weekdays, until when, and not in the holidays.
 private struct ItemSeriesRows: View {
     @Binding var form: ItemForm
+    /// Names the line with the weekdays, to go to it.
+    let id: String
 
     var body: some View {
         HStack(spacing: 6) {
@@ -182,6 +203,7 @@ private struct ItemSeriesRows: View {
                 .accessibilityIdentifier("weekday-\(day.shortName)")
             }
         }
+        .id(id)
         Toggle("Endet am", isOn: $form.hasEnd)
         if form.hasEnd {
             DatePicker("Letzter Tag", selection: $form.endDate, in: form.date..., displayedComponents: .date)

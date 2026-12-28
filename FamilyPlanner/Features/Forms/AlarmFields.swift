@@ -56,6 +56,9 @@ struct AlarmRows: View {
     var systemImage: String?
     @State private var blocked = AlarmScheduler.status().needsSettingsHint
 
+    /// Names the line with the minutes, for a form that wants to go to it.
+    static let minutesRow = "alarm-minutes-row"
+
     private var isOn: Binding<Bool> {
         Binding(
             get: { available && minutes != nil },
@@ -90,6 +93,7 @@ struct AlarmRows: View {
                 Text(AlarmFields.label(minutes: current))
             }
             .accessibilityIdentifier("alarm-minutes")
+            .id(Self.minutesRow)
         }
     }
 }
