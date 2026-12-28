@@ -8,9 +8,8 @@ struct StartView: View {
     @ObservedObject var weather: WeatherModel
     @ObservedObject var occasions: OccasionsModel
     let actions: HomeActions
-    /// Counts how often the page was opened. The page stays alive while others are open, but an endless animation does
-    /// not survive that: with every visit the seeds are made anew and begin to drift again.
-    @State private var visit = 0
+    /// False until the page was opened for the first time.
+    @State private var wasOpened = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Placement {
@@ -63,9 +62,9 @@ struct StartView: View {
             }
         }
         .onAppear {
-            visit += 1
             // The first time the app loads everything itself. Later something may have been ticked off meanwhile.
-            if visit > 1 { Task { await lists.loadNews() } }
+            if wasOpened { Task { await lists.loadNews() } }
+            wasOpened = true
         }
     }
 
@@ -97,7 +96,6 @@ struct StartView: View {
                         title: content.title, news: content.news, identifier: placement.route.rawValue,
                         tilt: placement.tilt, driftDelay: placement.delay, action: content.action
                     )
-                    .id(visit)
                     .position(x: width * placement.x, y: height * placement.y)
                 }
             }
