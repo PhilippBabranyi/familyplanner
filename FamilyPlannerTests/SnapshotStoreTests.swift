@@ -12,7 +12,7 @@ final class SnapshotStoreTests: XCTestCase {
 
     private let sample = TodaySnapshot(
         dayTitle: "Freitag, 18. Dezember", madeAt: Date(timeIntervalSince1970: 1_766_000_000), holiday: nil,
-        pickup: "Pickup Kim 15:20 · Sam",
+        pickup: "Abholung Kim 15:20 · Sam",
         entries: [
             TodaySnapshot.Entry(id: "a", time: "09:00", title: "Schwimmen", who: nil, isTask: false, isDone: false)
         ],

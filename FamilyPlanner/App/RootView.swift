@@ -17,8 +17,8 @@ struct RootView: View {
     @StateObject private var digest: DigestWatch
     @State private var route: Route = .start
     @State private var showSuggestions = false
-    @State private var showAsk = false
     @State private var taskEditor: TaskEditorTarget?
+    @State private var itemEditor: ItemEditorTarget?
     @Environment(\.scenePhase) private var scenePhase
 
     init(auth: AuthModel, dataSource: FamilyDataSource, now: Date = Date()) {
@@ -73,6 +73,7 @@ struct RootView: View {
             onDismiss: { Task { await week.load() } },
             content: { TaskFormSheet(model: tasks, target: $0) }
         )
+        .sheet(item: $itemEditor) { ItemFormSheet(model: week, target: $0) }
         .task { await auth.start() }
         .onChange(of: auth.state) { _, _ in route = .start }
         // Once per sign-in (not once per screen): load the bell and ask for push.
@@ -133,16 +134,6 @@ struct RootView: View {
         .sheet(isPresented: $showSuggestions) {
             SuggestionsSheet(inbox: inbox, tasks: tasks, week: week)
         }
-        .sheet(isPresented: $showAsk) {
-            NavigationStack {
-                PlaceholderView(title: "Frag die Familie", message: "Hier entsteht das Familiengedächtnis.")
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Fertig") { showAsk = false }
-                        }
-                    }
-            }
-        }
     }
 
     @ViewBuilder
@@ -157,19 +148,13 @@ struct RootView: View {
             }
             .overlay(alignment: .topTrailing) {
                 // The start screen has no top bar, but the bell must be reachable from there too.
-                if route == .start { corner.padding(.horizontal, 20).padding(.top, 4) }
+                if route == .start { bell.padding(.horizontal, 20).padding(.top, 4) }
             }
-        // The menu stays reachable from the start screen too (no tab is highlighted there).
+        // To the right of the menu there is always room for the plus, which every page draws itself.
         FloatingTabBar(selection: $route)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
-    }
-
-    private var corner: some View {
-        HStack(spacing: 10) {
-            SearchButton { showAsk = true }
-            bell
-        }
+            .padding(.leading, BottomBar.margin)
+            .padding(.trailing, BottomBar.margin + BottomBar.height + BottomBar.gap)
+            .padding(.bottom, BottomBar.bottom)
     }
 
     private var bell: some View {
@@ -200,11 +185,22 @@ struct RootView: View {
         }
     }
 
+    private func addTask() { taskEditor = TaskEditorTarget(task: nil) }
+
+    /// The plus menu of the pages that have no day of their own.
+    private var addMenuForToday: AddMenu {
+        AddMenu(
+            date: week.today,
+            addAppointment: { itemEditor = ItemEditorTarget(item: nil, defaultDate: week.today) },
+            addTask: addTask
+        )
+    }
+
     /// The bell, always visible at the top right. The way back to the start screen is the dandelion in the menu.
     private var topBar: some View {
         HStack {
             Spacer()
-            corner
+            bell
         }
         .padding(.horizontal, 20)
         .padding(.top, 4)
@@ -222,20 +218,24 @@ struct RootView: View {
         switch route {
         case .start:
             StartView(model: week, weather: weather, occasions: occasions) { route = $0 }
+                .addChoice(model: week, menu: addMenuForToday)
         case .week:
-            WeekView(model: week, weather: weather, occasions: occasions, openTask: openTask)
+            WeekView(model: week, weather: weather, occasions: occasions, openTask: openTask, addTask: addTask)
         case .tasks:
             TasksView(model: tasks)
         case .lists:
             ListsView(model: lists)
         case .more:
             MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
+                .addChoice(model: week, menu: addMenuForToday)
         case .occasions:
             OccasionsView(model: occasions, contacts: contacts, back: { route = .more })
         case .notifications:
             NotificationsView(source: dataSource, back: { route = .more })
+                .addChoice(model: week, menu: addMenuForToday)
         case .diagnosis:
             DiagnosisView(source: dataSource, lastSync: { week.lastLoadedAt }, back: { route = .more })
+                .addChoice(model: week, menu: addMenuForToday)
         }
     }
 }

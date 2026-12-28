@@ -10,12 +10,12 @@ struct OpenPickup: Identifiable, Equatable {
     var child: PickupChild?
 
     var id: String { "\(child?.id ?? "")-\(dayText)" }
-    var label: String { child?.label ?? "Pickup" }
+    var label: String { child?.label ?? "Abholung" }
 }
 
 /// The pickup shown on the today screen.
 struct TodayPickup: Equatable, Identifiable {
-    /// "Pickup Kim"
+    /// "Abholung Kim"
     let label: String
     let time: TimeOfDay
     let driver: String?

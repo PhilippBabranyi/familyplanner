@@ -20,7 +20,7 @@ struct BellButton: View {
                             .foregroundStyle(Theme.surface)
                             .padding(.horizontal, 6)
                             .frame(minWidth: 20, minHeight: 20)
-                            .background(Theme.peach, in: Capsule())
+                            .background(Theme.badge, in: Capsule())
                             .offset(x: 4, y: -2)
                     }
                 }

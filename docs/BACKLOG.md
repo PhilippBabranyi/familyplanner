@@ -12,7 +12,54 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Nichts. Nächster Punkt nach Entscheidung des Eigentümers (siehe „Als Nächstes", dazu 39).
+- **60** Design-Paket 1 (Aufräumen) und **61** Design-Paket 2 (Merken, wo ich war), siehe „Design-Pakete".
+
+## Design-Pakete (60 bis 65)
+
+Ergebnis der Durchsicht der Oberfläche vom 28.12. (Punkt 59). Farben, Pusteblume und ruhiger Stil bleiben, die Bedienung
+wird auf jeder Seite gleich. Jedes Paket ist ein eigener Pull Request mit Tests und für sich nutzbar. Reihenfolge wie hier.
+SQL braucht nur „Ganzer Tag" in 64.
+
+**60 · Paket 1: Aufräumen**
+Gemeint: Alle fünf Namen stehen immer im Menü und die Symbole bewegen sich nicht mehr. Das Plus sitzt auf jeder Seite an
+derselben Stelle neben dem Menü und verdeckt nichts. Lupe und Ankündigungen verschwinden, bis es die Funktion gibt. Die Zahl
+an der Glocke und Notizen auf farbigen Karten sind lesbar. Knöpfe sind mindestens 44 Punkte groß. Abmelden fragt nach.
+Ein Wort pro Sache: Abholung (nicht Pickup), Sichern (nicht Speichern oder Hinzufügen), Niemand (nicht Keiner zuständig).
+Stand: gebaut. Die Pushes sagen erst nach einem Deploy von `daily-digest` „Abholung". Schriftgrößen, Eckenradien und Emojis
+werden Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohnehin neu entstehen. Das Datumsfeld der Woche
+(noch unter 44 Punkten) kommt mit 63.
+
+**61 · Paket 2: Merken, wo ich war**
+Gemeint: Beim Wechsel der Seite bleiben die offene Liste, der gewählte Tag und die Scrollposition erhalten. Zurückwischen vom
+linken Rand geht überall, wo es ein Zurück gibt. Tippen auf die Seite, die schon offen ist, führt an ihren Anfang (in der
+Woche: heute).
+Stand: in Arbeit.
+
+**62 · Paket 3: Home zum Handeln**
+Gemeint: „Wer holt ab?" mit einem Knopf pro Person direkt auf Home. Jede Zeile der Tageskarte lässt sich antippen, eigene
+Aufgaben lassen sich dort abhaken. Die Karte zeigt höchstens die nächsten drei Einträge und verdeckt nie einen Samen. Die
+Samen tragen Neuigkeiten („8 offen", „in 4 Tagen"); aus dem Samen „Mehr" wird „Anlässe".
+Tests: Person auf Home gewählt, die Woche zeigt sie; am vollsten Tag ist jeder Samen sichtbar. Stand: nichts gebaut.
+
+**63 · Paket 4: Woche am Stück**
+Gemeint: Eine durchlaufende Liste von Montag bis Sonntag statt eines einzelnen Tages, die Tagesleiste springt zum Tag.
+Wegbringen und Abholung sind normale Zeilen nach Uhrzeit, Antippen öffnet alles für diesen Tag (Person, Zeit, Mitnehmen,
+entfällt). Aufgaben haben einen leeren Kreis und lassen sich dort abhaken. „Fällt aus" gibt es auch beim Wischen. Ein Tag ohne
+eingetragene Person zeigt ein Fragezeichen statt nur eines farbigen Punkts.
+Tests: Der erste Termin ist ohne Scrollen sichtbar; Abhaken in der Woche erledigt die Aufgabe. Stand: nichts gebaut.
+
+**64 · Paket 5: Schnell eintragen**
+Gemeint: In Listen ein festes Eingabefeld unten, die Eingabetaste legt an und bleibt offen. Das Plus zeigt auf jeder Seite
+dasselbe Menü, dazu Foto, kopierter Text und Rezept (bisher in der Glocke). Das Termin-Formular fragt zuerst Titel, Wann und
+Für wen, der Rest ist eingeklappt. „Ganzer Tag" braucht eine neue Spalte (SQL, Freigabe) und kann später kommen.
+Tests: Drei Artikel nacheinander, ohne dass sich etwas schließt; dasselbe Menü auf allen Seiten. Stand: nichts gebaut.
+
+**65 · Paket 6: Aufgaben mit einer Zeile**
+Gemeint: Alle Aufgaben sehen gleich aus (Kreis, Titel, Fälligkeit), sortiert nach Fälligkeit, Überfälliges rot beschriftet.
+Neue Aufgaben stehen untereinander statt in seitlich abgeschnittenen Kacheln, die Person wird direkt in der Zeile gewählt.
+Rückgängig nach dem Löschen gibt es auch in Listen und bei Anlässen, dafür entfällt die Nachfrage. Funktionen, die es nur
+über langes Drücken gibt, stehen zusätzlich sichtbar bereit (umbenennen, kopieren, Abwesenheit löschen).
+Tests: Überfälliges steht oben; ein gelöschter Artikel kommt mit Rückgängig zurück. Stand: nichts gebaut.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -95,7 +142,7 @@ Wegbringen.
 **59 · Redesign und Review der Oberfläche (Backlog)**
 Die ganze App einmal mit frischem Blick durchgehen: einheitliche Abstände und Schriften, Startseite, Woche, Aufgaben,
 Listen, Mehr; ruhiges, klares Bild nach den Apple-Standards. Mit Screenshots aus der CI als Grundlage und kleinen
-Schritten statt einem großen Umbau. Stand: Wunsch vom 27.12., nichts begonnen.
+Schritten statt einem großen Umbau. Stand: Durchsicht am 28.12. gemacht, Umsetzung in den Design-Paketen 60 bis 65.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
@@ -113,10 +160,10 @@ und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheid
 **10 · „Frag die Familie" (Family Brain)**
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
 Familiendaten. Offen: Was soll es genau können, welche Quellen, darf die KI selbst Einträge anlegen?
-Stand: Die Lupe neben der Glocke öffnet einen Platzhalter-Bildschirm. Entscheidung des Eigentümers nötig, vorher
-wird nichts gebaut.
+Stand: nichts gebaut. Die Lupe neben der Glocke ist mit 60 entfernt und kommt mit der Funktion zurück. Entscheidung des
+Eigentümers nötig, vorher wird nichts gebaut.
 
-**25 · Suche** über Einträge, Aufgaben und Vorschläge. Stand: nichts. Hängt mit 10 zusammen (die Lupe).
+**25 · Suche** über Einträge, Aufgaben und Vorschläge. Stand: nichts. Hängt mit 10 zusammen (die Lupe, zurzeit ausgeblendet).
 
 **16 · „Losfahren"-Push mit Verkehr und Standort**
 Gemeint: Die Meldung „Zeit zum Losfahren" kommt abhängig vom Verkehr und davon, wo man gerade ist.

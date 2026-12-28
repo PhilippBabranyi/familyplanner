@@ -195,7 +195,7 @@ Deno.test("rain at the school at pickup time marks the pickup", async () => {
   const { fn } = lookup({ Beispielburg: rainAt(16) });
   const plan = await addRain(planWith([], [kim]), PLACES, fn);
   assertEquals(plan.children[0].rain, true);
-  assertStringIncludes(buildDigest("morning", plan, () => 0).body, "Pickup Kim 16:20");
+  assertStringIncludes(buildDigest("morning", plan, () => 0).body, "Abholung Kim 16:20");
   assertStringIncludes(buildDigest("morning", plan, () => 0).body, "☔");
 });
 

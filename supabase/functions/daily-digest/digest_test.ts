@@ -151,7 +151,7 @@ Deno.test("a series ends after its last day", () => {
 Deno.test("the morning message lists the facts of the day", () => {
   const { title, body } = buildDigest("morning", planDay(data, "2026-12-03"), () => 0);
   assertStringIncludes(title, "Guten Morgen");
-  assertStringIncludes(body, "Pickup Kim 16:20 (Sam)");
+  assertStringIncludes(body, "Abholung Kim 16:20 (Sam)");
   assertStringIncludes(body, "09:30 Zahnarzt");
   assertStringIncludes(body, "16:00 Ballet (Kim)");
   assertStringIncludes(body, "Aufgaben: Kostümtag 08:15 (Kim)");
@@ -197,7 +197,7 @@ Deno.test("an open pickup is the first line, the title stays the briefing title"
   assertEquals(monday.children[0].pickupDriver, null);
   const morning = buildDigest("morning", monday, () => 0);
   assertEquals(morning.title, "☀️ Guten Morgen! Das steht heute an");
-  assertEquals(morning.body.split("\n")[0], "🚗 Pickup Kim 15:20: noch niemand eingetragen");
+  assertEquals(morning.body.split("\n")[0], "🚗 Abholung Kim 15:20: noch niemand eingetragen");
   assertEquals(buildDigest("evening", monday, () => 0).title, "🌙 Morgen auf dem Plan");
 });
 
@@ -316,8 +316,8 @@ const two: FamilyData = { ...data, children: [kim, robin] };
 
 Deno.test("every child has a pickup line with their name", () => {
   const body = buildDigest("morning", planDay(two, "2026-12-03"), () => 0).body;
-  assertStringIncludes(body, "Pickup Kim 16:20 (Sam)");
-  assertStringIncludes(body, "Pickup Robin 15:30 (Alex)");
+  assertStringIncludes(body, "Abholung Kim 16:20 (Sam)");
+  assertStringIncludes(body, "Abholung Robin 15:30 (Alex)");
 });
 
 Deno.test("with two children the notes name the child", () => {
@@ -365,7 +365,7 @@ Deno.test("when the driver is away the pickup counts as open and the push says w
   assertEquals(plan.pickupDriver, null);
   assertEquals(plan.pickupDriverAway, "Sam");
   const body = buildDigest("morning", planDay(family, day), () => 0).body;
-  assertStringIncludes(body, "Pickup Kim 16:20: Sam ist abwesend, noch niemand eingetragen");
+  assertStringIncludes(body, "Abholung Kim 16:20: Sam ist abwesend, noch niemand eingetragen");
   assertEquals(body.includes("(Sam)"), false, "nobody is told that Sam picks up");
 });
 
@@ -386,7 +386,7 @@ Deno.test("when the child is away there is no pickup and nothing to take along",
   assertEquals(plan.pickupDriver, null);
   assertEquals(plan.bring, null);
   const body = buildDigest("morning", planDay(withAbsences([away(["person:c-kim"])]), day), () => 0).body;
-  assertEquals(body.includes("Pickup Kim"), false);
+  assertEquals(body.includes("Abholung Kim"), false);
 });
 
 Deno.test("when the whole family is away there is no pickup either", () => {

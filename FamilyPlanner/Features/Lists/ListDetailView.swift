@@ -44,6 +44,7 @@ struct ListDetailView: View {
         }
         .screenList()
         .environment(\.editMode, $editMode)
+        .addButton(identifier: "add-list-entry") { target = ListItemTarget(item: nil) }
         .refreshable { await model.open(list) }
         .task { await model.open(list) }
         .sheet(item: $target) { target in

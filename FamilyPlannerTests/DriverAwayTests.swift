@@ -100,6 +100,6 @@ final class DriverAwayTests: XCTestCase {
             calendars: [thursday], members: [Member(id: "m-alex", name: "Alex")], now: now
         )
         XCTAssertEqual(snapshot.pickupOpen, true)
-        XCTAssertEqual(snapshot.pickup, "Pickup Kim 15:20 · Alex ist abwesend, noch niemand eingetragen")
+        XCTAssertEqual(snapshot.pickup, "Abholung Kim 15:20 · Alex ist abwesend, noch niemand eingetragen")
     }
 }

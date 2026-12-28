@@ -7,6 +7,8 @@ struct WeekView: View {
     @ObservedObject var occasions: OccasionsModel
     /// Opens the form of a task that is shown in the week.
     var openTask: (String) -> Void = { _ in }
+    /// Opens the form of a new task.
+    var addTask: () -> Void = {}
     @State private var selectedDay: Weekday?
     @State private var editor: ItemEditorTarget?
     @State private var showsPickups = false
@@ -98,9 +100,11 @@ struct WeekView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .accessibilityIdentifier("screen-week")
-        .addChoice(model: model, date: model.shownDate(of: day)) {
-            editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day))
-        }
+        .addChoice(model: model, menu: AddMenu(
+            date: model.shownDate(of: day),
+            addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day)) },
+            addTask: addTask
+        ))
         .confirmDelete(
             $deleting,
             title: deleting?.isSeries == true ? "Ganze Serie löschen?" : "Termin löschen?",
@@ -141,11 +145,11 @@ struct WeekView: View {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .background(Theme.surface, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Pickup und Ferien")
+                .accessibilityLabel("Abholung und Ferien")
                 .accessibilityIdentifier("open-pickups")
             }
         }
@@ -188,7 +192,7 @@ struct WeekView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 14)
-                    .frame(height: 38)
+                    .frame(height: 44)
                     .background(Theme.surface, in: Capsule())
                     .contentShape(Capsule())
             }
@@ -210,7 +214,7 @@ struct WeekView: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.text)
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
                 .background(Theme.surface, in: Circle())
                 .contentShape(Circle())
         }

@@ -63,6 +63,8 @@ struct OccasionsView: View {
                     Label("Aus Kontakten importieren", systemImage: "person.crop.circle.badge.plus")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.muted)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("occasions-import")

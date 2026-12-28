@@ -68,7 +68,7 @@ final class ViewModelTests: XCTestCase {
         await model.load()
         let saved = await model.setPickupDriver(day: .monday, memberId: "Alex")
         XCTAssertFalse(saved)
-        XCTAssertEqual(model.errorMessage, "Der Pickup konnte nicht gespeichert werden.")
+        XCTAssertEqual(model.errorMessage, "Die Abholung konnte nicht gespeichert werden.")
     }
 
     func testTasksLoadFromSource() async {

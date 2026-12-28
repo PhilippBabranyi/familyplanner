@@ -51,7 +51,7 @@ struct ListItemForm: View {
                 if !members.isEmpty {
                     Section("Für wen") {
                         Picker("Person", selection: $draft.assigneeId) {
-                            Text("Niemand bestimmtes").tag(String?.none)
+                            Text("Niemand").tag(String?.none)
                             ForEach(members) { Text($0.name).tag(String?.some($0.id)) }
                         }
                     }
@@ -62,7 +62,7 @@ struct ListItemForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(existing == nil ? "Hinzufügen" : "Sichern") { save() }
+                    Button("Sichern") { save() }
                         .disabled(draft.cleaned == nil || isSaving)
                         .accessibilityIdentifier("list-form-save")
                 }

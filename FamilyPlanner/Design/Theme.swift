@@ -30,6 +30,8 @@ enum Theme {
     static let pickupOpen = Color(hex: 0xC8473F)
     /// A pickup that was changed for one day, outside the weekly plan.
     static let pickupChanged = Color(hex: 0xE08A3C)
+    /// The number at the bell: dark enough to be read in small, light digits.
+    static let badge = Color(hex: 0xA8342C)
     static let shadow = Color.black.opacity(0.12)
 
     /// Headline font. A serif system font for now; a custom font can be bundled later.

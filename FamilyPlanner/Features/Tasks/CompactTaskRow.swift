@@ -49,7 +49,7 @@ struct CompactTaskRow: View {
     }
 
     private var detailText: String {
-        let person = task.assignee ?? "Keiner zuständig"
+        let person = task.assignee ?? "Niemand"
         return "\(person) · \(task.due)" + (task.dueTime.map { " \($0) Uhr" } ?? "")
     }
 }

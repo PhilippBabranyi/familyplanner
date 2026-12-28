@@ -91,7 +91,7 @@ Deno.test("the morning push names the drop-off, before the pickup", () => {
   const data = family(kim({ pickups: { 2: "15:20:00" } }));
   const body = buildDigest("morning", planDay(data, TUESDAY), () => 0).body.split("\n");
   assertEquals(body[0], "🏫 Wegbringen Kim 08:30 (Sam)");
-  assertStringIncludes(body[1], "Pickup Kim 15:20");
+  assertStringIncludes(body[1], "Abholung Kim 15:20");
 });
 
 Deno.test("an open drop-off is said so and puts a one on the icon in the evening", () => {

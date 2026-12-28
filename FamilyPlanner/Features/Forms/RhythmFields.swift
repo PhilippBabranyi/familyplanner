@@ -70,7 +70,7 @@ struct RhythmFields: View {
                     Text(day.shortName)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(isOn ? Theme.surface : Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(isOn ? Theme.accent : Theme.surfaceAlt, in: Capsule())
                 }
                 .buttonStyle(.plain)

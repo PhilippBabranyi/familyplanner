@@ -13,13 +13,13 @@ Times are Berlin time. They are fixed in `supabase/functions/daily-digest/digest
 
 ## Pickup: who and when to leave
 
-- On the week screen the card "Pickup" has a menu "Wer holt ab?". Nobody is entered by default (table
+- On the week screen the card "Abholung" has a menu "Wer holt ab?". Nobody is entered by default (table
   `pickup_drivers`, one row per day). If a day with a pickup has nobody, the first line of the morning and evening
-  push says so ("🚗 Pickup 15:20: noch niemand eingetragen").
+  push says so ("🚗 Abholung Kim 15:20: noch niemand eingetragen").
 - The person who is entered gets the push "Zeit zum Losfahren" `remind_minutes` before the pickup (30 by default,
-  set in "Pickup & Ferien"). Only that person's phones get it. It is sent once per day (slot `pickup`).
+  set in "Abholung & Ferien"). Only that person's phones get it. It is sent once per day (slot `pickup`).
 - A single day can differ from the weekly time (table `pickup_overrides`): the card has "Nur dieser Tag" with a
-  changed time, "Pickup entfällt" and "Auf normale Zeit zurücksetzen". The digest and the reminder use it.
+  changed time, "Abholung entfällt" and "Auf normale Zeit zurücksetzen". The digest and the reminder use it.
 - Setup: apply `supabase/migrations/20261127160000_pickup_driver.sql` and
   `supabase/migrations/20261127180000_pickup_overrides.sql`, then deploy the new version of the function.
 
@@ -67,7 +67,7 @@ To stop it: `select cron.unschedule('daily-digest');`
 
 ## Pickup notes ("Mitnehmen") and the 7:30 nudge
 
-- In "Pickup & Ferien" each weekday can have a text of what to take along. The notes are a rhythm: a note counts from
+- In "Abholung & Ferien" each weekday can have a text of what to take along. The notes are a rhythm: a note counts from
   its start day until a later note for the same weekday starts (table `pickup_notes`). A new rhythm is stored as new
   rows with a new start day, old rows stay as history. An empty note ends an earlier one.
 - A note for a single day (menu "Nur dieser Tag" on the day card) is stored in `pickup_note_overrides` and wins over the

@@ -39,9 +39,12 @@ struct WeekCashCard: View {
                     Image(systemName: disclosure.isExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Theme.muted)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // The card stays as slim as it was; only the reach of the arrow is bigger.
+                .padding(-6)
                 .accessibilityLabel(disclosure.isExpanded ? "Einzelpositionen ausblenden" : "Einzelpositionen anzeigen")
                 .accessibilityIdentifier("week-cash-toggle")
             }
@@ -68,8 +71,11 @@ struct WeekCashCard: View {
                 Image(systemName: entry.isReady ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20))
                     .foregroundStyle(entry.isReady ? Theme.text : Theme.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(.leading, -12)
             .disabled(entry.sourceId == nil)
             .accessibilityLabel(entry.isReady ? "Als nicht besorgt markieren" : "Als besorgt markieren")
             .accessibilityIdentifier("cash-ready-\(entry.id)")

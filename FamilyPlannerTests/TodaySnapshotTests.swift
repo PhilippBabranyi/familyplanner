@@ -40,7 +40,7 @@ final class TodaySnapshotTests: XCTestCase {
         var data = CalendarData()
         data.pickups = [.thursday: .at(15, 20)]
         data.child = PickupChild(id: "c1", name: "Kim")
-        XCTAssertEqual(make(data).pickup, "Pickup Kim 15:20 · noch niemand eingetragen")
+        XCTAssertEqual(make(data).pickup, "Abholung Kim 15:20 · noch niemand eingetragen")
     }
 
     func testPickupNamesThePersonWhoPicksUp() {
@@ -48,7 +48,7 @@ final class TodaySnapshotTests: XCTestCase {
         data.pickups = [.thursday: .at(15, 20)]
         data.child = PickupChild(id: "c1", name: "Kim")
         data.pickupDrivers = ["2026-12-03": "m-sam"]
-        XCTAssertEqual(make(data).pickup, "Pickup Kim 15:20 · Sam")
+        XCTAssertEqual(make(data).pickup, "Abholung Kim 15:20 · Sam")
     }
 
     func testChangedPickupTimeOfTodayWins() {

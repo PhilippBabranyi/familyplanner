@@ -105,8 +105,8 @@ struct CalendarData {
     /// The way to school of this child ("Wegbringen").
     var dropoff = DropoffData()
 
-    /// How the pickup is called: "Pickup Kim".
-    var pickupLabel: String { child?.label ?? "Pickup" }
+    /// How the pickup is called: "Abholung Kim".
+    var pickupLabel: String { child?.label ?? "Abholung" }
 }
 
 /// A child of the household that has a pickup.
@@ -115,7 +115,7 @@ struct PickupChild: Identifiable, Equatable {
     let id: String
     let name: String
 
-    var label: String { "Pickup \(name)" }
+    var label: String { "Abholung \(name)" }
 }
 
 /// Input of the task form. A nil id creates a new task.

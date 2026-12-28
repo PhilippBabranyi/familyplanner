@@ -53,6 +53,18 @@ The owner wants one consistent app. Deviate from these rules only deliberately, 
 - **Same behaviour on every page.** All pages are built from the same modules (`screenList`, `listCard`, `SwipeDeleteAction`, ...), so that scrolling, pull to refresh and swiping an entry feel identical everywhere. A new page reuses these modules; if one is missing, it is added to `FamilyPlanner/Design/` and used by all pages, not built once for a single page.
 - **Good look and feel always counts.** A page is not finished if it scrolls badly, jumps, or behaves differently from the others, even if all tests are green. Basic behaviour has a UI test (see `NativeScrollingTests`).
 
+- **One way to do each thing** (design check of 28 December 2026, packages 60 to 65 in the backlog; new pages follow it
+  from the start):
+  1. A tap on an entry opens it.
+  2. A circle on the left ticks something off. An entry with a time on the left is an appointment.
+  3. Swiping to the left offers to delete. A long press is a shortcut, never the only way to a function.
+  4. The plus is beside the menu, at the same place on every page (`addButtonPlace`).
+  5. Title at the top left, bell at the top right, menu with all names at the bottom.
+- **Buttons react on at least 44 by 44 points**, small text has a contrast of at least 4.5 : 1 (`ReadabilityTests`).
+- **One word per thing** in the German texts: Abholung and Wegbringen (not Pickup), Sichern and Abbrechen (not Speichern,
+  Hinzufügen or Schließen), Niemand (not Keiner), Alle.
+- **Nothing leads to an empty page.** A button appears together with its function, not before.
+
 ## Planned stack (decisions so far)
 
 - iOS: SwiftUI, native. Xcode project generated from a text spec (XcodeGen), `.xcodeproj` not committed.
