@@ -62,7 +62,7 @@ extension WeekView {
             allDayRow(absence.title, names(of: absence), symbol: "airplane", id: "absence") { editedAbsence = absence }
                 .cardPiece(isFirst: row.isFirst, isLast: row.isLast)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    SwipeDeleteAction { deletion = .absence(absence) }
+                    SwipeDeleteAction { askOrDelete(.absence(absence)) }
                 }
         case let .entry(entry):
             entryRow(entry, on: row.day)
@@ -125,7 +125,7 @@ extension WeekView {
     @ViewBuilder
     private func swipeActions(for entry: DayEntry, on day: Weekday) -> some View {
         if let target = whatToDelete(entry) {
-            SwipeDeleteAction { deletion = target }
+            SwipeDeleteAction { askOrDelete(target) }
         }
         if !entry.isTask {
             Button { toggleCancelled(entry, on: day) } label: {
@@ -143,7 +143,7 @@ extension WeekView {
             Button(cancelWord(entry)) { toggleCancelled(entry, on: day) }
         }
         if let target = whatToDelete(entry) {
-            Button("Löschen", role: .destructive) { deletion = target }
+            Button("Löschen", role: .destructive) { askOrDelete(target) }
         }
     }
 

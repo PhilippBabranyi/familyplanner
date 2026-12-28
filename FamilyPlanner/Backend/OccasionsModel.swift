@@ -7,6 +7,9 @@ final class OccasionsModel: ObservableObject {
     @Published private(set) var errorMessage: String?
     /// True as soon as the list has been filled once (also from the kept answers).
     @Published private(set) var hasLoaded = false
+    /// The name of the occasion that was just deleted, as long as it can still be taken back.
+    @Published var undoOffer: String?
+    var removedOccasion: OccasionDraft?
 
     private let source: FamilyDataSource
     private let now: () -> Date
@@ -73,6 +76,7 @@ final class OccasionsModel: ObservableObject {
 
     @discardableResult
     func delete(id: String) async -> Bool {
+        let removed = occasions.first { $0.id == id }
         do {
             try await source.deleteOccasion(id: id)
         } catch {
@@ -81,6 +85,12 @@ final class OccasionsModel: ObservableObject {
         }
         errorMessage = nil
         await load()
+        if let removed {
+            var draft = OccasionDraft(removed)
+            draft.id = nil
+            removedOccasion = draft
+            undoOffer = removed.name
+        }
         return true
     }
 }

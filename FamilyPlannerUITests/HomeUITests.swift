@@ -110,7 +110,7 @@ final class HomeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["tick-tue-dentist"].exists, "an appointment has no circle")
         app.buttons["tab-tasks"].tap()
         XCTAssertTrue(app.collectionViews["screen-tasks"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Formular abgeben"].exists, "done, so it is not listed as running")
+        XCTAssertFalse(app.buttons["entry-form"].exists, "done, so it is not listed as running")
     }
 
     // MARK: The seeds carry news

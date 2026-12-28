@@ -6,11 +6,7 @@ struct ListsView: View {
     let open: (CustomList) -> Void
     @State private var draft = ""
     @State private var newKind: CustomListKind = .shopping
-    @State private var toDelete: CustomList?
-    @State private var toCopy: CustomList?
-    @State private var toRename: CustomList?
-    @State private var renameName = ""
-    @State private var copyName = ""
+    @State private var change: ListChange?
     /// True while the name of a new list is typed.
     @FocusState private var isNaming: Bool
     /// The archive is closed whenever the page is opened.
@@ -78,33 +74,14 @@ struct ListsView: View {
         .task { await model.load() }
         // The page itself stays alive while others are open; the archive is meant to be closed at every visit.
         .onDisappear { showsArchive = false }
-        .confirmDelete(
-            $toDelete, title: "Liste löschen?", name: { "\($0.name) mit allen Einträgen" },
-            onDelete: { list in Task { await model.delete(list) } }
-        )
-        .alert("Liste umbenennen", isPresented: Binding(get: { toRename != nil }, set: { if !$0 { toRename = nil } })) {
-            TextField("Name", text: $renameName)
-            Button("Sichern") {
-                if let list = toRename { Task { await model.rename(list, to: renameName) } }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        }
-        .alert("Liste kopieren", isPresented: Binding(get: { toCopy != nil }, set: { if !$0 { toCopy = nil } })) {
-            TextField("Name der Kopie", text: $copyName)
-            Button("Kopieren") {
-                if let list = toCopy { copy(list) }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Alle Einträge werden übernommen, ohne Haken.")
-        }
+        .modifier(ListEditing(model: model, change: $change, open: open))
     }
 
     private func listRow(_ list: CustomList) -> some View {
         row(list)
             .listCard()
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                SwipeDeleteAction { toDelete = list }
+                SwipeDeleteAction { change = ListChange(.delete, list) }
             }
             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                 Button { Task { await model.setArchived(list, !list.isArchived) } } label: {
@@ -185,19 +162,13 @@ struct ListsView: View {
         .onTapGesture { open(list) }
         .accessibilityAddTraits(.isButton)
         .contextMenu {
-            Button("Bearbeiten", systemImage: "pencil") {
-                renameName = list.name
-                toRename = list
-            }
-            Button("Kopieren (als Vorlage)", systemImage: "doc.on.doc") {
-                copyName = "\(list.name) (Kopie)"
-                toCopy = list
-            }
+            Button("Umbenennen", systemImage: "pencil") { change = ListChange(.rename, list) }
+            Button("Kopieren", systemImage: "doc.on.doc") { change = ListChange(.copy, list) }
             Button(
                 list.isArchived ? "Wieder öffnen" : "Archivieren",
                 systemImage: list.isArchived ? "tray.and.arrow.up" : "archivebox"
             ) { Task { await model.setArchived(list, !list.isArchived) } }
-            Button("Löschen", systemImage: "trash", role: .destructive) { toDelete = list }
+            Button("Löschen", systemImage: "trash", role: .destructive) { change = ListChange(.delete, list) }
         }
         .accessibilityIdentifier("list-\(list.id)")
     }
@@ -208,12 +179,6 @@ struct ListsView: View {
         let kind = newKind
         Task {
             if let list = await model.create(name: name, kind: kind) { open(list) }
-        }
-    }
-
-    private func copy(_ list: CustomList) {
-        Task {
-            if let copy = await model.duplicate(list, as: copyName) { open(copy) }
         }
     }
 }

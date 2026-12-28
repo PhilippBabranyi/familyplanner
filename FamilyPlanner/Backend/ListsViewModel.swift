@@ -24,6 +24,9 @@ final class ListsViewModel: ObservableObject {
     /// Items that were deleted here. An answer that was asked for before the deletion must not bring them back.
     var deletedItemIds: Set<String> = []
     var openListId: String?
+    /// The name of the entry that was just deleted, as long as it can still be taken back.
+    @Published var undoOffer: String?
+    var removedItem: RemovedListItem?
     /// The last entry that was typed; the next one waits for it.
     var lastQuickAdd: Task<CustomListItem?, Never>?
 
@@ -235,53 +238,21 @@ final class ListsViewModel: ObservableObject {
 
     func remove(_ item: CustomListItem) async {
         let previous = content
+        let index = content.items.firstIndex { $0.id == item.id }
         content.items.removeAll { $0.id == item.id }
         deletedItemIds.insert(item.id)
         do {
             try await source.deleteListItem(id: item.id)
             errorMessage = nil
+            if let index, let listId = openListId {
+                removedItem = RemovedListItem(item: previous.items[index], listId: listId, index: index)
+                undoOffer = item.name
+            }
             await afterChange?()
         } catch {
             deletedItemIds.remove(item.id)
             content = previous
             errorMessage = "Der Eintrag konnte nicht gelöscht werden."
-        }
-    }
-
-    /// Makes a task of every open item of the open list. Returns how many were made.
-    @discardableResult
-    func makeTasks() async -> Int {
-        var made = 0
-        let drafts = content.openTaskDrafts
-        guard !drafts.isEmpty else { return 0 }
-        for draft in drafts {
-            do {
-                try await source.saveTask(draft)
-                made += 1
-            } catch {
-                errorMessage = made == 0
-                    ? "Die Aufgaben konnten nicht angelegt werden."
-                    : "Nur \(made) Aufgaben wurden angelegt."
-                return made
-            }
-        }
-        errorMessage = nil
-        notice = made == 1 ? "1 Aufgabe angelegt." : "\(made) Aufgaben angelegt."
-        return made
-    }
-
-    /// A new list with the same items, none of them ticked off. Returns the new list.
-    func duplicate(_ list: CustomList, as name: String) async -> CustomList? {
-        do {
-            let drafts = CustomListContent(items: try await source.loadListItems(listId: list.id)).templateCopy
-            guard let copy = await create(name: name, kind: list.kind) else { return nil }
-            for draft in drafts { _ = try await source.addListItem(listId: copy.id, draft: draft) }
-            errorMessage = nil
-            return copy
-        } catch {
-            errorMessage = "Die Liste konnte nicht kopiert werden."
-            await load()
-            return nil
         }
     }
 }

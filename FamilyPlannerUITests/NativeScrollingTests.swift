@@ -1,7 +1,7 @@
 import XCTest
 
 /// "Scrolling is difficult in the calendar, the tasks and the diagnosis, not only in a list."
-/// Every screen has to scroll like the rest of iOS, and swiping an entry to the left has to ask for deletion.
+/// Every screen has to scroll like the rest of iOS, and swiping an entry to the left has to offer to delete it.
 final class NativeScrollingTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -15,14 +15,20 @@ final class NativeScrollingTests: XCTestCase {
         return app
     }
 
-    private func swipeAndDelete(_ entry: XCUIElement, in app: XCUIApplication, asks question: String) {
+    /// One entry goes at once and can be taken back; a whole list is asked for first (`question`).
+    private func swipeAndDelete(_ entry: XCUIElement, in app: XCUIApplication, asks question: String? = nil) {
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         entry.swipeLeft()
         let delete = app.buttons["Löschen"].firstMatch
         if !delete.waitForExistence(timeout: 5) { print(app.debugDescription) }
         XCTAssertTrue(delete.exists)
         delete.tap()
-        XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "swiping and tapping Löschen asks")
+        if let question {
+            XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "swiping and tapping Löschen asks")
+        } else {
+            XCTAssertTrue(app.buttons["undo-button"].waitForExistence(timeout: 5), "it can be taken back")
+            XCTAssertFalse(entry.exists)
+        }
     }
 
     func testTheWeekIsAScrollingListAndEntriesCanBeSwipedAway() {
@@ -30,7 +36,7 @@ final class NativeScrollingTests: XCTestCase {
         XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 10))
         app.buttons["seed-week"].tap()
         XCTAssertTrue(app.collectionViews["screen-week"].waitForExistence(timeout: 5), "the week is a native list")
-        swipeAndDelete(app.buttons["entry-tue-dentist"], in: app, asks: "Termin löschen?")
+        swipeAndDelete(app.buttons["entry-tue-dentist"], in: app)
     }
 
     func testTheTasksAreAScrollingListAndEntriesCanBeSwipedAway() {
@@ -38,7 +44,7 @@ final class NativeScrollingTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab-tasks"].waitForExistence(timeout: 10))
         app.buttons["tab-tasks"].tap()
         XCTAssertTrue(app.collectionViews["screen-tasks"].waitForExistence(timeout: 5), "the tasks are a native list")
-        swipeAndDelete(app.staticTexts["Geschenk für Oma besorgen"], in: app, asks: "Aufgabe löschen?")
+        swipeAndDelete(app.buttons["entry-gift"], in: app)
     }
 
     func testTheListOverviewIsAScrollingListAndEntriesCanBeSwipedAway() {

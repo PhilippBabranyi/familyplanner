@@ -123,6 +123,16 @@ struct AbsenceFormSheet: View {
                     }
                 }
             }
+            if let id = draft.id {
+                Section {
+                    DestructiveRow(
+                        title: "Abwesenheit löschen", identifier: "absence-delete",
+                        confirmation: "Diese Abwesenheit löschen?"
+                    ) {
+                        if await model.deleteAbsence(id: id) { dismiss() }
+                    }
+                }
+            }
         }
     }
 

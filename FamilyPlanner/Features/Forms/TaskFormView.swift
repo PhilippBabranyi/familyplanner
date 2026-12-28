@@ -111,7 +111,7 @@ struct TaskFormView: View {
                         DestructiveRow(
                             title: "Aufgabe löschen",
                             identifier: "task-delete",
-                            confirmation: "Diese Aufgabe löschen?"
+                            confirmation: nil
                         ) {
                             if await onDelete(existing.id) { dismiss() }
                         }

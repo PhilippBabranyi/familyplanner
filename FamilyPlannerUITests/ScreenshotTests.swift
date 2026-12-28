@@ -28,9 +28,9 @@ final class ScreenshotTests: XCTestCase {
 
         app.buttons["tab-tasks"].tap()
         // Tasks with a person run right away: finishing one moves it to "Fertig".
-        XCTAssertTrue(app.buttons["advance-gift"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tick-gift"].waitForExistence(timeout: 5))
         capture("05-tasks")
-        app.buttons["advance-gift"].tap()
+        app.buttons["tick-gift"].tap()
         XCTAssertTrue(scrollTo(app.buttons["status-Fertig"], in: app))
 
         // Create a task through the plus button.
@@ -43,13 +43,10 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["task-save"].tap()
         // The list was scrolled down before; "Neu" is at the top.
         for _ in 0..<3 { app.swipeDown() }
-        // A task nobody has yet lands in "Neu". Choosing a person starts it.
-        XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
+        // A task nobody has yet lands in "Wer macht das?". One tap in its line gives it to a person.
+        XCTAssertTrue(app.entry("Fahrrad reparieren").waitForExistence(timeout: 5))
         capture("05c-task-new")
-        app.staticTexts["Fahrrad reparieren"].tap()
-        XCTAssertTrue(app.buttons["assign-Sam"].waitForExistence(timeout: 5))
-        capture("05d-assign")
-        app.buttons["assign-Sam"].tap()
+        app.buttons["Sam macht das"].tap()
         XCTAssertTrue(scrollTo(app.buttons["lane-Sam"], in: app))
         capture("05e-task-running")
 

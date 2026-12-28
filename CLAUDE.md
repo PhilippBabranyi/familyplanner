@@ -58,9 +58,13 @@ The owner wants one consistent app. Deviate from these rules only deliberately, 
   1. A tap on an entry opens it.
   2. A circle on the left ticks something off. An entry with a time on the left is an appointment.
   3. Swiping to the left offers to delete. A long press is a shortcut, never the only way to a function.
+     One entry is deleted at once and can be taken back (`UndoOverlay`, drawn once for the whole app). The question
+     before deleting comes only where more goes than one sees (a whole list, a series) or where nothing can be taken
+     back (a time away).
   4. The plus is beside the menu, at the same place on every page and always with the same choices (`BottomControls`,
      `NewSheet`). A page does not get a plus of its own.
   5. Title at the top left, bell at the top right, menu with all names at the bottom.
+  6. An entry looks the same everywhere (`EntryRow` in a card, `cardPiece`): a task, an appointment, an article.
 - **Buttons react on at least 44 by 44 points**, small text has a contrast of at least 4.5 : 1 (`ReadabilityTests`).
 - **One word per thing** in the German texts: Abholung and Wegbringen (not Pickup), Sichern and Abbrechen (not Speichern,
   Hinzufügen or Schließen), Niemand (not Keiner), Alle.

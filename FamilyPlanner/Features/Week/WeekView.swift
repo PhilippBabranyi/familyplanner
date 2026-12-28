@@ -102,14 +102,6 @@ struct WeekView: View {
         page
             .sensoryFeedback(.success, trigger: model.savedNotice) { _, notice in notice != nil }
             .onChange(of: model.shownDate(of: shownDay), initial: true) { _, date in model.shownDay = date }
-            .undoBar(
-                model.undoOffer ?? tasks.undoOffer,
-                onUndo: undo,
-                onDismiss: {
-                    model.dismissUndo()
-                    tasks.dismissUndo()
-                }
-            )
             .sheet(item: $editor) { ItemFormSheet(model: model, target: $0) }
             .sheet(item: $editedAbsence) { absence in
                 AbsenceFormSheet(
@@ -186,10 +178,9 @@ struct WeekView: View {
         }
     }
 
-    private func undo() {
-        Task {
-            if model.undoOffer != nil { _ = await model.undoDelete() } else { _ = await tasks.undoDelete() }
-        }
+    /// One entry goes at once, because it can be taken back. The question comes only where more is at stake.
+    func askOrDelete(_ target: WeekDeletion) {
+        if target.needsQuestion { deletion = target } else { delete(target) }
     }
 
     private func delete(_ deletion: WeekDeletion) {
@@ -210,18 +201,24 @@ struct WeekView: View {
     }
 }
 
-/// What the red button of a row deletes, after the question.
+/// What the red button of a row deletes.
 enum WeekDeletion {
     case appointment(StoredCalendarItem)
     case task(id: String, title: String)
     case absence(Absence)
 
-    var question: String {
+    /// A series is more than the day it was swiped away on, and a time away cannot be taken back.
+    var needsQuestion: Bool {
         switch self {
-        case let .appointment(stored): return stored.isSeries ? "Ganze Serie löschen?" : "Termin löschen?"
-        case .task: return "Aufgabe löschen?"
-        case .absence: return "Abwesenheit löschen?"
+        case let .appointment(stored): return stored.isSeries
+        case .task: return false
+        case .absence: return true
         }
+    }
+
+    var question: String {
+        if case .absence = self { return "Abwesenheit löschen?" }
+        return "Ganze Serie löschen?"
     }
 
     var name: String {

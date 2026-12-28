@@ -119,7 +119,7 @@ final class WeekUITests: XCTestCase {
         wait(for: app.buttons["tick-form"], toMatch: "label ENDSWITH %@", "wieder öffnen")
         app.buttons["tab-tasks"].tap()
         XCTAssertTrue(app.collectionViews["screen-tasks"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Formular abgeben"].exists, "done, so it is not listed as running")
+        XCTAssertFalse(app.buttons["entry-form"].exists, "done, so it is not listed as running")
         app.buttons["tab-week"].tap()
         XCTAssertTrue(app.buttons["tick-form"].waitForExistence(timeout: 5))
         app.buttons["tick-form"].tap()
@@ -155,7 +155,9 @@ final class WeekUITests: XCTestCase {
         app.buttons["entry-form"].swipeLeft()
         XCTAssertTrue(app.buttons["Löschen"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["Löschen"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Aufgabe löschen?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["entry-form"].waitForNonExistence(timeout: 5), "gone at once, without a question")
+        app.buttons["undo-button"].tap()
+        XCTAssertTrue(app.entry("Formular abgeben").waitForExistence(timeout: 5), "and back again")
     }
 
     // MARK: The names of the pages

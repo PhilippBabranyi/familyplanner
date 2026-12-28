@@ -4,9 +4,11 @@ import SwiftUI
 struct ListDetailView: View {
     @ObservedObject var model: ListsViewModel
     let list: CustomList
+    /// Shows another list: the copy of this one.
+    let open: (CustomList) -> Void
     let close: () -> Void
     @State private var target: ListItemTarget?
-    @State private var deleting: CustomListItem?
+    @State private var change: ListChange?
     @State private var askToMakeTasks = false
     @State private var folding = ListFolding()
     @State private var editMode: EditMode = .inactive
@@ -105,10 +107,7 @@ struct ListDetailView: View {
                 )
             }
         }
-        .confirmDelete(
-            $deleting, title: "Eintrag löschen?", name: { $0.name },
-            onDelete: { item in Task { await model.remove(item) } }
-        )
+        .modifier(ListEditing(model: model, change: $change, open: open, close: close))
     }
 
     /// The headings an item can go to: the ones in use, the ones the kind of list suggests, and "Allgemein".
@@ -118,49 +117,8 @@ struct ListDetailView: View {
         return titles.filter { $0 != item.section }
     }
 
-    private var isArchived: Bool { model.lists.first { $0.id == list.id }?.isArchived ?? list.isArchived }
-
-    /// What is needed rarely. While the entries are being put in order, the way out of that stands here.
-    @ViewBuilder
-    private var rareMenu: some View {
-        if editMode == .active {
-            Button { withAnimation { editMode = .inactive } } label: {
-                Text("Fertig")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.surface)
-                    .padding(.horizontal, 16)
-                    .frame(height: 44)
-                    .background(Theme.accent, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("list-reorder-done")
-        } else {
-            Menu {
-                if model.content.items.count > 1 {
-                    Button("Sortieren", systemImage: "sparkles") { Task { await model.proposeSort(for: list) } }
-                    Button("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") {
-                        withAnimation { editMode = .active }
-                    }
-                }
-                if !model.content.openTaskDrafts.isEmpty {
-                    Button("Als Aufgaben übernehmen", systemImage: "checklist") { askToMakeTasks = true }
-                }
-                Button(
-                    isArchived ? "Wieder öffnen" : "Archivieren",
-                    systemImage: isArchived ? "tray.and.arrow.up" : "archivebox"
-                ) {
-                    // Decided before saving: afterwards the list already counts as archived.
-                    let archiving = !isArchived
-                    Task { if await model.setArchived(list, archiving), archiving { close() } }
-                }
-            } label: {
-                RoundIcon(systemName: "ellipsis")
-            }
-            .disabled(model.isSorting)
-            .accessibilityLabel("Mehr zu dieser Liste")
-            .accessibilityIdentifier("list-more")
-        }
-    }
+    /// The list as it is now; `list` is how it was when it was opened.
+    private var current: CustomList { model.lists.first { $0.id == list.id } ?? list }
 
     private func itemRow(_ item: CustomListItem, in card: [CustomListItem]) -> some View {
         EntryRow(
@@ -175,7 +133,7 @@ struct ListDetailView: View {
         .cardPiece(isFirst: item.id == card.first?.id, isLast: item.id == card.last?.id)
         .listCard()
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            SwipeDeleteAction { deleting = item }
+            SwipeDeleteAction { Task { await model.remove(item) } }
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button { moving = item } label: { Label("Verschieben", systemImage: "arrow.right.circle") }
@@ -184,7 +142,7 @@ struct ListDetailView: View {
         .contextMenu {
             Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
             Button("Verschieben", systemImage: "arrow.right.circle") { moving = item }
-            Button("Löschen", systemImage: "trash", role: .destructive) { deleting = item }
+            Button("Löschen", systemImage: "trash", role: .destructive) { Task { await model.remove(item) } }
         }
     }
 
@@ -216,14 +174,17 @@ struct ListDetailView: View {
                         .foregroundStyle(Theme.muted)
                         .accessibilityHidden(true)
                     // A long name breaks into two lines or shrinks a little, it never pushes anything out.
-                    Text(list.name)
+                    Text(current.name)
                         .font(Theme.display(32))
                         .foregroundStyle(Theme.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    rareMenu
+                    ListMenu(
+                        model: model, list: current, editMode: $editMode, askToMakeTasks: $askToMakeTasks,
+                        change: $change, close: close
+                    )
                 }
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)

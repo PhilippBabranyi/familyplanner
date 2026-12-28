@@ -103,7 +103,10 @@ final class TasksViewModel: ObservableObject {
         } catch {
             board = previous
             errorMessage = "Die Änderung konnte nicht gespeichert werden."
+            return
         }
+        // Home and the week show the task too.
+        await afterChange?()
     }
 
     /// Moves the task to its next status right away and undoes that if saving fails.

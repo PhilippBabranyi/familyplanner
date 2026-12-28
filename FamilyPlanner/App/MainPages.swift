@@ -33,7 +33,7 @@ struct MainPages: View {
             )
                 .modifier(pageFrame(.page))
                 .tag(Route.week)
-            TasksView(model: tasks)
+            TasksView(model: tasks, today: FormDates.iso(week.today))
                 .modifier(pageFrame(.page))
                 .tag(Route.tasks)
             listPages.tag(Route.lists)
@@ -47,7 +47,7 @@ struct MainPages: View {
                 .modifier(pageFrame(.page))
                 .navigationTitle(Route.lists.title)
                 .navigationDestination(for: CustomList.self) { list in
-                    ListDetailView(model: lists, list: list) { navigation.listPath = [] }
+                    ListDetailView(model: lists, list: list, open: openList) { navigation.listPath = [] }
                         // Home can open another list than the one that is open: that is a new page, not the old one.
                         .id(list.id)
                         .modifier(pageFrame(.subpage))
