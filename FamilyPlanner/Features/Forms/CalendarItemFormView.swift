@@ -42,7 +42,9 @@ struct CalendarItemFormView: View {
                 fields
                     // What a switch brings appears below it, and that may be below the screen.
                     .onChange(of: form.isSeries) { _, isOn in if isOn { show(Self.weekdays, scroll) } }
-                    .onChange(of: form.alarmMinutes != nil) { _, isOn in if isOn { show(AlarmRows.minutesRow, scroll) } }
+                    .onChange(of: form.alarmMinutes != nil) { _, isOn in
+                        if isOn { show(AlarmRows.minutesRow, scroll) }
+                    }
             }
             .softFormStyle()
             // The people are still above the keyboard while the name is typed.
