@@ -33,6 +33,11 @@ final class OccasionsModel: ObservableObject {
     /// The occasions with the next one first.
     var sorted: [Occasion] { OccasionPlan.sorted(occasions, from: now()) }
 
+    /// The list on the page: filtered by the search text and in the chosen order.
+    func visible(matching query: String, order: OccasionOrder) -> [Occasion] {
+        OccasionPlan.visible(occasions, matching: query, order: order, from: now())
+    }
+
     /// What the start page shows: today, and the next few days.
     var comingUp: [Occasion] { OccasionPlan.upcoming(occasions, from: now(), within: Self.startDays) }
 

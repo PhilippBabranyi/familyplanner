@@ -167,8 +167,39 @@ struct OccasionDraft: Equatable {
     mutating func fitDay() { day = min(day, Self.lastDay(ofMonth: month)) }
 }
 
+/// How the list on "Anlässe" is ordered.
+enum OccasionOrder: String, CaseIterable, Identifiable {
+    case nextFirst
+    case alphabetical
+
+    var id: String { rawValue }
+
+    var title: String { self == .nextFirst ? "Nächste zuerst" : "A bis Z" }
+}
+
 /// Sorting and picking of the occasions for the lists.
 enum OccasionPlan {
+    /// The list as shown: only the names that contain the search text (any case, accents ignored, several words must
+    /// all match), in the chosen order. A to Z: same name by the next day.
+    static func visible(
+        _ occasions: [Occasion], matching query: String, order: OccasionOrder, from today: Date
+    ) -> [Occasion] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let found = occasions.filter { occasion in
+            words.allSatisfy { occasion.name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+        switch order {
+        case .nextFirst:
+            return sorted(found, from: today)
+        case .alphabetical:
+            return found.sorted { first, second in
+                let byName = first.name.localizedCaseInsensitiveCompare(second.name)
+                if byName != .orderedSame { return byName == .orderedAscending }
+                return (first.daysUntil(from: today) ?? Int.max) < (second.daysUntil(from: today) ?? Int.max)
+            }
+        }
+    }
+
     /// The next one first. Same day: by name.
     static func sorted(_ occasions: [Occasion], from today: Date) -> [Occasion] {
         occasions.sorted { first, second in

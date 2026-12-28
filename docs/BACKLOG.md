@@ -139,6 +139,7 @@ Anlass, Standard 7) und immer am Tag selbst um 8:30 Uhr; Todestage ruhig formuli
 Bearbeiten, Wischen zum Löschen) und eine Zeile auf der Startseite für heute und die nächsten zwei Tage. Schalter
 „Anlässe“ bei den Benachrichtigungen.
 Kontakte-Import: „Alle wählen“ / „Keine“ (gelten für die gefundenen Kontakte), Suchfeld und Zähler (bei vielen Kontakten).
+Liste der Anlässe: Suchfeld (Name, ohne Groß/Klein und Umlaute) und Umschalter „Nächste zuerst“ / „A bis Z“ (bleibt gemerkt).
 Offen (Schritt 2): Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro Anlass (wählbar),
 Erinnerung pro Person statt pro Anlass, Import aus der Kontakte-App, Backup. Echte Namen und Geburtstage bleiben nur in
 Supabase, nie im Repository.
