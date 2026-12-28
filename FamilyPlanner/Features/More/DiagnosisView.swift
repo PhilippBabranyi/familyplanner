@@ -5,7 +5,6 @@ import UserNotifications
 struct DiagnosisView: View {
     let source: FamilyDataSource
     let lastSync: () -> Date?
-    let back: () -> Void
     @State private var lines: [DiagnosisLine] = []
 
     private var summary: String { DiagnosisReport.summary(of: lines) }
@@ -13,13 +12,6 @@ struct DiagnosisView: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 14) {
-                Button(action: back) {
-                    Label("Mehr", systemImage: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("diagnosis-back")
                 Text("Diagnose")
                     .font(Theme.display(36))
                     .foregroundStyle(Theme.text)
@@ -30,7 +22,7 @@ struct DiagnosisView: View {
                         .accessibilityIdentifier("diagnosis-summary")
                 }
             }
-            .listCard(top: 24)
+            .listCard(top: 8)
             ForEach(lines) { line in
                 row(line).listCard()
             }

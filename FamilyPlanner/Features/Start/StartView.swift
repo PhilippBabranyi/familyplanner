@@ -6,6 +6,9 @@ struct StartView: View {
     @ObservedObject var weather: WeatherModel
     @ObservedObject var occasions: OccasionsModel
     let open: (Route) -> Void
+    /// Counts how often the page was opened. The page stays alive while others are open, but an endless animation does
+    /// not survive that: with every visit the seeds are made anew and begin to drift again.
+    @State private var visit = 0
 
     struct Placement {
         let route: Route
@@ -53,6 +56,7 @@ struct StartView: View {
                     SeedLink(route: placement.route, tilt: placement.tilt, driftDelay: placement.delay) {
                         open(placement.route)
                     }
+                    .id(visit)
                     .position(x: width * placement.x, y: height * placement.y)
                 }
 
@@ -62,6 +66,7 @@ struct StartView: View {
                     .padding(.bottom, 16 + 74) // room for the tab bar
             }
         }
+        .onAppear { visit += 1 }
     }
 
     private func stem(from start: CGPoint, to bottom: CGFloat) -> some View {

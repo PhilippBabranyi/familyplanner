@@ -36,11 +36,17 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
-    func open(_ list: CustomList) async {
-        content = CustomListContent(items: [])
+    /// Another list starts empty. The list that is shown already keeps its entries while they are loaded again;
+    /// otherwise it would lose its place whenever one comes back to it.
+    func startShowing(_ list: CustomList) {
+        if openListId != list.id { content = CustomListContent(items: []) }
         notice = nil
         sortProposal = nil
         openListId = list.id
+    }
+
+    func open(_ list: CustomList) async {
+        startShowing(list)
         do {
             let loaded = try await source.loadListItems(listId: list.id)
             content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })

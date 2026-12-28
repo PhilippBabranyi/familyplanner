@@ -90,6 +90,8 @@ struct WeekView: View {
         }
         .screenList()
         .onAppear { if let focused = model.takeFocusedDay() { selectedDay = focused } }
+        // The picked day stays picked while other pages are open, but not until tomorrow.
+        .onChange(of: model.today) { _, _ in selectedDay = nil }
         .onChange(of: model.focusedDay) { _, requested in
             if requested != nil { selectedDay = model.takeFocusedDay() }
         }

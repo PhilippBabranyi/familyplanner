@@ -54,6 +54,29 @@ final class ListsViewModelTests: XCTestCase {
         XCTAssertTrue(model.content.items[0].isDone, "the old list keeps its ticks")
     }
 
+    /// "When I come back to the list it jumps to the top": it was emptied before every reload.
+    func testComingBackToTheOpenListKeepsItsEntriesWhileTheyAreLoadedAgain() async throws {
+        let model = model()
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
+        await model.open(list)
+        await model.add(CustomListItemDraft(name: "Sunscreen"), to: list)
+        model.startShowing(list)
+        XCTAssertEqual(model.content.items.map(\.name), ["Sunscreen"])
+    }
+
+    func testAnotherListNeverShowsTheEntriesOfTheLastOne() async throws {
+        let model = model()
+        let made = await model.create(name: "Packing")
+        let list = try XCTUnwrap(made)
+        let madeToo = await model.create(name: "Party")
+        let other = try XCTUnwrap(madeToo)
+        await model.open(list)
+        await model.add(CustomListItemDraft(name: "Sunscreen"), to: list)
+        model.startShowing(other)
+        XCTAssertTrue(model.content.items.isEmpty)
+    }
+
     func testDeletingAListRemovesItFromTheOverview() async throws {
         let model = model()
         let made = await model.create(name: "Party")

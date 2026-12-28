@@ -33,7 +33,8 @@ werden Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohn
 Gemeint: Beim Wechsel der Seite bleiben die offene Liste, der gewählte Tag und die Scrollposition erhalten. Zurückwischen vom
 linken Rand geht überall, wo es ein Zurück gibt. Tippen auf die Seite, die schon offen ist, führt an ihren Anfang (in der
 Woche: heute).
-Stand: in Arbeit.
+Stand: gebaut. Die Seiten liegen jetzt in den Containern von Apple (`TabView`, `NavigationStack`), nur die Leiste unten
+zeichnen wir selbst. Am nächsten Tag zeigt die Woche wieder heute.
 
 **62 · Paket 3: Home zum Handeln**
 Gemeint: „Wer holt ab?" mit einem Knopf pro Person direkt auf Home. Jede Zeile der Tageskarte lässt sich antippen, eigene

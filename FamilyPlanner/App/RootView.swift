@@ -15,7 +15,7 @@ struct RootView: View {
     @StateObject private var weather: WeatherModel
     @StateObject private var occasions: OccasionsModel
     @StateObject private var digest: DigestWatch
-    @State private var route: Route = .start
+    @State private var navigation = AppNavigation()
     @State private var showSuggestions = false
     @State private var taskEditor: TaskEditorTarget?
     @State private var itemEditor: ItemEditorTarget?
@@ -75,7 +75,7 @@ struct RootView: View {
         )
         .sheet(item: $itemEditor) { ItemFormSheet(model: week, target: $0) }
         .task { await auth.start() }
-        .onChange(of: auth.state) { _, _ in route = .start }
+        .onChange(of: auth.state) { _, _ in navigation = AppNavigation() }
         // Once per sign-in (not once per screen): load the bell and ask for push.
         .task(id: auth.state) {
             guard auth.state == .signedIn else { return }
@@ -138,23 +138,29 @@ struct RootView: View {
 
     @ViewBuilder
     private var signedInContent: some View {
-        content
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 4) {
-                    if route != .start { topBar }
-                    OfflineBanner()
-                    DigestBanner(watch: digest) { route = .diagnosis }
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                // The start screen has no top bar, but the bell must be reachable from there too.
-                if route == .start { bell.padding(.horizontal, 20).padding(.top, 4) }
-            }
+        MainPages(
+            navigation: $navigation, tasks: tasks, lists: lists, week: week, weather: weather, occasions: occasions,
+            digest: digest, source: dataSource, contacts: contacts, openTask: openTask,
+            addTask: { taskEditor = TaskEditorTarget(task: nil) },
+            addAppointment: { itemEditor = ItemEditorTarget(item: nil, defaultDate: week.today) },
+            signOut: { Task { await auth.signOut() } }
+        )
+        // Always at the same place at the top right, also while a page slides in.
+        bell
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         // To the right of the menu there is always room for the plus, which every page draws itself.
-        FloatingTabBar(selection: $route)
+        FloatingTabBar(selection: navigation.tab, select: select)
             .padding(.leading, BottomBar.margin)
             .padding(.trailing, BottomBar.margin + BottomBar.height + BottomBar.gap)
             .padding(.bottom, BottomBar.bottom)
+    }
+
+    private func select(_ route: Route) {
+        let wasOpen = navigation.select(route)
+        // "Woche" begins with today.
+        if wasOpen, route == .week { week.goToToday() }
     }
 
     private var bell: some View {
@@ -166,7 +172,7 @@ struct RootView: View {
         guard let text = PushState.openDayRequested else { return }
         PushState.openDayRequested = nil
         guard let date = FormDates.date(fromISO: text) else { return }
-        route = .week
+        navigation.open(.week)
         week.focus(on: date)
     }
 
@@ -182,60 +188,6 @@ struct RootView: View {
             await tasks.load()
             guard let task = tasks.board.tasks.first(where: { $0.id == id }) else { return }
             taskEditor = TaskEditorTarget(task: task)
-        }
-    }
-
-    private func addTask() { taskEditor = TaskEditorTarget(task: nil) }
-
-    /// The plus menu of the pages that have no day of their own.
-    private var addMenuForToday: AddMenu {
-        AddMenu(
-            date: week.today,
-            addAppointment: { itemEditor = ItemEditorTarget(item: nil, defaultDate: week.today) },
-            addTask: addTask
-        )
-    }
-
-    /// The bell, always visible at the top right. The way back to the start screen is the dandelion in the menu.
-    private var topBar: some View {
-        HStack {
-            Spacer()
-            bell
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        screen.background(alignment: .bottomTrailing) {
-            if route != .start { DandelionWatermark() }
-        }
-    }
-
-    @ViewBuilder
-    private var screen: some View {
-        switch route {
-        case .start:
-            StartView(model: week, weather: weather, occasions: occasions) { route = $0 }
-                .addChoice(model: week, menu: addMenuForToday)
-        case .week:
-            WeekView(model: week, weather: weather, occasions: occasions, openTask: openTask, addTask: addTask)
-        case .tasks:
-            TasksView(model: tasks)
-        case .lists:
-            ListsView(model: lists)
-        case .more:
-            MoreView(source: dataSource, open: { route = $0 }, signOut: { Task { await auth.signOut() } })
-                .addChoice(model: week, menu: addMenuForToday)
-        case .occasions:
-            OccasionsView(model: occasions, contacts: contacts, back: { route = .more })
-        case .notifications:
-            NotificationsView(source: dataSource, back: { route = .more })
-                .addChoice(model: week, menu: addMenuForToday)
-        case .diagnosis:
-            DiagnosisView(source: dataSource, lastSync: { week.lastLoadedAt }, back: { route = .more })
-                .addChoice(model: week, menu: addMenuForToday)
         }
     }
 }

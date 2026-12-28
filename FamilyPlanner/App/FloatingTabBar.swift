@@ -16,7 +16,10 @@ enum BottomBar {
 /// Rounded, floating navigation bar. Every page shows its icon and its name, all the same width, so that nothing moves
 /// when another page is opened.
 struct FloatingTabBar: View {
-    @Binding var selection: Route
+    /// The page that is open.
+    let selection: Route
+    /// Called for every tap, also on the page that is open already.
+    let select: (Route) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
@@ -36,7 +39,7 @@ struct FloatingTabBar: View {
     private func button(for route: Route) -> some View {
         let isSelected = Self.isSelected(route, selection: selection)
         return Button {
-            selection = route
+            select(route)
         } label: {
             VStack(spacing: 3) {
                 icon(of: route)

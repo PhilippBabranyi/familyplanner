@@ -14,4 +14,9 @@ extension WeekViewModel {
         }
         return Weekday(rawValue: raw) ?? day
     }
+
+    /// Back to the current week with today picked.
+    func goToToday() {
+        focus(on: today)
+    }
 }

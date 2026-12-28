@@ -1,0 +1,132 @@
+import SwiftUI
+
+/// The pages behind the menu. The system's own containers hold them (`TabView`, `NavigationStack`): they remember what
+/// is open, picked and scrolled on every page and bring the way back, including the swipe from the edge. Only the bar
+/// at the bottom is drawn by us (`FloatingTabBar`), so the one of the system is hidden.
+struct MainPages: View {
+    @Binding var navigation: AppNavigation
+    @ObservedObject var tasks: TasksViewModel
+    @ObservedObject var lists: ListsViewModel
+    @ObservedObject var week: WeekViewModel
+    @ObservedObject var weather: WeatherModel
+    @ObservedObject var occasions: OccasionsModel
+    let digest: DigestWatch
+    let source: FamilyDataSource
+    let contacts: ContactBirthdayProviding
+    let openTask: (String) -> Void
+    let addTask: () -> Void
+    let addAppointment: () -> Void
+    let signOut: () -> Void
+
+    var body: some View {
+        TabView(selection: $navigation.tab) {
+            StartView(model: week, weather: weather, occasions: occasions) { navigation.open($0) }
+                .addChoice(model: week, menu: addMenu)
+                .modifier(pageFrame(.start))
+                .tag(Route.start)
+            WeekView(model: week, weather: weather, occasions: occasions, openTask: openTask, addTask: addTask)
+                .modifier(pageFrame(.page))
+                .tag(Route.week)
+            TasksView(model: tasks)
+                .modifier(pageFrame(.page))
+                .tag(Route.tasks)
+            listPages.tag(Route.lists)
+            morePages.tag(Route.more)
+        }
+    }
+
+    private var listPages: some View {
+        NavigationStack(path: $navigation.listPath) {
+            ListsView(model: lists, open: openList)
+                .modifier(pageFrame(.page))
+                .navigationTitle(Route.lists.title)
+                .navigationDestination(for: CustomList.self) { list in
+                    ListDetailView(model: lists, list: list) { navigation.listPath = [] }
+                        .modifier(pageFrame(.subpage))
+                }
+        }
+    }
+
+    private var morePages: some View {
+        NavigationStack(path: $navigation.morePath) {
+            MoreView(source: source, open: { navigation.open($0) }, signOut: signOut)
+                .addChoice(model: week, menu: addMenu)
+                .modifier(pageFrame(.page))
+                .navigationTitle(Route.more.title)
+                .navigationDestination(for: Route.self) { route in
+                    pageUnderMore(route).modifier(pageFrame(.subpage))
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func pageUnderMore(_ route: Route) -> some View {
+        switch route {
+        case .occasions:
+            OccasionsView(model: occasions, contacts: contacts)
+        case .notifications:
+            NotificationsView(source: source).addChoice(model: week, menu: addMenu)
+        case .diagnosis:
+            DiagnosisView(source: source) { week.lastLoadedAt }.addChoice(model: week, menu: addMenu)
+        case .start, .week, .tasks, .lists, .more:
+            // These have their own place in the menu and never open under "Mehr".
+            EmptyView()
+        }
+    }
+
+    private func openList(_ list: CustomList) {
+        lists.startShowing(list)
+        navigation.listPath = [list]
+    }
+
+    /// The plus menu of the pages that have no day of their own.
+    private var addMenu: AddMenu {
+        AddMenu(date: week.today, addAppointment: addAppointment, addTask: addTask)
+    }
+
+    private func pageFrame(_ kind: PageFrame.Kind) -> PageFrame {
+        PageFrame(kind: kind, digest: digest) { navigation.open(.diagnosis) }
+    }
+}
+
+/// What all pages have in common: the quiet background and, at the top, the notices and room for the bell.
+struct PageFrame: ViewModifier {
+    enum Kind {
+        /// The dandelion fills the screen, the bell floats above it.
+        case start
+        /// A page of the menu.
+        case page
+        /// A page on top of another one: it has the system's bar with the way back, and the bell is beside that.
+        case subpage
+    }
+
+    /// Height the bell takes at the top of a page.
+    static let bellRoom: CGFloat = 52
+
+    let kind: Kind
+    let digest: DigestWatch
+    let openDiagnosis: () -> Void
+
+    private var systemBar: Visibility { kind == .subpage ? .visible : .hidden }
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 4) {
+                    if kind == .page {
+                        Color.clear.frame(height: Self.bellRoom).allowsHitTesting(false)
+                    }
+                    OfflineBanner()
+                    DigestBanner(watch: digest, open: openDiagnosis)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .background(alignment: .bottomTrailing) {
+                if kind != .start { DandelionWatermark() }
+            }
+            .background(Theme.background)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(systemBar, for: .navigationBar)
+            .toolbar(.hidden, for: .tabBar)
+    }
+}
