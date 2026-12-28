@@ -74,9 +74,9 @@ final class HomeUITests: XCTestCase {
         app.buttons["home-ask-Alex"].tap()
         XCTAssertTrue(app.staticTexts["home-question"].waitForNonExistence(timeout: 5), "decided, so it is gone")
         app.buttons["seed-week"].tap()
-        let driver = app.descendants(matching: .any)["pickup-driver"].firstMatch
-        XCTAssertTrue(driver.waitForExistence(timeout: 5))
-        XCTAssertTrue(driver.label.contains("Alex holt ab"), driver.label)
+        let pickup = app.buttons["entry-pickup-KIM-2026-11-24"]
+        XCTAssertTrue(pickup.waitForExistence(timeout: 5))
+        XCTAssertTrue(pickup.label.contains("Alex"), pickup.label)
     }
 
     // MARK: A tap opens it, the circle ticks it off
@@ -97,10 +97,15 @@ final class HomeUITests: XCTestCase {
         XCTAssertEqual(title.value as? String, "Formular abgeben")
     }
 
-    func testATapOnTheWayToSchoolOpensTodayInTheWeek() {
+    func testATapOnTheWayToSchoolOpensIt() {
         let app = launch()
-        app.buttons["entry-dropoff-KIM"].tap()
-        XCTAssertTrue(app.collectionViews["screen-week"].waitForExistence(timeout: 5))
+        app.buttons["entry-dropoff-KIM-2026-11-24"].tap()
+        XCTAssertTrue(app.buttons["way-person-Sam"].waitForExistence(timeout: 5))
+        app.buttons["way-person-Alex"].tap()
+        app.buttons["way-save"].tap()
+        let changed = NSPredicate(format: "label CONTAINS 'Alex'")
+        expectation(for: changed, evaluatedWith: app.buttons["entry-dropoff-KIM-2026-11-24"])
+        waitForExpectations(timeout: 5)
     }
 
     func testTheCircleTicksATaskOffAndTheNextEntryMovesUp() {

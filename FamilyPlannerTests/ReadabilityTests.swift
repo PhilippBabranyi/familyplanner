@@ -39,6 +39,11 @@ final class ReadabilityTests: XCTestCase {
         }
     }
 
+    func testTheQuestionInTheWeekCanBeRead() {
+        XCTAssertGreaterThanOrEqual(contrast(Theme.badge, Theme.badgeLight), smallest, "Wer holt ab?")
+        XCTAssertGreaterThanOrEqual(contrast(Theme.surface, Theme.badge), smallest, "the question mark at the day")
+    }
+
     func testTheNamesInTheMenuCanBeRead() {
         XCTAssertGreaterThanOrEqual(contrast(Theme.accent, Theme.sageLight), smallest, "the open page")
         XCTAssertGreaterThanOrEqual(contrast(Theme.muted, Theme.surface), smallest, "the other pages")

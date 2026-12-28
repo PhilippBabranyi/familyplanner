@@ -7,8 +7,8 @@ struct HomeActions {
     let openList: (CustomList?) -> Void
     let openTask: (String) -> Void
     let openAppointment: (StoredCalendarItem) -> Void
-    /// Opens the week with today picked.
-    let openToday: () -> Void
+    /// Opens today's way to school or back.
+    let openWay: (DayWay) -> Void
 }
 
 /// Today on Home: what has to be decided, and what comes next. Everything on it can be tapped.
@@ -80,7 +80,7 @@ struct HomeCard: View {
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("home-question")
                 if let bring = question.bring {
-                    Text("🎒 \(bring)")
+                    Text(bring)
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.text)
                         .accessibilityIdentifier("home-bring")
@@ -91,7 +91,7 @@ struct HomeCard: View {
                 ForEach(model.accounts) { member in
                     Button { answer(question, with: member) } label: { personLabel(member.name) }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(question.answer(by: member.name))
+                        .accessibilityLabel(question.way.answer(by: member.name))
                         .accessibilityIdentifier("home-ask-\(member.name)")
                 }
             }
@@ -118,7 +118,7 @@ struct HomeCard: View {
 
     private func answer(_ question: HomeQuestion, with member: Member) {
         Task {
-            let saved = await model.answer(question, with: member)
+            let saved = await model.answer(question.way, with: member)
             failure = saved ? nil : model.errorMessage
         }
     }
@@ -131,35 +131,33 @@ struct HomeCard: View {
             ForEach(shown) { entry in
                 row(entry)
                 if entry.id != shown.last?.id {
-                    Rectangle().fill(Theme.surfaceAlt).frame(height: 1).padding(.leading, EntryRow.leading)
+                    Rectangle().fill(Theme.surfaceAlt).frame(height: 1).padding(.leading, EntryRowSize.leading)
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func row(_ entry: HomeEntry) -> some View {
+    private func row(_ entry: DayEntry) -> some View {
+        var look = EntryLook(entry)
+        var tick: (() -> Void)?
+        if case let .task(id) = entry.kind {
+            look.isTicked = ticked.contains(id)
+            tick = { finish(id) }
+        }
+        return EntryRow(look: look, identifier: entry.identifier, tick: tick, open: { open(entry) })
+    }
+
+    private func open(_ entry: DayEntry) {
         switch entry.kind {
-        case let .task(id):
-            EntryRow(
-                title: entry.title, detail: entry.detail, person: entry.person, identifier: id,
-                isTicked: ticked.contains(id), tick: { finish(id) }, open: { actions.openTask(id) }
-            )
+        case let .task(id): actions.openTask(id)
+        case let .way(way): actions.openWay(way)
         case let .appointment(id):
-            EntryRow(
-                title: entry.title, detail: entry.detail, time: entry.time, person: entry.person, identifier: id,
-                open: { if let stored = model.storedItem(id: id) { actions.openAppointment(stored) } }
-            )
-        case .way:
-            EntryRow(
-                title: entry.title, detail: entry.detail, time: entry.time, person: entry.person,
-                identifier: entry.id, open: actions.openToday
-            )
+            if let stored = model.storedItem(id: id) { actions.openAppointment(stored) }
         }
     }
 
     private func finish(_ id: String) {
-        ticked.insert(id)
+        guard ticked.insert(id).inserted else { return }
         Task {
             let saved = await tasks.markDone(id: id)
             failure = saved ? nil : tasks.errorMessage

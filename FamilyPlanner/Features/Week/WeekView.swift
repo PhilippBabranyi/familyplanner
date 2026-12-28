@@ -1,339 +1,257 @@
 import SwiftUI
 
-/// Week overview: pick a day, see pickup time and items.
+/// The week as one list from Monday to Sunday. The strip of days stays at the top and jumps to a day.
 struct WeekView: View {
     @ObservedObject var model: WeekViewModel
+    @ObservedObject var tasks: TasksViewModel
     @ObservedObject var weather: WeatherModel
     @ObservedObject var occasions: OccasionsModel
     /// Opens the form of a task that is shown in the week.
-    var openTask: (String) -> Void = { _ in }
+    let openTask: (String) -> Void
     /// Opens the form of a new task.
-    var addTask: () -> Void = {}
-    @State private var selectedDay: Weekday?
+    let addTask: () -> Void
+    let openOccasions: () -> Void
+
+    /// The day that was tapped in the strip. As soon as the finger scrolls, the list decides which day is marked.
+    @State private var picked: Weekday?
+    /// The day the list shows at its top.
+    @State private var topDay: Weekday?
+    @State private var tracker = Tracker()
+    @State private var jump: Jump?
+    /// False until the list has been brought to today for the first time.
+    @State private var isPlaced = false
     @State private var editor: ItemEditorTarget?
-    @State private var showsPickups = false
-    @State private var showsDropoffs = false
-    @State private var deleting: StoredCalendarItem?
+    // Used by the rows in WeekView+Rows.swift.
+    @State var waySheet: WaySheet?
+    @State var editedAbsence: Absence?
+    @State var deletion: WeekDeletion?
+    /// Tasks whose circle was tapped, until the week knows it.
+    @State var ticking: Set<String> = []
+    /// Shown when a task could not be ticked off.
+    @State var failure: String?
+    @State var people: [Member] = []
 
-    /// In the current week the selected day defaults to today, in any other week to Monday.
-    private var day: Weekday { selectedDay ?? (model.isShowingCurrentWeek ? model.todayWeekday : .monday) }
-    private var plan: WeekPlan { model.shownPlan }
+    /// A request to scroll. The number makes two requests for the same day different.
+    private struct Jump: Equatable {
+        let target: String
+        let number: Int
+        let isAnimated: Bool
+    }
 
-    var body: some View {
-        List {
-            VStack(alignment: .leading, spacing: 14) {
-                header
-                if let message = model.errorMessage {
-                    ErrorBanner(message: message)
-                }
-                if let notice = model.savedNotice {
-                    NoticeBanner(message: notice)
-                }
-                weekNavigator
-                if !plan.cashEntries.isEmpty {
-                    WeekCashCard(entries: plan.cashEntries) { entry in
-                        Task { _ = await model.setCashReady(entry, ready: !entry.isReady) }
-                    }
-                }
-                dayPicker
-                DropoffCards(model: model, day: day)
-                ForEach(model.children) { child in
-                    let childPlan = model.shownWeekPlan(for: child.id)
-                    if childPlan.pickupTime(on: day) != nil || childPlan.overrideByDay[day] != nil {
-                        PickupCard(model: model, day: day, child: child)
-                    }
-                }
-                ForEach(OccasionPlan.on(model.shownDate(of: day), occasions.occasions)) { occasion in
-                    OccasionCard(occasion: occasion, day: model.shownDate(of: day))
-                }
-                if let forecast = weather.weather(on: dayText(day)) {
-                    WeatherCard(weather: forecast)
-                }
-                DayChips(model: model, plan: plan, day: day)
-                if plan.items(on: day).isEmpty && !model.hasPickup(on: day) && !model.hasDropoff(on: day)
-                    && plan.holidays[day] == nil {
-                    EmptyDayText()
-                }
-            }
-            .listCard(top: 24)
-            // Changing the day by swiping sideways works on this block only; the entries below belong to the list,
-            // where a swipe to the left uncovers Löschen and everything else is plain scrolling.
-            .simultaneousGesture(daySwipe)
+    /// Where the headings are. A class, so that scrolling does not draw the page anew with every step; only a new day
+    /// at the top does.
+    private final class Tracker {
+        var place = WeekPlace()
+        var listTop: Double = 0
+    }
 
-            ForEach(plan.items(on: day)) { item in
-                WeekItemRow(
-                    item: item,
-                    placeWeather: weather.weather(forPlace: item.place, on: item.dayText ?? dayText(day)),
-                    isPast: item.isPast(on: item.dayText ?? dayText(day), now: Date(), calendar: model.calendar)
-                )
-                    .contentShape(Rectangle())
-                    .onTapGesture { edit(item) }
-                    .listCard()
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        if item.taskId == nil {
-                            SwipeDeleteAction { askToDelete(item) }
-                        }
-                    }
-                    .contextMenu {
-                        Button("Bearbeiten") { edit(item) }
-                        if item.taskId == nil, item.sourceId != nil {
-                            Button(item.cancelled ? "Findet doch statt" : "Ausgefallen") {
-                                Task { _ = await model.setCancelled(item, cancelled: !item.cancelled) }
-                            }
-                        }
-                        if item.taskId == nil {
-                            Button("Löschen", role: .destructive) { askToDelete(item) }
-                        }
-                    }
-            }
-            listEnd()
+    /// The page begins with today, any other week with its Monday.
+    private var startDay: Weekday { model.isShowingCurrentWeek ? model.todayWeekday : .monday }
+    /// The day that is marked in the strip. A new appointment starts with it.
+    private var shownDay: Weekday { picked ?? topDay ?? startDay }
+
+    private var content: WeekContent {
+        var content = WeekContent(
+            entries: model.entries(ofWeek: model.shownWeekStart, at: model.currentTime), plan: model.shownPlan,
+            startDay: startDay
+        )
+        for day in Weekday.allCases {
+            content.occasions[day] = OccasionPlan.on(model.shownDate(of: day), occasions.occasions)
         }
-        .screenList()
-        .onAppear { if let focused = model.takeFocusedDay() { selectedDay = focused } }
-        // The picked day stays picked while other pages are open, but not until tomorrow.
-        .onChange(of: model.today) { _, _ in selectedDay = nil }
-        .onChange(of: model.focusedDay) { _, requested in
-            if requested != nil { selectedDay = model.takeFocusedDay() }
+        return content
+    }
+
+    /// The header and the list, and everything that brings the list to a day.
+    private var page: some View {
+        let content = self.content
+        return ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                WeekHeader(
+                    model: model,
+                    marks: content.marks(
+                        today: model.isShowingCurrentWeek ? model.todayWeekday : nil,
+                        number: { model.shownDayNumber($0) }
+                    ),
+                    selected: shownDay, message: model.errorMessage ?? failure, pick: { go(to: $0) },
+                    turn: { turn(by: $0) }, openSheet: { waySheet = $0 }
+                )
+                list(content.rows)
+            }
+            .onChange(of: jump) { _, jump in
+                guard let jump else { return }
+                withAnimation(jump.isAnimated ? .default : nil) { proxy.scrollTo(jump.target, anchor: .top) }
+            }
+        }
+        .onAppear(perform: placeOnce)
+        .task {
+            await model.load()
+            // The first answer can bring entries above today, which push it down.
+            if !isPlaced, let day = picked { go(to: day, animated: false) }
+            isPlaced = true
+            people = await model.members()
         }
         .task(id: placesToLookUp) {
             for place in placesToLookUp { await weather.prepare(place: place, today: model.today) }
         }
-        .sensoryFeedback(.success, trigger: model.savedNotice) { _, notice in notice != nil }
+        // Where the page was left stays while other pages are open, but not until tomorrow.
+        .onChange(of: model.today) { _, _ in go(to: startDay, animated: false) }
+        .onChange(of: model.focusedDay) { _, requested in
+            if requested != nil, let day = model.takeFocusedDay() { go(to: day) }
+        }
+    }
+
+    var body: some View {
+        page
+            .sensoryFeedback(.success, trigger: model.savedNotice) { _, notice in notice != nil }
+            .addChoice(model: model, menu: AddMenu(
+                date: model.shownDate(of: shownDay),
+                addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: shownDay)) },
+                addTask: addTask
+            ))
+            .undoBar(
+                model.undoOffer ?? tasks.undoOffer,
+                onUndo: undo,
+                onDismiss: {
+                    model.dismissUndo()
+                    tasks.dismissUndo()
+                }
+            )
+            .sheet(item: $editor) { ItemFormSheet(model: model, target: $0) }
+            .sheet(item: $editedAbsence) { absence in
+                AbsenceFormSheet(
+                    model: model, defaultDate: FormDates.date(fromISO: absence.startsOn) ?? Date(), existing: absence
+                )
+            }
+            .waySheets($waySheet, model: model)
+    }
+
+    private func list(_ rows: [WeekRow]) -> some View {
+        List {
+            ForEach(rows) { row in
+                if row.content == .heading {
+                    heading(row.day)
+                        .onGeometryChange(for: Double.self) { Double($0.frame(in: .global).minY) } action: { top in
+                            tracker.place.heading(of: row.day, isAt: top - tracker.listTop)
+                            follow()
+                        }
+                        .onDisappear {
+                            tracker.place.headingLeft(row.day)
+                            follow()
+                        }
+                        .listCard()
+                } else {
+                    rowView(row).listCard()
+                }
+            }
+            listEnd()
+        }
+        .screenList(spacing: 0)
+        .environment(\.defaultMinListRowHeight, 1)
+        .onScrollByHand { picked = nil }
+        .onGeometryChange(for: Double.self) { Double($0.frame(in: .global).minY) } action: { tracker.listTop = $0 }
         .refreshable { await model.load() }
-        .task { await model.load() }
         .accessibilityIdentifier("screen-week")
-        .addChoice(model: model, menu: AddMenu(
-            date: model.shownDate(of: day),
-            addAppointment: { editor = ItemEditorTarget(item: nil, defaultDate: model.shownDate(of: day)) },
-            addTask: addTask
-        ))
         .confirmDelete(
-            $deleting,
-            title: deleting?.isSeries == true ? "Ganze Serie löschen?" : "Termin löschen?",
-            name: { $0.title },
-            onDelete: { stored in Task { _ = await model.deleteItem(id: stored.id) } }
+            $deletion, title: deletion?.question ?? "", name: { $0.name }, onDelete: { delete($0) }
         )
-        .undoBar(
-            model.undoOffer,
-            onUndo: { Task { _ = await model.undoDelete() } },
-            onDismiss: { model.dismissUndo() }
-        )
-        .sheet(item: $editor) { target in
-            ItemFormSheet(model: model, target: target)
-        }
-        .sheet(isPresented: $showsPickups) {
-            PickupSheet(model: model)
-        }
-        .sheet(isPresented: $showsDropoffs) {
-            DropoffSheet(model: model)
+    }
+
+    // MARK: Where the list is
+
+    private func placeOnce() {
+        if let focused = model.takeFocusedDay() {
+            isPlaced = true
+            go(to: focused, animated: false)
+        } else if !isPlaced {
+            go(to: startDay, animated: false)
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(rangeTitle)
-                .font(.system(size: 12, weight: .semibold))
-                .tracking(1.2)
-                .foregroundStyle(Theme.muted)
-            HStack(alignment: .firstTextBaseline) {
-                Text(weekTitle)
-                    .font(Theme.display(36))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Spacer(minLength: 8)
-                DropoffHeaderButton { showsDropoffs = true }
-                Button { showsPickups = true } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 44, height: 44)
-                        .background(Theme.surface, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Abholung und Ferien")
-                .accessibilityIdentifier("open-pickups")
+    private func go(to day: Weekday, animated: Bool = true) {
+        picked = day
+        jump = Jump(target: content.target(day), number: (jump?.number ?? 0) + 1, isAnimated: animated)
+    }
+
+    private func turn(by weeks: Int) {
+        model.showWeek(offsetBy: weeks)
+        go(to: startDay, animated: false)
+    }
+
+    private func follow() {
+        if let day = tracker.place.day, day != topDay { topDay = day }
+    }
+
+    // MARK: What a tap does
+
+    func open(_ entry: DayEntry) {
+        switch entry.kind {
+        case let .task(id): openTask(id)
+        case let .way(way): waySheet = .day(way)
+        case let .appointment(id):
+            guard let stored = model.storedItem(id: id) else { return }
+            editor = ItemEditorTarget(item: stored, defaultDate: model.today)
+        }
+    }
+
+    private func undo() {
+        Task {
+            if model.undoOffer != nil { _ = await model.undoDelete() } else { _ = await tasks.undoDelete() }
+        }
+    }
+
+    private func delete(_ deletion: WeekDeletion) {
+        Task {
+            switch deletion {
+            case let .appointment(stored): _ = await model.deleteItem(id: stored.id)
+            case let .task(id, _): _ = await tasks.delete(id: id)
+            case let .absence(absence): _ = await model.deleteAbsence(id: absence.id)
             }
         }
     }
 
-    /// Only a clearly horizontal swipe changes the day; vertical scrolling is left alone.
-    private var daySwipe: some Gesture {
-        DragGesture(minimumDistance: 40).onEnded { drag in
-            guard abs(drag.translation.width) > 2 * abs(drag.translation.height) else { return }
-            selectedDay = model.moveDay(from: day, by: drag.translation.width < 0 ? 1 : -1)
+    /// The places of the appointments of the shown week, each once.
+    private var placesToLookUp: [String] {
+        var seen: Set<String> = []
+        return Weekday.allCases.flatMap { model.shownPlan.items(on: $0) }.compactMap(\.place)
+            .filter { seen.insert($0).inserted }
+    }
+}
+
+/// What the red button of a row deletes, after the question.
+enum WeekDeletion {
+    case appointment(StoredCalendarItem)
+    case task(id: String, title: String)
+    case absence(Absence)
+
+    var question: String {
+        switch self {
+        case let .appointment(stored): return stored.isSeries ? "Ganze Serie löschen?" : "Termin löschen?"
+        case .task: return "Aufgabe löschen?"
+        case .absence: return "Abwesenheit löschen?"
         }
     }
 
-    private func askToDelete(_ item: WeekItem) {
-        guard let sourceId = item.sourceId else { return }
-        deleting = model.storedItem(id: sourceId)
-    }
-
-    private func edit(_ item: WeekItem) {
-        if let taskId = item.taskId {
-            openTask(taskId)
-            return
-        }
-        guard let sourceId = item.sourceId, let stored = model.storedItem(id: sourceId) else { return }
-        editor = ItemEditorTarget(item: stored, defaultDate: model.shownDate(of: day))
-    }
-
-    /// Buttons for the previous and the next week, a jump to today and a date picker to go to any week.
-    private var weekNavigator: some View {
-        HStack(spacing: 8) {
-            navButton("chevron.left", label: "Vorherige Woche", id: "week-previous") {
-                selectedDay = nil
-                model.showWeek(offsetBy: -1)
-            }
-            Button {
-                selectedDay = nil
-                model.showCurrentWeek()
-            } label: {
-                Text("Heute")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 14)
-                    .frame(height: 44)
-                    .background(Theme.surface, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .disabled(model.isShowingCurrentWeek)
-            .opacity(model.isShowingCurrentWeek ? 0.5 : 1)
-            .accessibilityIdentifier("week-today")
-            navButton("chevron.right", label: "Nächste Woche", id: "week-next") {
-                selectedDay = nil
-                model.showWeek(offsetBy: 1)
-            }
-            Spacer()
-            jumpToDate
-        }
-    }
-
-    private func navButton(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
-                .background(Theme.surface, in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
-    }
-
-    private var dayPicker: some View {
-        HStack(spacing: 6) {
-            ForEach(Weekday.allCases) { weekday in
-                let isSelected = weekday == day
-                let isToday = model.calendar.isDate(model.shownDate(of: weekday), inSameDayAs: model.today)
-                Button {
-                    selectedDay = weekday
-                } label: {
-                    VStack(spacing: 2) {
-                        Text(weekday.shortName)
-                            .font(.system(size: 12, weight: .semibold))
-                        Text("\(model.shownDayNumber(weekday))")
-                            .font(Theme.display(19))
-                        Circle()
-                            .fill(dotColor(on: weekday))
-                            .frame(width: 6, height: 6)
-                    }
-                    .foregroundStyle(isSelected ? Theme.surface : Theme.text)
-                    .frame(maxWidth: .infinity, minHeight: 66)
-                    .background(isSelected ? Theme.accent : (isToday ? Theme.butter : Theme.surface), in: Capsule())
-                    .overlay { if isToday && isSelected { Capsule().stroke(Theme.butter, lineWidth: 3) } }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(weekday.longName)
-                .accessibilityIdentifier("day-\(weekday.shortName)")
-            }
-        }
-    }
-
-    /// Red: nobody picks up yet. Orange: changed for this day only. Otherwise the colour of the person.
-    private func dotColor(on weekday: Weekday) -> Color {
-        switch model.shownDot(on: weekday) {
-        case let (mark, driver)?:
-            switch mark {
-            case .open: Theme.pickupOpen
-            case .changed: Theme.pickupChanged
-            case .assigned: AssigneePalette.color(for: driver)
-            }
-        case nil: Color.clear
+    var name: String {
+        switch self {
+        case let .appointment(stored): return stored.title
+        case let .task(_, title): return title
+        case let .absence(absence): return absence.title
         }
     }
 }
 
-extension WeekView {
-    /// The shown date as a small serif chip. The system date picker lies invisibly on top and opens on a tap.
-    var jumpToDate: some View {
-        // The size comes from the text alone: the invisible date picker lies on top of it and must not change the
-        // size when it has drawn itself (that made the chip jump a few pixels after loading).
-        Text(germanDate(model.shownDate(of: day)))
-            .font(.system(size: 14, weight: .semibold, design: .serif))
-            .monospacedDigit()
-            .foregroundStyle(Theme.text)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Theme.surface, in: Capsule())
-            .overlay {
-                DatePicker(
-                    "Zu Datum springen",
-                    selection: Binding(
-                        get: { model.shownDate(of: day) },
-                        set: { date in
-                            model.showWeek(containing: date)
-                            selectedDay = WeekBuilder.weekday(of: date, calendar: WeekBuilder.calendar())
-                        }
-                    ),
-                    displayedComponents: .date
-                )
-                .labelsHidden()
-                .environment(\.locale, Locale(identifier: "de_DE"))
-                .colorMultiply(.clear)
-                .accessibilityIdentifier("week-jump")
+extension View {
+    /// Runs when the finger scrolls, not when the app does. Before iOS 18 the system does not tell the difference;
+    /// there the strip keeps the day that was tapped.
+    @ViewBuilder
+    func onScrollByHand(_ action: @escaping () -> Void) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollPhaseChange { _, phase in
+                if phase == .interacting { action() }
             }
-            .fixedSize()
-    }
-
-    /// "23. Dez. 2026"
-    func germanDate(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "de_DE")))
-    }
-
-    var rangeTitle: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "d. MMMM"
-        let calendar = WeekBuilder.calendar()
-        let first = calendar.component(.day, from: model.shownWeekStart)
-        let last = formatter.string(from: model.shownDate(of: .sunday))
-        return "\(first).–\(last)".uppercased()
-    }
-
-    var weekTitle: String {
-        switch model.shownWeekOffset {
-        case 0: return "Diese Woche"
-        case 1: return "Nächste Woche"
-        case -1: return "Letzte Woche"
-        default: return "Woche \(WeekBuilder.calendar().component(.weekOfYear, from: model.shownWeekStart))"
+        } else {
+            self
         }
-    }
-
-    /// The day as `yyyy-MM-dd`, for the forecast.
-    func dayText(_ weekday: Weekday) -> String {
-        WeekBuilder.isoString(model.shownDate(of: weekday), calendar: model.calendar)
-    }
-
-    /// The places of the appointments of the shown week, each once.
-    var placesToLookUp: [String] {
-        var seen: Set<String> = []
-        return Weekday.allCases.flatMap { plan.items(on: $0) }.compactMap(\.place).filter { seen.insert($0).inserted }
     }
 }
 

@@ -1,80 +1,134 @@
 import SwiftUI
 
-/// One line for something of the day, the same everywhere: an appointment has its time on the left, a task a circle
-/// that ticks it off. A tap on the line opens it, the picture on the right says who it is for.
-struct EntryRow: View {
-    /// Room for the time or the circle.
-    static let leading: CGFloat = 52
-    static let height: CGFloat = 50
-
-    let title: String
+/// How a line for something of the day looks.
+struct EntryLook: Equatable {
+    var title: String
     var detail: String?
     var time: TimeOfDay?
+    /// Stands in the place of the time, for what counts all day long.
+    var symbol: String?
     var person: String?
+    /// False if the line is about nobody: nil as a person means the whole family.
+    var showsPerson = true
+    var ringsAlarm = false
+    /// The circle is filled.
+    var isTicked = false
+    /// Its time has passed.
+    var isFaded = false
+    /// Does not take place.
+    var isCrossedOut = false
+    /// Long texts go on in the next line instead of being cut off.
+    var wraps = false
+}
+
+extension EntryLook {
+    init(_ entry: DayEntry) {
+        var showsPerson = true
+        if case .way = entry.kind { showsPerson = entry.person != nil }
+        self.init(
+            title: entry.title, detail: entry.detail, time: entry.time, person: entry.person,
+            showsPerson: showsPerson, ringsAlarm: entry.ringsAlarm, isTicked: entry.isDone, isFaded: entry.isOver,
+            isCrossedOut: entry.isCancelled
+        )
+    }
+}
+
+/// One line for something of the day, the same everywhere: an appointment has its time on the left, a task a circle
+/// that ticks it off. A tap on the line opens it, the picture on the right says who it is for.
+struct EntryRow<Accessory: View>: View {
+    let look: EntryLook
     /// Ends the identifiers "entry-…" and "tick-…".
     let identifier: String
-    /// True as soon as the circle was tapped, until the entry is gone.
-    var isTicked = false
     /// Ticks the entry off. Nil for an appointment: it has no circle.
     var tick: (() -> Void)?
     let open: () -> Void
+    /// A button of its own at the end of the line ("Wer holt ab?").
+    @ViewBuilder let accessory: Accessory
 
     var body: some View {
         HStack(spacing: 0) {
             if let tick { circle(tick) }
             Button(action: open) {
                 HStack(spacing: 0) {
-                    if tick == nil {
-                        Text(time?.description ?? "")
-                            .font(.system(size: 15, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.muted)
-                            .frame(width: Self.leading, alignment: .leading)
-                    }
+                    if tick == nil { leading }
                     texts
-                    AssigneeBadge(assignee: person)
+                    if look.showsPerson { AssigneeBadge(assignee: look.person) }
                 }
-                .frame(minHeight: Self.height)
+                .frame(minHeight: EntryRowSize.height)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(spokenText)
             .accessibilityIdentifier("entry-\(identifier)")
+            accessory
         }
+        .opacity(look.isFaded || look.isCrossedOut ? 0.55 : 1)
+    }
+
+    /// The time, or a symbol for the whole day.
+    private var leading: some View {
+        Group {
+            if let symbol = look.symbol {
+                Image(systemName: symbol)
+            } else {
+                Text(look.time?.description ?? "").monospacedDigit()
+            }
+        }
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(Theme.muted)
+        .frame(width: EntryRowSize.leading, alignment: .leading)
     }
 
     private var texts: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title)
-                .font(.system(size: 17))
-                .foregroundStyle(isTicked ? Theme.muted : Theme.text)
-                .strikethrough(isTicked)
-            if let detail {
+            HStack(spacing: 6) {
+                Text(look.title)
+                    .font(.system(size: 17))
+                    .foregroundStyle(look.isTicked ? Theme.muted : Theme.text)
+                    .strikethrough(look.isTicked || look.isCrossedOut)
+                if look.ringsAlarm { AlarmBadge() }
+            }
+            if let detail = look.detail {
                 Text(detail)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
             }
         }
-        .lineLimit(1)
+        .lineLimit(look.wraps ? 3 : 1)
+        .multilineTextAlignment(.leading)
+        .padding(.vertical, look.wraps ? 6 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.trailing, 8)
     }
 
     private func circle(_ tick: @escaping () -> Void) -> some View {
         Button(action: tick) {
-            Image(systemName: isTicked ? "checkmark.circle.fill" : "circle")
+            Image(systemName: look.isTicked ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 24))
-                .foregroundStyle(isTicked ? Theme.accent : Theme.seed)
-                .frame(width: Self.leading, height: Self.height, alignment: .leading)
+                .foregroundStyle(look.isTicked ? Theme.accent : Theme.seed)
+                .frame(width: EntryRowSize.leading, height: EntryRowSize.height, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isTicked)
-        .accessibilityLabel("\(title) abhaken")
+        .accessibilityLabel(look.isTicked ? "\(look.title) wieder öffnen" : "\(look.title) abhaken")
         .accessibilityIdentifier("tick-\(identifier)")
     }
 
     private var spokenText: String {
-        [time.map { "\($0) Uhr" }, title, detail, person].compactMap { $0 }.joined(separator: ", ")
+        let person = look.showsPerson ? look.person : nil
+        let parts: [String?] = [look.time.map { "\($0) Uhr" }, look.title, look.detail, person]
+        return parts.compactMap { $0 }.joined(separator: ", ")
     }
+}
+
+extension EntryRow where Accessory == EmptyView {
+    init(look: EntryLook, identifier: String, tick: (() -> Void)? = nil, open: @escaping () -> Void) {
+        self.init(look: look, identifier: identifier, tick: tick, open: open) { EmptyView() }
+    }
+}
+
+enum EntryRowSize {
+    /// Room for the time or the circle.
+    static let leading: CGFloat = 52
+    static let height: CGFloat = 50
 }

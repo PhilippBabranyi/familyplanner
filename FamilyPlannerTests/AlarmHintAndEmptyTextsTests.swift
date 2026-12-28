@@ -21,7 +21,7 @@ final class AlarmHintTests: XCTestCase {
 /// "An empty screen says why it is empty and what to do, instead of showing nothing."
 final class EmptyTextsTests: XCTestCase {
     func testAnEmptyDayInTheWeekSaysSo() {
-        XCTAssertEqual(EmptyTexts.emptyDay, "Für diesen Tag ist nichts eingetragen. Mit + legst du etwas an.")
+        XCTAssertEqual(EmptyTexts.emptyDay, "Nichts eingetragen")
     }
 
     func testAnEmptyShoppingListTellsWhereToWrite() {

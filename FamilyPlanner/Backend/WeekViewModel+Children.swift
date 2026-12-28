@@ -8,14 +8,6 @@ extension WeekViewModel {
     /// The data of the first child (or without pickup data if no child is set up).
     var data: CalendarData { calendars.first ?? CalendarData() }
 
-    /// True if any child has a pickup (or a changed pickup) on the day shown.
-    func hasPickup(on day: Weekday) -> Bool {
-        children.contains { child in
-            let plan = shownWeekPlan(for: child.id)
-            return plan.pickupTime(on: day) != nil || plan.overrideByDay[day] != nil
-        }
-    }
-
     /// The children that have a pickup.
     var children: [PickupChild] { calendars.compactMap(\.child) }
 
@@ -50,34 +42,11 @@ extension WeekViewModel {
         }
     }
 
-    /// Enters who picks up on a day of the shown week, or nobody (nil).
-    func setPickupDriver(day: Weekday, memberId: String?, child: String? = nil) async -> Bool {
-        await setPickupDriver(dayText: FormDates.iso(shownDate(of: day)), memberId: memberId, child: child)
-    }
-
     /// Enters who picks up on any day (`yyyy-MM-dd`), or nobody (nil).
     func setPickupDriver(dayText: String, memberId: String?, child: String? = nil) async -> Bool {
         await change("Die Abholung konnte nicht gespeichert werden.") {
             try await $0.setPickupDriver(day: dayText, memberId: memberId, child: child)
         }
-    }
-
-    /// Changes the pickup of one day of the shown week; nil goes back to the weekly time.
-    func setPickupOverride(day: Weekday, override: PickupOverride?, child: String? = nil) async -> Bool {
-        let dayText = FormDates.iso(shownDate(of: day))
-        return await change("Die Abholzeit konnte nicht gespeichert werden.") {
-            try await $0.setPickupOverride(day: dayText, override: override, child: child)
-        }
-    }
-
-    /// Name of the person who picks up on a day of the shown week.
-    func driverName(on day: Weekday, child: String? = nil) -> String? {
-        accountName(shownWeekPlan(for: child).driverByDay[day])
-    }
-
-    /// True if somebody is entered for the pickup on that day but is away then (so nobody can pick up).
-    func driverIsAway(on day: Weekday, child: String? = nil) -> Bool {
-        shownWeekPlan(for: child).driverAwayDays.contains(day)
     }
 
     /// Pickups of today (if not yet over) and tomorrow that nobody has taken over. They show up in the bell.
@@ -98,19 +67,6 @@ extension WeekViewModel {
             }
         }
         return result
-    }
-
-    /// The dot of a day of the shown week: the most urgent mark of all children (open, then changed, then assigned).
-    func shownDot(on weekday: Weekday) -> (mark: PickupMark, driver: String?)? {
-        let marks = calendars.compactMap { entry -> (PickupMark, String?)? in
-            let entryPlan = shownWeekPlan(for: entry.child?.id)
-            guard let mark = entryPlan.pickupMark(on: weekday) else { return nil }
-            return (mark, accountName(entryPlan.availableDriver(on: weekday)))
-        }
-        for urgent in [PickupMark.open, .changed] {
-            if let found = marks.first(where: { $0.0 == urgent }) { return found }
-        }
-        return marks.first
     }
 
     func accountName(_ id: String?) -> String? {

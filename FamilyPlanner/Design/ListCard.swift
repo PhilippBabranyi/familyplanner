@@ -5,7 +5,25 @@ extension View {
     func listCard(top: CGFloat = 0) -> some View {
         listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: top, leading: 20, bottom: 0, trailing: 20))
+            .listRowInsets(EdgeInsets(
+                top: top, leading: BottomBar.margin, bottom: 0, trailing: BottomBar.margin
+            ))
+    }
+
+    /// A row that is a piece of a card together with its neighbours: round corners only at the first and the last one,
+    /// a fine line in between.
+    func cardPiece(isFirst: Bool, isLast: Bool, lineInset: CGFloat = EntryRowSize.leading) -> some View {
+        padding(.horizontal, 16)
+            .background(Theme.surface, in: UnevenRoundedRectangle(
+                topLeadingRadius: isFirst ? 24 : 0, bottomLeadingRadius: isLast ? 24 : 0,
+                bottomTrailingRadius: isLast ? 24 : 0, topTrailingRadius: isFirst ? 24 : 0, style: .continuous
+            ))
+            .overlay(alignment: .top) {
+                if !isFirst {
+                    Rectangle().fill(Theme.surfaceAlt).frame(height: 1)
+                        .padding(.leading, 16 + lineInset).padding(.trailing, 16)
+                }
+            }
     }
 
     /// Every screen scrolls through the system's own list, so that scrolling, pulling to refresh and swiping an
