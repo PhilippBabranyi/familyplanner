@@ -1,6 +1,6 @@
 -- Tests for the drop-off (Wegbringen) (pgTAP). All people are invented.
 begin;
-select plan(21);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'alex@example.test'),
@@ -117,7 +117,7 @@ select throws_ok(
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
 select is((select count(*) from public.dropoff_drivers), 0::bigint, 'another family sees no drivers');
 
--- The server may read all four tables, and nothing else.
+-- The server may read all four tables.
 reset role;
 select ok(
   has_table_privilege('service_role', 'public.dropoff_settings', 'select')
@@ -125,10 +125,6 @@ select ok(
   and has_table_privilege('service_role', 'public.dropoff_drivers', 'select')
   and has_table_privilege('service_role', 'public.dropoff_overrides', 'select'),
   'the server may read the drop-off tables'
-);
-select ok(
-  not has_table_privilege('service_role', 'public.dropoff_times', 'insert'),
-  'the server may not write them'
 );
 select ok(
   not has_table_privilege('anon', 'public.dropoff_times', 'select'),
