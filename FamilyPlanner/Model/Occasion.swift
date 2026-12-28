@@ -26,6 +26,16 @@ enum OccasionKind: String, CaseIterable, Identifiable {
         case .other: return "📅"
         }
     }
+
+    /// The same as a line symbol, for the week. A day of remembrance has a light, not a present.
+    var systemImage: String {
+        switch self {
+        case .birthday: return "gift"
+        case .deathday: return "flame"
+        case .anniversary: return "heart"
+        case .other: return "star"
+        }
+    }
 }
 
 /// Something that comes back every year: a birthday, a day of remembrance, an anniversary.

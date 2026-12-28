@@ -24,13 +24,4 @@ extension WeekViewModel {
             try await $0.setPickupNotes(rows, child: child)
         }
     }
-
-    /// Sets what to take along on one day of the shown week. Nil goes back to the rhythm; an empty text means
-    /// nothing that day.
-    func setBringNote(day: Weekday, note: String?, child: String? = nil) async -> Bool {
-        let dayText = FormDates.iso(shownDate(of: day))
-        return await change("Der Hinweis konnte nicht gespeichert werden.") {
-            try await $0.setPickupNoteOverride(day: dayText, note: note, child: child)
-        }
-    }
 }

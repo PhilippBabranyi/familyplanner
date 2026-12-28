@@ -59,7 +59,7 @@ final class PickupChildrenTests: XCTestCase {
         let questions = model.homeDay(at: model.today).questions
         XCTAssertEqual(questions.map(\.text), ["Wer holt Robin um 15:30 ab?", "Wer holt Kim um 16:20 ab?"])
         let robin = try XCTUnwrap(questions.first)
-        _ = await model.answer(robin, with: Member(id: "Sam", name: "Sam"))
+        _ = await model.answer(robin.way, with: Member(id: "Sam", name: "Sam"))
         let writes = await source.driverWrites
         XCTAssertEqual(writes, ["ROBIN|2026-11-26|Sam"], "the answer counts for the child that was asked for")
     }
@@ -80,10 +80,10 @@ final class PickupChildrenTests: XCTestCase {
         XCTAssertEqual(writes, ["ROBIN|2026-11-27|Alex"])
     }
 
-    func testTheDayDotShowsTheMostUrgentMark() async throws {
+    func testTheWeekHasALineForThePickupOfEachChild() async throws {
         let model = try await model(on: "2026-11-23")
-        // Monday: Kim's pickup has nobody yet in the demo, so the dot is red whatever Robin has.
-        XCTAssertEqual(model.shownDot(on: .monday)?.mark, .open)
-        XCTAssertNil(model.shownDot(on: .sunday))
+        let thursday = model.entries(ofWeek: model.weekStart, at: model.today)[.thursday] ?? []
+        XCTAssertEqual(thursday.map(\.title), ["Ballett", "Abholung Robin", "Abholung Kim"], "by time")
+        XCTAssertEqual(Set(thursday.map(\.id)).count, thursday.count, "the ids are different for each child")
     }
 }

@@ -123,11 +123,10 @@ final class BottomBarUITests: XCTestCase {
         let app = launch()
         app.buttons["tab-week"].tap()
         XCTAssertTrue(app.buttons["day-Do"].waitForExistence(timeout: 5))
-        app.buttons["day-Do"].tap()
-        XCTAssertTrue(element("pickup-driver", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("ask-pickup-KIM-2026-11-24", in: app).waitForExistence(timeout: 5))
         let ids = [
-            "week-previous", "week-today", "week-next", "open-dropoffs", "open-pickups", "week-cash-toggle",
-            "pickup-driver", "pickup-override"
+            "week-previous", "week-next", "week-jump", "week-more", "day-Do", "week-cash-toggle",
+            "entry-tue-dentist", "ask-pickup-KIM-2026-11-24"
         ]
         for id in ids {
             let frame = element(id, in: app).frame

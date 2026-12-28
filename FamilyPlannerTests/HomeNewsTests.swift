@@ -16,8 +16,9 @@ final class HomeNewsTests: XCTestCase {
     // MARK: Woche
 
     func testTheWeekSaysHowMuchIsAheadToday() {
-        let question = HomeQuestion(way: .pickup, time: .at(15, 20))
-        let entry = HomeEntry(id: "a", kind: .way, title: "Termin")
+        let way = DayWay(direction: .pickup, day: "2026-11-24")
+        let question = HomeQuestion(way: way, time: .at(15, 20))
+        let entry = DayEntry(id: "a", kind: .appointment("a"), title: "Termin")
         XCTAssertEqual(HomeNews.week(HomeDay(questions: [question], entries: [entry])), "2 heute")
         XCTAssertNil(HomeNews.week(HomeDay()))
     }

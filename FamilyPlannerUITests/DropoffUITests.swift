@@ -1,7 +1,6 @@
 import XCTest
 
-/// "On the week page I can set up the way to school, like the pickup." The card of a day depends on the real
-/// date (weekend: none), so the screens are checked by the sheet.
+/// "On the week page I can set up the way to school, like the pickup." The times of every week are in the menu "⋯".
 final class DropoffUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -13,8 +12,11 @@ final class DropoffUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["tab-week"].waitForExistence(timeout: 10))
         app.buttons["tab-week"].tap()
-        XCTAssertTrue(app.buttons["open-dropoffs"].waitForExistence(timeout: 5))
-        app.buttons["open-dropoffs"].tap()
+        let more = app.descendants(matching: .any)["week-more"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.tap()
+        XCTAssertTrue(app.buttons["Wegbringen"].waitForExistence(timeout: 5))
+        app.buttons["Wegbringen"].tap()
         return app
     }
 
@@ -31,7 +33,7 @@ final class DropoffUITests: XCTestCase {
         let app = openSheet()
         XCTAssertTrue(app.buttons["dropoff-save"].waitForExistence(timeout: 5))
         app.buttons["dropoff-save"].tap()
-        XCTAssertTrue(app.buttons["open-dropoffs"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["day-Di"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["dropoff-error"].exists)
     }
 
@@ -39,6 +41,6 @@ final class DropoffUITests: XCTestCase {
         let app = openSheet()
         XCTAssertTrue(app.buttons["Abbrechen"].waitForExistence(timeout: 5))
         app.buttons["Abbrechen"].tap()
-        XCTAssertTrue(app.buttons["open-dropoffs"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["day-Di"].waitForExistence(timeout: 5))
     }
 }

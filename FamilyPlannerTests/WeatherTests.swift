@@ -76,8 +76,8 @@ final class WeatherTests: XCTestCase {
 
     func testHintAtThePlace() {
         let wet = day(rainyFrom: 15, rainyTo: 16)
-        XCTAssertEqual(WeekItemRow.placeHint(wet, at: .at(15, 30)), "☔ Regen zur Terminzeit")
-        XCTAssertEqual(WeekItemRow.placeHint(wet, at: .at(9, 0)), "4° bis 8°, kein Regen")
+        XCTAssertEqual(wet.hint(at: .at(15, 30)), "☔ Regen zur Terminzeit")
+        XCTAssertEqual(wet.hint(at: .at(9, 0)), "4° bis 8°, kein Regen")
     }
 
     // MARK: Places
