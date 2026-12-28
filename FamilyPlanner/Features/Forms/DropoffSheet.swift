@@ -145,8 +145,10 @@ struct DropoffSheet: View {
         for day in enabled { chosen[day] = FormDates.time(from: times[day] ?? Date()) }
         Task {
             let timesSaved = await model.saveDropoffTimes(chosen, remindMinutes: remindMinutes, child: childId)
-            let driverSaved = timesSaved &&
-                await model.setDropoffDefaultDriver(memberId: standingDriver, child: childId)
+            var driverSaved = false
+            if timesSaved {
+                driverSaved = await model.setDropoffDefaultDriver(memberId: standingDriver, child: childId)
+            }
             isSaving = false
             if driverSaved { dismiss() }
         }
