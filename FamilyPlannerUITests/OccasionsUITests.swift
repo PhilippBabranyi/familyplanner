@@ -55,6 +55,25 @@ final class OccasionsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
 
+    func testTheOccasionsCanBeSearchedAndSwitchedToAToZ() {
+        let app = openOccasions()
+        let search = app.textFields["occasions-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("oma")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Oma Test")).firstMatch
+            .waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Anna Test")).firstMatch
+            .exists, "the search hides the others")
+        search.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["occasions-no-match"].waitForExistence(timeout: 5))
+        app.buttons["occasions-search-clear"].tap()
+        XCTAssertTrue(app.buttons["A bis Z"].waitForExistence(timeout: 5))
+        app.buttons["A bis Z"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Anna Test")).firstMatch
+            .waitForExistence(timeout: 5))
+    }
+
     func testTheContactImportCanSelectNoneAllAndSearch() {
         let app = openOccasions()
         XCTAssertTrue(app.buttons["occasions-import"].waitForExistence(timeout: 5))

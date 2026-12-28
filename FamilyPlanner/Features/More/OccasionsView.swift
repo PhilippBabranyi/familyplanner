@@ -8,6 +8,40 @@ struct OccasionsView: View {
     @State private var showsContacts = false
     @State private var editor: OccasionEditorTarget?
     @State private var deleting: Occasion?
+    @State private var search = ""
+    @AppStorage("occasions.order") private var orderRaw = OccasionOrder.nextFirst.rawValue
+
+    private var order: OccasionOrder { OccasionOrder(rawValue: orderRaw) ?? .nextFirst }
+
+    private var shown: [Occasion] { model.visible(matching: search, order: order) }
+
+    private var searchAndOrder: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
+                TextField("Name suchen", text: $search)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundStyle(Theme.text)
+                    .accessibilityIdentifier("occasions-search")
+                if !search.isEmpty {
+                    Button { search = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("occasions-search-clear")
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+            Picker("Reihenfolge", selection: $orderRaw) {
+                ForEach(OccasionOrder.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("occasions-order")
+        }
+    }
 
     var body: some View {
         List {
@@ -32,6 +66,7 @@ struct OccasionsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("occasions-import")
+                if !model.occasions.isEmpty { searchAndOrder }
             }
             .listCard(top: 24)
             if model.occasions.isEmpty, model.hasLoaded {
@@ -43,7 +78,15 @@ struct OccasionsView: View {
                     .accessibilityIdentifier("occasions-empty")
                     .listCard()
             }
-            ForEach(model.sorted) { occasion in
+            if !model.occasions.isEmpty, shown.isEmpty {
+                Text("Kein Anlass gefunden.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .accessibilityIdentifier("occasions-no-match")
+                    .listCard()
+            }
+            ForEach(shown) { occasion in
                 OccasionListRow(occasion: occasion, dayText: model.dayText(occasion))
                     .contentShape(Rectangle())
                     .onTapGesture { editor = OccasionEditorTarget(occasion: occasion) }
