@@ -18,6 +18,13 @@ final class HomeDayTests: XCTestCase {
         calendar.date(bySettingHour: hour, minute: minute, second: 0, of: today)!
     }
 
+    private let pickup = DayWay(direction: .pickup, day: "2026-11-24")
+
+    private func isWay(_ entry: DayEntry) -> Bool {
+        if case .way = entry.kind { return true }
+        return false
+    }
+
     private func task(_ title: String, at time: String? = nil) -> TaskDraft {
         TaskDraft(title: title, assigneeId: "Alex", dueOn: "2026-11-24", dueTime: time)
     }
@@ -27,19 +34,19 @@ final class HomeDayTests: XCTestCase {
     func testHomeAsksWhoPicksUpWhileNobodyIsEntered() async {
         let day = await loaded().homeDay(at: at(7))
         XCTAssertEqual(day.questions.map(\.text), ["Wer holt Kim um 15:20 ab?"])
-        XCTAssertFalse(day.entries.contains { $0.kind == .way }, "an open pickup is a question, not a line as well")
+        XCTAssertFalse(day.entries.contains(where: isWay), "an open pickup is a question, not a line as well")
     }
 
     func testThePersonChosenOnHomeIsEnteredInTheWeek() async throws {
         let model = await loaded()
         let question = try XCTUnwrap(model.homeDay(at: at(7)).questions.first)
         let sam = try XCTUnwrap(model.accounts.first { $0.name == "Sam" })
-        let saved = await model.answer(question, with: sam)
+        let saved = await model.answer(question.way, with: sam)
         XCTAssertTrue(saved)
         XCTAssertEqual(model.driverName(on: .tuesday), "Sam")
         let day = model.homeDay(at: at(7))
         XCTAssertTrue(day.questions.isEmpty, "it is decided, so Home stops asking")
-        let way = day.entries.first { $0.kind == .way }
+        let way = day.entries.first(where: isWay)
         XCTAssertEqual(way?.title, "Abholung Kim")
         XCTAssertEqual(way?.time, .at(15, 20))
         XCTAssertEqual(way?.person, "Sam")
@@ -49,7 +56,7 @@ final class HomeDayTests: XCTestCase {
         let model = await loaded()
         model.showWeek(offsetBy: 1)
         let question = try XCTUnwrap(model.homeDay(at: at(7)).questions.first)
-        _ = await model.answer(question, with: Member(id: "Alex", name: "Alex"))
+        _ = await model.answer(question.way, with: Member(id: "Alex", name: "Alex"))
         XCTAssertNil(model.driverName(on: .tuesday), "next week is still open")
         model.showCurrentWeek()
         XCTAssertEqual(model.driverName(on: .tuesday), "Alex")
@@ -60,9 +67,9 @@ final class HomeDayTests: XCTestCase {
         _ = await model.saveDropoffTimes([.tuesday: .at(8, 30)], remindMinutes: 30)
         let questions = model.homeDay(at: at(7)).questions
         XCTAssertEqual(questions.map(\.text), ["Wer bringt Kim um 08:30 weg?", "Wer holt Kim um 15:20 ab?"])
-        _ = await model.answer(try XCTUnwrap(questions.first), with: Member(id: "Alex", name: "Alex"))
+        _ = await model.answer(try XCTUnwrap(questions.first).way, with: Member(id: "Alex", name: "Alex"))
         XCTAssertEqual(model.dropoffDriverName(on: .tuesday), "Alex")
-        XCTAssertEqual(model.homeDay(at: at(7)).questions.map(\.way), [.pickup])
+        XCTAssertEqual(model.homeDay(at: at(7)).questions.map(\.way.direction), [.pickup])
     }
 
     func testAPersonWhoIsAwayDoesNotCount() async {
@@ -162,22 +169,22 @@ final class HomeDayTests: XCTestCase {
 
     func testATaskSaysUntilWhenAndAnAppointmentWhereAndWhat() {
         var form = WeekItem(id: "a", time: .at(9, 0), title: "Formular", taskId: "a")
-        XCTAssertEqual(HomeEntry(form).detail, "bis 09:00 Uhr")
+        XCTAssertEqual(DayEntry(form).detail, "bis 09:00 Uhr")
         form.hasTime = false
-        XCTAssertNil(HomeEntry(form).detail)
+        XCTAssertNil(DayEntry(form).detail)
         let swim = WeekItem(id: "b", time: .at(9, 0), title: "Schwimmen", note: "Badekappe", place: "Hallenbad")
-        XCTAssertEqual(HomeEntry(swim).detail, "Hallenbad · Badekappe")
+        XCTAssertEqual(DayEntry(swim).detail, "Hallenbad · Badekappe")
     }
 
     // MARK: Nothing ahead
 
     func testADayWithoutAnythingSaysSo() {
         XCTAssertEqual(HomeDay().emptyText, "Heute steht nichts an.")
-        XCTAssertNil(HomeDay(questions: [HomeQuestion(way: .pickup, time: .at(15, 20))]).emptyText)
+        XCTAssertNil(HomeDay(questions: [HomeQuestion(way: pickup, time: .at(15, 20))]).emptyText)
     }
 
     func testAQuestionWithoutAChildStillReadsWell() {
-        XCTAssertEqual(HomeQuestion(way: .pickup, time: .at(15, 20)).text, "Wer holt um 15:20 ab?")
+        XCTAssertEqual(HomeQuestion(way: pickup, time: .at(15, 20)).text, "Wer holt um 15:20 ab?")
     }
 
     func testTheFullDemoDayIsReallyFull() async {

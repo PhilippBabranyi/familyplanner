@@ -21,7 +21,9 @@ final class ScreenshotTests: XCTestCase {
         capture("02-week-tuesday")
 
         app.buttons["day-Do"].tap()
-        XCTAssertTrue(app.staticTexts["16:20"].waitForExistence(timeout: 5), "Thursday pickup exception is shown")
+        let thursday = app.buttons["entry-pickup-KIM-2026-11-26"]
+        XCTAssertTrue(thursday.waitForExistence(timeout: 5))
+        XCTAssertTrue(thursday.label.contains("16:20"), "Thursday pickup exception is shown")
         capture("03-week-thursday")
 
         app.buttons["tab-tasks"].tap()

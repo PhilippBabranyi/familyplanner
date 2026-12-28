@@ -12,33 +12,26 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- **62** Design-Paket 3 (Home zum Handeln), siehe „Design-Pakete".
+- **63** Design-Paket 4 (Woche am Stück), siehe „Design-Pakete".
 
 ## Design-Pakete (60 bis 65)
 
 Ergebnis der Durchsicht der Oberfläche vom 28.12. (Punkt 59). Farben, Pusteblume und ruhiger Stil bleiben, die Bedienung
 wird auf jeder Seite gleich. Jedes Paket ist ein eigener Pull Request mit Tests und für sich nutzbar. Reihenfolge wie hier.
-SQL braucht nur „Ganzer Tag" in 64. 60 und 61 sind fertig (siehe „Erledigt"). Schriftgrößen, Eckenradien und Emojis werden
+SQL braucht nur „Ganzer Tag" in 64. 60 bis 62 sind fertig (siehe „Erledigt"). Schriftgrößen, Eckenradien und Emojis werden
 Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohnehin neu entstehen.
-
-**62 · Paket 3: Home zum Handeln**
-Gemeint: „Wer holt ab?" mit einem Knopf pro Person direkt auf Home. Jede Zeile der Tageskarte lässt sich antippen, eigene
-Aufgaben lassen sich dort abhaken. Die Karte zeigt höchstens die nächsten drei Einträge und verdeckt nie einen Samen. Die
-Samen tragen Neuigkeiten („8 offen", „in 4 Tagen"); aus dem Samen „Mehr" wird „Anlässe".
-Tests: Person auf Home gewählt, die Woche zeigt sie; am vollsten Tag ist jeder Samen sichtbar.
-Stand: gebaut. Kein SQL, kein Deploy. Gefragt wird auch „Wer bringt … weg?", immer nur eine Frage auf einmal, die frühere
-zuerst. Was vorbei oder erledigt ist, verlässt die Karte; Aufgaben ohne Uhrzeit stehen hinter den Terminen. Der Samen der
-Listen heißt „Einkauf" und öffnet die Einkaufsliste direkt, solange dort etwas offen ist, sonst „Listen". Anlässe stehen ab
-14 Tagen vorher am Samen. Die Wochensumme fürs Bargeld steht nur noch in der Woche, auf Home steht der Betrag am Eintrag.
-Die Zeile (`EntryRow`) ist der gemeinsame Baustein für 63 und 65.
 
 **63 · Paket 4: Woche am Stück**
 Gemeint: Eine durchlaufende Liste von Montag bis Sonntag statt eines einzelnen Tages, die Tagesleiste springt zum Tag.
 Wegbringen und Abholung sind normale Zeilen nach Uhrzeit, Antippen öffnet alles für diesen Tag (Person, Zeit, Mitnehmen,
 entfällt). Aufgaben haben einen leeren Kreis und lassen sich dort abhaken. „Fällt aus" gibt es auch beim Wischen. Ein Tag ohne
 eingetragene Person zeigt ein Fragezeichen statt nur eines farbigen Punkts.
-Das Datumsfeld der Woche (noch unter 44 Punkten hoch) wird dabei groß genug.
-Tests: Der erste Termin ist ohne Scrollen sichtbar; Abhaken in der Woche erledigt die Aufgabe. Stand: nichts gebaut.
+Tests: Der erste Termin ist ohne Scrollen sichtbar; Abhaken in der Woche erledigt die Aufgabe.
+Stand: gebaut. Kein SQL, kein Deploy. Die Seite beginnt mit heute, die Tagesleiste bleibt stehen und markiert beim Scrollen den
+Tag, der oben steht (ab iOS 18). „Wer holt ab?" steht als Knopf in der Zeile. Antippen einer Abholung oder eines Wegbringens
+öffnet ein Blatt für diesen Tag, auch auf Home. Regelzeiten und Ferien liegen unter „⋯" neben der Glocke. Das seitliche
+Wischen zum nächsten Tag entfällt. Das Bargeld der Woche steht über heute. Der Name jeder Seite steht jetzt auf Höhe der Glocke
+(`PageTitle`), dadurch passt überall eine Zeile mehr ins Bild.
 
 **64 · Paket 5: Schnell eintragen**
 Gemeint: In Listen ein festes Eingabefeld unten, die Eingabetaste legt an und bleibt offen. Das Plus zeigt auf jeder Seite
@@ -216,6 +209,10 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **62** Design-Paket 3, Home zum Handeln (#168): „Wer holt ab?" und „Wer bringt weg?" mit einem Knopf pro Person, eine Frage auf
+  einmal. Die nächsten drei Einträge lassen sich antippen, Aufgaben abhaken; was vorbei oder erledigt ist, verschwindet. Die
+  Karte verdeckt nie einen Samen. Die Samen tragen Neuigkeiten, „Anlässe" statt „Mehr", „Einkauf" öffnet die Einkaufsliste
+  direkt, solange dort etwas offen ist
 - **61** Design-Paket 2, Merken, wo ich war (#167): Beim Wechsel der Seite bleiben die offene Liste, der gewählte Tag und
   die Scrollposition erhalten. Zurückwischen vom linken Rand geht überall, wo es ein Zurück gibt. Tippen auf die offene Seite
   führt an ihren Anfang (Woche: heute). Am nächsten Tag zeigt die Woche wieder heute

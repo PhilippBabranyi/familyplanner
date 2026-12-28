@@ -9,10 +9,8 @@ struct MoreView: View {
 
     var body: some View {
         List {
-            Text("Mehr")
-                .font(Theme.display(36))
-                .foregroundStyle(Theme.text)
-                .listCard(top: 24)
+            PageTitle("Mehr")
+                .listCard()
             moreButton("Anlässe", systemImage: "gift", id: "open-occasions") { open(.occasions) }
                 .listCard()
             moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }

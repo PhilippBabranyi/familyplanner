@@ -110,7 +110,7 @@ struct CalendarData {
 }
 
 /// A child of the household that has a pickup.
-struct PickupChild: Identifiable, Equatable {
+struct PickupChild: Identifiable, Hashable {
     /// The id of the person (`UUID.uuidString`, upper case).
     let id: String
     let name: String

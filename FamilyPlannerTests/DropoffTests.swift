@@ -178,10 +178,17 @@ final class DropoffModelTests: XCTestCase {
         return model
     }
 
+    /// The ways to school and back that the week shows on a day.
+    private func ways(_ model: WeekViewModel, _ day: Weekday) -> [DayWay] {
+        (model.entries(ofWeek: model.shownWeekStart, at: model.today)[day] ?? []).compactMap { entry in
+            if case let .way(way) = entry.kind { return way }
+            return nil
+        }
+    }
+
     func testAChildWithoutDropoffTimesShowsNothing() async {
         let week = await model()
-        XCTAssertFalse(week.hasDropoff(on: .tuesday))
-        XCTAssertFalse(week.homeDay(at: week.today).entries.contains { $0.kind == .way })
+        XCTAssertFalse(ways(week, .tuesday).contains { $0.direction == .dropoff })
     }
 
     func testSavingTheTimesShowsTheDropoffEveryDay() async {
@@ -189,8 +196,8 @@ final class DropoffModelTests: XCTestCase {
         let times: [Weekday: TimeOfDay] = [.monday: .at(8, 30), .tuesday: .at(8, 30)]
         let saved = await week.saveDropoffTimes(times, remindMinutes: 30)
         XCTAssertTrue(saved)
-        XCTAssertTrue(week.hasDropoff(on: .monday))
-        XCTAssertFalse(week.hasDropoff(on: .wednesday))
+        XCTAssertTrue(ways(week, .monday).contains { $0.direction == .dropoff })
+        XCTAssertFalse(ways(week, .wednesday).contains { $0.direction == .dropoff })
         XCTAssertEqual(week.shownDropoffPlan().pickupTime(on: .tuesday), .at(8, 30))
     }
 
@@ -223,7 +230,10 @@ final class DropoffModelTests: XCTestCase {
         XCTAssertEqual(week.shownDropoffPlan().pickupTime(on: .tuesday), .at(8, 0))
         _ = await week.setDropoffOverride(day: .tuesday, override: .cancelled)
         XCTAssertNil(week.shownDropoffPlan().pickupTime(on: .tuesday))
-        XCTAssertTrue(week.hasDropoff(on: .tuesday), "a cancelled day still shows its card, so it can be undone")
+        XCTAssertTrue(
+            ways(week, .tuesday).contains { $0.direction == .dropoff },
+            "a cancelled day still shows its line, so it can be undone"
+        )
         _ = await week.setDropoffOverride(day: .tuesday, override: nil)
         XCTAssertEqual(week.shownDropoffPlan().pickupTime(on: .tuesday), .at(8, 30))
     }

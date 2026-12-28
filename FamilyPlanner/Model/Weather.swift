@@ -85,6 +85,11 @@ struct DayWeather: Equatable, Codable {
         }
     }
 
+    /// What the weather at the place of an appointment means for it.
+    func hint(at time: TimeOfDay) -> String {
+        rains(around: time) ? "☔ Regen zur Terminzeit" : "\(range), kein Regen"
+    }
+
     /// True if it rains in the hour of `time` or the hour after it.
     func rains(around time: TimeOfDay) -> Bool {
         hours.contains { ($0.hour == time.hour || $0.hour == time.hour + 1) && $0.isRainy }

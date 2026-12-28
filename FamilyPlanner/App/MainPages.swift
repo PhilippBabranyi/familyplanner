@@ -18,6 +18,8 @@ struct MainPages: View {
     let openAppointment: (StoredCalendarItem) -> Void
     let addAppointment: () -> Void
     let signOut: () -> Void
+    /// Today's way to school or back, opened from Home.
+    @State private var waySheet: WaySheet?
 
     var body: some View {
         TabView(selection: $navigation.tab) {
@@ -25,9 +27,13 @@ struct MainPages: View {
                 model: week, tasks: tasks, lists: lists, weather: weather, occasions: occasions, actions: homeActions
             )
                 .addChoice(model: week, menu: addMenu)
+                .waySheets($waySheet, model: week)
                 .modifier(pageFrame(.start))
                 .tag(Route.start)
-            WeekView(model: week, weather: weather, occasions: occasions, openTask: openTask, addTask: addTask)
+            WeekView(
+                model: week, tasks: tasks, weather: weather, occasions: occasions, openTask: openTask, addTask: addTask,
+                openOccasions: { navigation.open(.occasions) }
+            )
                 .modifier(pageFrame(.page))
                 .tag(Route.week)
             TasksView(model: tasks)
@@ -88,10 +94,7 @@ struct MainPages: View {
             },
             openTask: openTask,
             openAppointment: openAppointment,
-            openToday: {
-                navigation.open(.week)
-                week.goToToday()
-            }
+            openWay: { waySheet = .day($0) }
         )
     }
 
@@ -110,19 +113,19 @@ struct MainPages: View {
     }
 }
 
-/// What all pages have in common: the quiet background and, at the top, the notices and room for the bell.
+/// What all pages have in common: the quiet background and, at the top, the notices.
 struct PageFrame: ViewModifier {
     enum Kind {
         /// The dandelion fills the screen, the bell floats above it.
         case start
-        /// A page of the menu.
+        /// A page of the menu: its name is on the level of the bell (`PageTitle`).
         case page
         /// A page on top of another one: it has the system's bar with the way back, and the bell is beside that.
         case subpage
     }
 
-    /// Height the bell takes at the top of a page.
-    static let bellRoom: CGFloat = 52
+    /// Room for the bell beside the name of a page, with a gap in front of it.
+    static let bellRoom: CGFloat = 56
     /// The bell is a little bigger than the system's arrow back. So that both are on one level, it begins higher.
     static let bellTop: CGFloat = -2
 
@@ -136,13 +139,12 @@ struct PageFrame: ViewModifier {
         content
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 4) {
-                    if kind == .page {
-                        Color.clear.frame(height: Self.bellRoom).allowsHitTesting(false)
-                    }
                     OfflineBanner()
                     DigestBanner(watch: digest, open: openDiagnosis)
                 }
                 .frame(maxWidth: .infinity)
+                // A notice stands beside the bell, never under it.
+                .padding(.horizontal, kind == .subpage ? 0 : Self.bellRoom + BottomBar.margin)
             }
             .background(alignment: .bottomTrailing) {
                 if kind != .start { DandelionWatermark() }

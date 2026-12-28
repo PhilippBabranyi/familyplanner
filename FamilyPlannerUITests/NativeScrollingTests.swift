@@ -30,7 +30,7 @@ final class NativeScrollingTests: XCTestCase {
         XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 10))
         app.buttons["seed-week"].tap()
         XCTAssertTrue(app.collectionViews["screen-week"].waitForExistence(timeout: 5), "the week is a native list")
-        swipeAndDelete(app.staticTexts["Zahnarzt anrufen"], in: app, asks: "Termin löschen?")
+        swipeAndDelete(app.buttons["entry-tue-dentist"], in: app, asks: "Termin löschen?")
     }
 
     func testTheTasksAreAScrollingListAndEntriesCanBeSwipedAway() {

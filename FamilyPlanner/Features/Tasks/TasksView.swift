@@ -18,14 +18,12 @@ struct TasksView: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Aufgaben")
-                    .font(Theme.display(36))
-                    .foregroundStyle(Theme.text)
+                PageTitle("Aufgaben")
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
             }
-            .listCard(top: 24)
+            .listCard()
             newSection
             runningSection
             doneSection

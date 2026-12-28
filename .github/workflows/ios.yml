@@ -49,7 +49,8 @@ jobs:
     # If the check itself fails, build anyway: skipping must never hide a problem.
     if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.swift == 'true') }}
     runs-on: macos-26
-    timeout-minutes: 30
+    # Build about 6 minutes, unit tests 1, UI tests more than 20 (every one starts the app anew).
+    timeout-minutes: 50
     defaults:
       run:
         shell: bash

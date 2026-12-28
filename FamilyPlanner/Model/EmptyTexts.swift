@@ -2,7 +2,7 @@ import Foundation
 
 /// What an empty screen says: why it is empty and what to do.
 enum EmptyTexts {
-    static let emptyDay = "Für diesen Tag ist nichts eingetragen. Mit + legst du etwas an."
+    static let emptyDay = "Nichts eingetragen"
     static let emptyShopping = "Die Einkaufsliste ist leer. Schreib oben auf, was fehlt."
 
     static let homeNothing = "Heute steht nichts an."

@@ -37,15 +37,13 @@ struct ListsView: View {
     private var lists: some View {
         List {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Listen")
-                    .font(Theme.display(36))
-                    .foregroundStyle(Theme.text)
+                PageTitle("Listen")
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
                 addRow
             }
-            .listCard(top: 24)
+            .listCard()
             .id(Self.top)
             if model.lists.isEmpty {
                 Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")

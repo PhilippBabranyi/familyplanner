@@ -63,11 +63,11 @@ final class RememberPlaceUITests: XCTestCase {
         app.buttons["tab-week"].tap()
         XCTAssertTrue(app.buttons["day-Fr"].waitForExistence(timeout: 5))
         app.buttons["day-Fr"].tap()
-        XCTAssertTrue(app.staticTexts["Klavier"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["entry-fri-piano"].waitForExistence(timeout: 5))
         app.buttons["tab-tasks"].tap()
         XCTAssertTrue(app.collectionViews["screen-tasks"].waitForExistence(timeout: 5))
         app.buttons["tab-week"].tap()
-        XCTAssertTrue(app.staticTexts["Klavier"].waitForExistence(timeout: 5), "Friday is still picked")
+        XCTAssertTrue(app.buttons["entry-fri-piano"].waitForExistence(timeout: 5), "Friday is still picked")
     }
 
     func testTappingWocheAgainLeadsBackToToday() {
@@ -79,7 +79,7 @@ final class RememberPlaceUITests: XCTestCase {
         app.buttons["tab-week"].tap()
         XCTAssertTrue(app.staticTexts["Diese Woche"].waitForExistence(timeout: 5))
         // Today is Tuesday in the demo.
-        XCTAssertTrue(app.staticTexts["Zahnarzt anrufen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["entry-tue-dentist"].waitForExistence(timeout: 5))
     }
 
     func testTappingListenAgainLeadsBackToAllLists() {

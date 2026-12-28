@@ -32,6 +32,8 @@ enum Theme {
     static let pickupChanged = Color(hex: 0xE08A3C)
     /// The number at the bell: dark enough to be read in small, light digits.
     static let badge = Color(hex: 0xA8342C)
+    /// Behind a question that waits for an answer ("Wer holt ab?" in `badge`).
+    static let badgeLight = Color(hex: 0xF6E3DD)
     static let shadow = Color.black.opacity(0.12)
 
     /// Headline font. A serif system font for now; a custom font can be bundled later.
