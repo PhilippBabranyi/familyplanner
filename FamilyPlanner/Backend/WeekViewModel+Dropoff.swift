@@ -52,8 +52,12 @@ extension WeekViewModel {
 
     /// Enters who brings the child on a day of the shown week, or nobody (nil: then the standing driver counts).
     func setDropoffDriver(day: Weekday, memberId: String?, child: String? = nil) async -> Bool {
-        let dayText = FormDates.iso(shownDate(of: day))
-        return await change("Das Wegbringen konnte nicht gespeichert werden.") {
+        await setDropoffDriver(dayText: FormDates.iso(shownDate(of: day)), memberId: memberId, child: child)
+    }
+
+    /// Enters who brings the child on any day (`yyyy-MM-dd`), or nobody (nil: then the standing driver counts).
+    func setDropoffDriver(dayText: String, memberId: String?, child: String? = nil) async -> Bool {
+        await change("Das Wegbringen konnte nicht gespeichert werden.") {
             try await $0.setDropoffDriver(day: dayText, memberId: memberId, child: child)
         }
     }
@@ -63,19 +67,6 @@ extension WeekViewModel {
         let dayText = FormDates.iso(shownDate(of: day))
         return await change("Die Zeit zum Wegbringen konnte nicht gespeichert werden.") {
             try await $0.setDropoffOverride(day: dayText, override: override, child: child)
-        }
-    }
-
-    /// Today's drop-offs, one per child that has one.
-    var todayDropoffs: [TodayPickup] {
-        calendars.compactMap { entry in
-            let entryPlan = dropoffPlan(for: entry.child?.id)
-            guard let time = entryPlan.pickupTime(on: todayWeekday), let mark = entryPlan.pickupMark(on: todayWeekday)
-            else { return nil }
-            return TodayPickup(
-                label: DropoffPlan.label(of: entry.child), time: time,
-                driver: accountName(entryPlan.availableDriver(on: todayWeekday)), mark: mark
-            )
         }
     }
 }

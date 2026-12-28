@@ -1,14 +1,6 @@
 import Foundation
 
 extension WeekItem {
-    /// True for items of another person: on the start screen they are shown paler.
-    func isForSomeoneElse(than viewer: String?) -> Bool {
-        guard let assignee else { return false }
-        return assignee != viewer
-    }
-}
-
-extension WeekItem {
     /// True for an appointment that is over: on an earlier day, or today at an earlier time. Tasks never count
     /// (they have their own tick when done).
     func isPast(on day: String, now: Date, calendar: Calendar) -> Bool {

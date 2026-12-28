@@ -13,7 +13,7 @@ final class ScreenshotTests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.buttons["seed-week"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Zahnarzt anrufen"].waitForExistence(timeout: 5), "The start card shows today")
+        XCTAssertTrue(app.buttons["entry-tue-dentist"].waitForExistence(timeout: 5), "The start card shows today")
         capture("01-start")
 
         app.buttons["seed-week"].tap()

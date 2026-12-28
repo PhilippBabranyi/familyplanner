@@ -38,12 +38,6 @@ final class OccasionsModel: ObservableObject {
         OccasionPlan.visible(occasions, matching: query, order: order, from: now())
     }
 
-    /// What the start page shows: today, and the next few days.
-    var comingUp: [Occasion] { OccasionPlan.upcoming(occasions, from: now(), within: Self.startDays) }
-
-    /// The start page looks this many days ahead (today included).
-    static let startDays = 3
-
     func dayText(_ occasion: Occasion) -> String { occasion.dayText(from: now()) }
 
     @discardableResult

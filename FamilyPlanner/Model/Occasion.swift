@@ -221,9 +221,4 @@ enum OccasionPlan {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
     }
-
-    /// The ones from today up to `days` days ahead (the next few days for the start page).
-    static func upcoming(_ occasions: [Occasion], from today: Date, within days: Int) -> [Occasion] {
-        sorted(occasions, from: today).filter { ($0.daysUntil(from: today) ?? Int.max) <= days }
-    }
 }

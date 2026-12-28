@@ -53,9 +53,15 @@ final class PickupChildrenTests: XCTestCase {
         XCTAssertEqual(model.weekPlan(for: "ROBIN").pickupTime(on: .thursday), .at(15, 30))
     }
 
-    func testTodayShowsOnePickupPerChild() async throws {
-        let model = try await model(on: "2026-11-26")
-        XCTAssertEqual(model.todayPickups.map(\.label), ["Abholung Kim", "Abholung Robin"])
+    func testHomeAsksForEachChildTheEarlierPickupFirst() async throws {
+        let source = TwoChildSource()
+        let model = try await model(on: "2026-11-26", source: source)
+        let questions = model.homeDay(at: model.today).questions
+        XCTAssertEqual(questions.map(\.text), ["Wer holt Robin um 15:30 ab?", "Wer holt Kim um 16:20 ab?"])
+        let robin = try XCTUnwrap(questions.first)
+        _ = await model.answer(robin, with: Member(id: "Sam", name: "Sam"))
+        let writes = await source.driverWrites
+        XCTAssertEqual(writes, ["ROBIN|2026-11-26|Sam"], "the answer counts for the child that was asked for")
     }
 
     func testTheBellListsTheOpenPickupOfEachChild() async throws {

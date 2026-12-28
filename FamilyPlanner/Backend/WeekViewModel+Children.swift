@@ -100,22 +100,6 @@ extension WeekViewModel {
         return result
     }
 
-    /// Today's pickups, one per child that has one.
-    var todayPickups: [TodayPickup] {
-        calendars.compactMap { entry in
-            let entryPlan = weekPlan(for: entry.child?.id)
-            guard let time = entryPlan.pickupTime(on: todayWeekday), let mark = entryPlan.pickupMark(on: todayWeekday)
-            else { return nil }
-            return TodayPickup(
-                label: entry.pickupLabel, time: time,
-                driver: accountName(entryPlan.availableDriver(on: todayWeekday)), mark: mark
-            )
-        }
-    }
-
-    /// Today's pickup of the first child, nil if there is none.
-    var todayPickup: TodayPickup? { todayPickups.first }
-
     /// The dot of a day of the shown week: the most urgent mark of all children (open, then changed, then assigned).
     func shownDot(on weekday: Weekday) -> (mark: PickupMark, driver: String?)? {
         let marks = calendars.compactMap { entry -> (PickupMark, String?)? in
