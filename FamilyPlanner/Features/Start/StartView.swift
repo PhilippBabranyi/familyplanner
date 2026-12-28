@@ -4,6 +4,7 @@ import SwiftUI
 struct StartView: View {
     @ObservedObject var model: WeekViewModel
     @ObservedObject var weather: WeatherModel
+    @ObservedObject var occasions: OccasionsModel
     let open: (Route) -> Void
 
     struct Placement {
@@ -98,7 +99,13 @@ struct StartView: View {
     private var todayList: some View {
         let items = model.plan.items(on: model.todayWeekday)
         let cash = model.plan.cashNeededCents(on: model.todayWeekday)
+        let occasionLines = Self.occasionLines(occasions.occasions, today: model.today)
         return VStack(alignment: .leading, spacing: 8) {
+            ForEach(occasionLines, id: \.self) { line in
+                Text(line)
+                    .foregroundStyle(Theme.text)
+                    .accessibilityIdentifier("start-occasion")
+            }
             ForEach(model.todayPickups) { pickup in
                 HStack(spacing: 8) {
                     Circle().fill(dotColor(for: pickup)).frame(width: 10, height: 10)
@@ -147,7 +154,7 @@ struct StartView: View {
             if let today = weather.weather(on: WeekBuilder.isoString(model.today, calendar: model.calendar)) {
                 WeatherLine(weather: today)
             }
-            if items.isEmpty && model.todayPickups.isEmpty {
+            if items.isEmpty && model.todayPickups.isEmpty && occasionLines.isEmpty {
                 Text("Heute steht nichts an.")
                     .foregroundStyle(Theme.muted)
             }
@@ -178,6 +185,15 @@ struct StartView: View {
         case .open: Theme.pickupOpen
         case .changed: Theme.pickupChanged
         case .assigned: AssigneePalette.color(for: pickup.driver)
+        }
+    }
+}
+
+extension StartView {
+    /// Occasions of today and the next few days, one line each: "🎂 Anna Test · Heute Geburtstag".
+    static func occasionLines(_ occasions: [Occasion], today: Date) -> [String] {
+        OccasionPlan.upcoming(occasions, from: today, within: OccasionsModel.startDays - 1).map {
+            "\($0.titleWithSymbol) · \($0.dayText(from: today))"
         }
     }
 }

@@ -31,6 +31,7 @@ import {
   targetDate,
 } from "./digest.ts";
 import { entryPushes, type Member, type NewEntry } from "./entries.ts";
+import { type Occasion, type OccasionKind, occasionReminders } from "./occasions.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { buildWeekDigest, dayName, weekAhead } from "./week.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
@@ -50,6 +51,8 @@ export interface Store {
   loadFamilyData(familyId: string): Promise<FamilyData>;
   /** The named places of the family ("Zuhause", "Schule") for the weather. Without the migration: none. */
   loadPlaces(familyId: string): Promise<Place[]>;
+  /** The occasions that come back every year. An extra: missing in older fakes and before its migration. */
+  loadOccasions?(familyId: string): Promise<Occasion[]>;
   /** True if this call reserved the slot; false if it was already sent (or reserved) for that day. */
   claimSlot(familyId: string, day: string, slot: LogSlot): Promise<boolean>;
   /** Gives a reservation back after a failure, so that the next call can try again. */
@@ -237,6 +240,29 @@ async function sendTaskReminders(familyId: string, clock: Clock, deps: Dependenc
   return sent;
 }
 
+/** On the day of an occasion, and the set number of days before, the family gets a reminder. Returns how many. */
+async function sendOccasionReminders(familyId: string, clock: Clock, deps: Dependencies): Promise<number> {
+  if (!deps.store.loadOccasions) return 0;
+  const occasions = await deps.store.loadOccasions(familyId);
+  let sent = 0;
+  for (const reminder of occasionReminders(occasions, clock)) {
+    const slot: LogSlot = `occasion:${reminder.occasionId}`;
+    if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
+    try {
+      const tokens = await tokensFor(deps, familyId, "occasions");
+      if (tokens.length > 0) {
+        const { invalid } = await deps.push(tokens, { ...reminder.message, day: reminder.date });
+        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+      }
+      sent++;
+    } catch (error) {
+      await deps.store.releaseSlot(familyId, clock.date, slot);
+      throw error;
+    }
+  }
+  return sent;
+}
+
 /** Tells people about the entries that others made since the last run. Returns how many pushes were sent. */
 async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<number> {
   const { entries, cursor } = await deps.store.loadNewEntries(familyId, deps.now());
@@ -329,6 +355,11 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         for (let i = await sendTaskReminders(familyId, clock, deps); i > 0; i--) sent.push("task");
       } catch (error) {
         fail("task reminder failed", error);
+      }
+      try {
+        for (let i = await sendOccasionReminders(familyId, clock, deps); i > 0; i--) sent.push("occasion");
+      } catch (error) {
+        fail("occasion reminder failed", error);
       }
       try {
         for (let i = await sendPickupReminders(familyId, clock, deps); i > 0; i--) sent.push("pickup");
@@ -444,6 +475,21 @@ async function createStore(): Promise<Store> {
       const { data, error } = await client.from("family_places").select("name,search").eq("family_id", familyId);
       if (error) return [];
       return (data ?? []).map((row) => ({ name: row.name as string, search: row.search as string }));
+    },
+    async loadOccasions(familyId) {
+      // An extra that needs its migration: without the table there are simply no occasions.
+      const { data, error } = await client.from("family_occasions")
+        .select("id,name,kind,month,day,birth_year,remind_days").eq("family_id", familyId);
+      if (error) return [];
+      return (data ?? []).map((row) => ({
+        id: row.id as string,
+        name: row.name as string,
+        kind: row.kind as OccasionKind,
+        month: row.month as number,
+        day: row.day as number,
+        year: (row.birth_year as number | null) ?? null,
+        remindDays: row.remind_days as number,
+      }));
     },
     async loadFamilyData(familyId) {
       const [items, holidays, tasks, accounts, people, cancellations, absences, itemPlaces, itemReminds] = await Promise.all([

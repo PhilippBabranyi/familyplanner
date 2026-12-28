@@ -1,0 +1,108 @@
+// Reminders for occasions that come back every year: birthdays, days of remembrance, anniversaries.
+// Pure functions, no database and no network. All names in the tests are invented.
+
+import { CATCH_UP_MINUTES, type Clock } from "./digest.ts";
+
+export type OccasionKind = "birthday" | "deathday" | "anniversary" | "other";
+
+export interface Occasion {
+  id: string;
+  name: string;
+  kind: OccasionKind;
+  month: number;
+  day: number;
+  /** Year of birth (or of the wedding, ...); only used to say "turns 40". */
+  year: number | null;
+  /** How many days before the reminder comes; 0 = only on the day itself. */
+  remindDays: number;
+}
+
+/** The reminders come at 08:30 and are caught up for the catch-up time after that. */
+export const OCCASION_REMIND_MINUTES = 8 * 60 + 30;
+
+export interface OccasionReminder {
+  occasionId: string;
+  /** The day of the occasion itself (`yyyy-MM-dd`): the push opens that day. */
+  date: string;
+  message: { title: string; body: string };
+}
+
+function isLeap(year: number): boolean {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+/** The day of an occasion in a year. The 29th of February is celebrated on the 28th in years without one. */
+export function dateIn(year: number, occasion: Occasion): string {
+  const day = occasion.month === 2 && occasion.day === 29 && !isLeap(year) ? 28 : occasion.day;
+  return `${year}-${String(occasion.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Whole days from one `yyyy-MM-dd` date to another. */
+export function daysBetween(from: string, to: string): number {
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = to.split("-").map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
+}
+
+/** The next time the occasion happens, today included. */
+export function nextDate(occasion: Occasion, today: string): string {
+  const year = Number(today.slice(0, 4));
+  const thisYear = dateIn(year, occasion);
+  return thisYear >= today ? thisYear : dateIn(year + 1, occasion);
+}
+
+const SYMBOL: Record<OccasionKind, string> = { birthday: "🎂", deathday: "🕯️", anniversary: "💐", other: "📅" };
+
+function age(occasion: Occasion, date: string): number | null {
+  if (occasion.year === null) return null;
+  const years = Number(date.slice(0, 4)) - occasion.year;
+  return years > 0 ? years : null;
+}
+
+function inDays(days: number): string {
+  if (days === 1) return "Morgen";
+  return `In ${days} Tagen`;
+}
+
+/** The text of one reminder. Days of remembrance are worded quietly. */
+export function occasionMessage(occasion: Occasion, date: string, days: number): { title: string; body: string } {
+  const symbol = SYMBOL[occasion.kind];
+  const years = age(occasion, date);
+  const when = days === 0 ? "Heute" : inDays(days);
+  switch (occasion.kind) {
+    case "birthday":
+      return {
+        title: `${symbol} ${occasion.name}`,
+        body: years ? `${when} Geburtstag, ${years} Jahre` : `${when} Geburtstag`,
+      };
+    case "deathday":
+      return {
+        title: `${symbol} ${occasion.name}`,
+        body: days === 0 ? "Heute denken wir an dich" : `${when} jährt sich der Todestag`,
+      };
+    case "anniversary":
+      return {
+        title: `${symbol} ${occasion.name}`,
+        body: years ? `${when} Jahrestag, ${years} Jahre` : `${when} Jahrestag`,
+      };
+    default:
+      return { title: `${symbol} ${occasion.name}`, body: when };
+  }
+}
+
+/**
+ * The reminders that are due now: on the day itself and, if the occasion wants it, `remindDays` days before. They
+ * come from 08:30 for the catch-up time. An occasion with the same number of days away is reminded once.
+ */
+export function occasionReminders(occasions: Occasion[], clock: Clock): OccasionReminder[] {
+  if (clock.minutes < OCCASION_REMIND_MINUTES || clock.minutes >= OCCASION_REMIND_MINUTES + CATCH_UP_MINUTES) return [];
+  const due: OccasionReminder[] = [];
+  for (const occasion of occasions) {
+    const date = nextDate(occasion, clock.date);
+    const days = daysBetween(clock.date, date);
+    if (days !== 0 && days !== occasion.remindDays) continue;
+    due.push({ occasionId: occasion.id, date, message: occasionMessage(occasion, date, days) });
+  }
+  return due;
+}
+

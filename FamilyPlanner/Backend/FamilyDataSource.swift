@@ -91,6 +91,10 @@ protocol FamilyDataSource {
     func currentMemberName() async throws -> String?
     /// The named places of the family ("Zuhause", "Schule"); none if they cannot be loaded.
     func loadPlaces() async -> [FamilyPlace]
+    /// The occasions that come back every year (birthdays, ...); none if they cannot be loaded.
+    func loadOccasions() async -> [Occasion]
+    func saveOccasion(_ draft: OccasionDraft) async throws
+    func deleteOccasion(id: String) async throws
 }
 
 extension FamilyDataSource {
@@ -100,6 +104,10 @@ extension FamilyDataSource {
     func loadDigestStatus() async throws -> DigestStatus? { nil }
     /// Sources without places (tests) have none, so no weather is shown.
     func loadPlaces() async -> [FamilyPlace] { [] }
+    /// Sources without occasions (tests) have none.
+    func loadOccasions() async -> [Occasion] { [] }
+    func saveOccasion(_ draft: OccasionDraft) async throws { throw DataSourceError.unsupported }
+    func deleteOccasion(id: String) async throws { throw DataSourceError.unsupported }
     func loadPushPreferences() async throws -> PushPreferences { PushPreferences() }
     func setPushPreference(kind: PushKind, enabled: Bool) async throws { throw DataSourceError.unsupported }
     func loadLastMailAt() async throws -> Date? { nil }
@@ -145,6 +153,8 @@ actor DemoDataSource: FamilyDataSource {
     private var digestStatus: DigestStatus?
     private var pushSavingFails = false
     private var places = [FamilyPlace(name: "Zuhause", search: "Musterstadt")]
+    // The occasions; their methods are in DemoOccasions.swift.
+    var occasions: [Occasion] = DemoOccasions.initial
     // The free-form lists; their methods are in DemoLists.swift.
     var customLists: [CustomList] = DemoData.launchLists.lists
     var customItems: [String: [CustomListItem]] = DemoData.launchLists.items
