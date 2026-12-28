@@ -40,6 +40,22 @@ struct CustomListItemRow: Decodable {
     }
 }
 
+/// An open item, reduced to the list it is on.
+struct OpenListItemRow: Decodable {
+    let listId: UUID
+
+    static let columns = "list_id"
+
+    enum CodingKeys: String, CodingKey {
+        case listId = "list_id"
+    }
+
+    /// The number of rows by list, with the ids as the app writes them.
+    static func counts(_ rows: [OpenListItemRow]) -> [String: Int] {
+        rows.reduce(into: [:]) { $0[$1.listId.uuidString, default: 0] += 1 }
+    }
+}
+
 struct CustomListItemChange: Encodable {
     let name: String
     let quantity: String
@@ -131,6 +147,13 @@ extension SupabaseDataSource {
             .select(CustomListItemRow.columns).eq("list_id", value: listId)
             .order("position").order("created_at").execute().value
         return rows.map { $0.makeItem() }
+    }
+
+    /// One request for all lists: only the list of every open item is asked for.
+    func loadOpenListItemCounts() async throws -> [String: Int] {
+        let rows: [OpenListItemRow] = try await client.from("custom_list_items")
+            .select(OpenListItemRow.columns).eq("done", value: false).execute().value
+        return OpenListItemRow.counts(rows)
     }
 
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {

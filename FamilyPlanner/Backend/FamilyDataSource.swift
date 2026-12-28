@@ -83,6 +83,8 @@ protocol FamilyDataSource {
     func renameList(id: String, name: String) async throws
     func setListArchived(id: String, archived: Bool) async throws
     func loadListItems(listId: String) async throws -> [CustomListItem]
+    /// How many items are open, by list id. Lists without open items are missing.
+    func loadOpenListItemCounts() async throws -> [String: Int]
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem
     func updateListItem(id: String, draft: CustomListItemDraft) async throws
     func setListItemDone(id: String, done: Bool) async throws
@@ -144,6 +146,15 @@ extension FamilyDataSource {
     func renameList(id: String, name: String) async throws { throw DataSourceError.unsupported }
     func setListArchived(id: String, archived: Bool) async throws { throw DataSourceError.unsupported }
     func loadListItems(listId: String) async throws -> [CustomListItem] { [] }
+    /// Counts list by list. The database has a faster way.
+    func loadOpenListItemCounts() async throws -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for list in try await loadLists() {
+            let open = try await loadListItems(listId: list.id).filter { !$0.isDone }.count
+            if open > 0 { counts[list.id] = open }
+        }
+        return counts
+    }
     func addListItem(listId: String, draft: CustomListItemDraft) async throws -> CustomListItem {
         throw DataSourceError.unsupported
     }
@@ -155,8 +166,8 @@ extension FamilyDataSource {
 
 /// In-memory source with invented data. Used for UI tests and previews.
 actor DemoDataSource: FamilyDataSource {
-    private var board = DemoData.taskBoard
-    var calendar = DemoData.calendarData
+    private var board = DemoData.launchBoard
+    var calendar = DemoData.launchCalendar
     private var suggestions = DemoData.suggestions
     private var taskSeries: [String: TaskSeriesDraft] = [:]
     private var pushPreferences = PushPreferences()
@@ -164,7 +175,7 @@ actor DemoDataSource: FamilyDataSource {
     private var pushSavingFails = false
     private var places = [FamilyPlace(name: "Zuhause", search: "Musterstadt")]
     // The occasions; their methods are in DemoOccasions.swift.
-    var occasions: [Occasion] = DemoOccasions.initial
+    var occasions: [Occasion] = DemoOccasions.launch
     var occasionDays: Int?
     // The free-form lists; their methods are in DemoLists.swift.
     var customLists: [CustomList] = DemoData.launchLists.lists
@@ -253,7 +264,9 @@ actor DemoDataSource: FamilyDataSource {
     func loadCalendar() async throws -> [CalendarData] {
         calendarLoads += 1
         if let calendarDelay { try await Task.sleep(for: calendarDelay) }
-        return [calendar]
+        var answer = calendar
+        answer.datedTasks = board.tasks.filter { $0.dueOn != nil }
+        return [answer]
     }
 
     func saveCalendarItem(_ draft: CalendarItemDraft) async throws {
@@ -366,28 +379,6 @@ actor DemoDataSource: FamilyDataSource {
     }
     /// For the tests: from now on saving a push setting fails, like without network.
     func makePushSavingFail() { pushSavingFails = true }
-
-    func setCashReady(sourceId: String, day: String, ready: Bool) async throws {
-        let key = "\(sourceId)-\(day)"
-        if ready { calendar.cashReady.insert(key) } else { calendar.cashReady.remove(key) }
-    }
-
-    func setCancelled(itemId: String, day: String, cancelled: Bool) async throws {
-        let key = "\(itemId)-\(day)"
-        if cancelled { calendar.cancelled.insert(key) } else { calendar.cancelled.remove(key) }
-    }
-
-    func saveAbsence(_ draft: AbsenceDraft) async throws {
-        calendar.absences.removeAll { $0.id == draft.id }
-        calendar.absences.append(Absence(
-            id: draft.id ?? UUID().uuidString, label: draft.label, startsOn: draft.startsOn, endsOn: draft.endsOn,
-            people: draft.people
-        ))
-    }
-
-    func deleteAbsence(id: String) async throws {
-        calendar.absences.removeAll { $0.id == id }
-    }
 
     func loadMembers() async throws -> [Member] { DemoData.members }
     func loadPlaces() async -> [FamilyPlace] { places }

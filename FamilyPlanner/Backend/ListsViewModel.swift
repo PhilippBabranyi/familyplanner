@@ -12,6 +12,8 @@ final class ListsViewModel: ObservableObject {
     /// The AI's proposal for the open list; shown as a preview until the person agrees or cancels.
     @Published var sortProposal: ListSortProposal?
     @Published var isSorting = false
+    /// How much is still open, by list id: the news on Home. Lists without open items are missing.
+    @Published private(set) var openCounts: [String: Int] = [:]
 
     /// Called after every change of a list (not after loading), so that the watch shows the new state.
     var afterChange: (() async -> Void)?
@@ -36,6 +38,22 @@ final class ListsViewModel: ObservableObject {
         }
     }
 
+    /// The lists and how much is open in them. If the numbers cannot be read, the last ones stay.
+    func loadNews() async {
+        await load()
+        if let counts = try? await source.loadOpenListItemCounts() { openCounts = counts }
+    }
+
+    /// Fills the news from the answers kept on the phone, before the real load has asked the server.
+    func loadNewsFromCache() async {
+        guard lists.isEmpty else { return }
+        guard let kept = try? await CacheFirst.run({ try await source.loadLists() }), lists.isEmpty else { return }
+        let counts = try? await CacheFirst.run { try await source.loadOpenListItemCounts() }
+        guard lists.isEmpty else { return }
+        lists = kept
+        openCounts = counts ?? [:]
+    }
+
     /// Another list starts empty. The list that is shown already keeps its entries while they are loaded again;
     /// otherwise it would lose its place whenever one comes back to it.
     func startShowing(_ list: CustomList) {
@@ -47,12 +65,22 @@ final class ListsViewModel: ObservableObject {
 
     func open(_ list: CustomList) async {
         startShowing(list)
+        await reload(list)
+    }
+
+    /// Loads the entries of the list again. Only the list that is open counts: the page of the one before may ask once
+    /// more while it goes away, and its entries must not appear under the name of the new one.
+    func reload(_ list: CustomList) async {
+        guard openListId == list.id else { return }
+        notice = nil
+        sortProposal = nil
         do {
             let loaded = try await source.loadListItems(listId: list.id)
+            guard openListId == list.id else { return }
             content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })
             errorMessage = nil
         } catch {
-            if isCancellation(error) { return }
+            if isCancellation(error) || openListId != list.id { return }
             errorMessage = MissingMigration.message("Die Liste konnte nicht geladen werden.", error: error)
         }
     }

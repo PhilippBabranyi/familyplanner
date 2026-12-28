@@ -29,36 +29,6 @@ final class PickupTests: XCTestCase {
         XCTAssertEqual(model.shownPlan.pickupTime(on: .monday), .at(15, 20))
     }
 
-    func testTodayShowsThePickupAndWhoTakesIt() async {
-        let monday = WeekBuilder.date(fromISO: "2026-11-23", calendar: WeekBuilder.calendar()) ?? Date()
-        let model = WeekViewModel(source: DemoDataSource(), now: monday)
-        await model.load()
-        XCTAssertEqual(
-            model.todayPickup,
-            TodayPickup(label: "Abholung Kim", time: .at(15, 20), driver: nil, mark: .open)
-        )
-        _ = await model.setPickupDriver(day: .monday, memberId: "Alex")
-        XCTAssertEqual(
-            model.todayPickup,
-            TodayPickup(label: "Abholung Kim", time: .at(15, 20), driver: "Alex", mark: .assigned)
-        )
-        _ = await model.setPickupOverride(day: .monday, override: .cancelled)
-        XCTAssertNil(model.todayPickup)
-    }
-
-    func testAnItemHasStartedOnceItsTimeIsReached() async throws {
-        // Thursday 2026-11-26 has the ballet at 15:30 in the demo week.
-        let calendar = WeekBuilder.calendar()
-        let thursday = try XCTUnwrap(WeekBuilder.date(fromISO: "2026-11-26", calendar: calendar))
-        let model = WeekViewModel(source: DemoDataSource(), now: thursday)
-        await model.load()
-        let ballet = try XCTUnwrap(model.plan.items(on: .thursday).first { $0.title == "Ballett" })
-        let morning = try XCTUnwrap(calendar.date(bySettingHour: 9, minute: 0, second: 0, of: thursday))
-        let evening = try XCTUnwrap(calendar.date(bySettingHour: 21, minute: 0, second: 0, of: thursday))
-        XCTAssertFalse(model.hasStarted(ballet, at: morning))
-        XCTAssertTrue(model.hasStarted(ballet, at: evening))
-    }
-
     func testOpenPickupsOfTodayAndTomorrowShowInTheBell() async throws {
         // Thursday 2026-11-26 (16:20 in the demo week) and Friday (15:20): nobody is entered.
         let calendar = WeekBuilder.calendar()

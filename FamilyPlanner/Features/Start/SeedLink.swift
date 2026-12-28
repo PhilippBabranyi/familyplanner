@@ -10,9 +10,13 @@ enum SeedMotion {
     static let swing: Double = 8
 }
 
-/// A single drifting seed with a label. Tapping it opens a destination.
+/// A single drifting seed with a label and, if there is any, the news behind it. Tapping it opens a destination.
 struct SeedLink: View {
-    let route: Route
+    let title: String
+    /// "4 heute", nil if nothing is waiting.
+    let news: String?
+    /// Ends the identifier "seed-…".
+    let identifier: String
     /// Rotation of the seed in degrees.
     let tilt: Double
     /// Delay so the seeds do not move in lockstep.
@@ -37,13 +41,11 @@ struct SeedLink: View {
             VStack(spacing: -2) {
                 SeedShape()
                     .stroke(Theme.seed, style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-                    .frame(width: 56, height: 70)
+                    .frame(width: 42, height: 52)
                     .rotationEffect(.degrees(tilt))
-                Text(route.title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
+                label
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
                     .background(Theme.surface, in: Capsule())
                     .shadow(color: Theme.shadow, radius: 5, x: 0, y: 2)
             }
@@ -54,8 +56,23 @@ struct SeedLink: View {
         .rotationEffect(.degrees(isDrifting ? SeedMotion.swing : -SeedMotion.swing))
         .animation(driftAnimation, value: isDrifting)
         .onAppear { isDrifting = animatesDrift }
-        .accessibilityLabel(route.title)
-        .accessibilityIdentifier("seed-\(route.rawValue)")
+        .accessibilityLabel([title, news].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityIdentifier("seed-\(identifier)")
+    }
+
+    private var label: some View {
+        VStack(spacing: 0) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            if let news {
+                Text(news)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 

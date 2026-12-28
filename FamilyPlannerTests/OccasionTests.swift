@@ -92,7 +92,7 @@ final class OccasionTests: XCTestCase {
         XCTAssertEqual(other.dayText(from: day("2026-12-01")), "Morgen")
     }
 
-    // MARK: Order and start page
+    // MARK: Order
 
     func testTheNextOneComesFirstAndTheSameDayIsSortedByName() {
         let today = day("2026-12-01")
@@ -102,24 +102,6 @@ final class OccasionTests: XCTestCase {
         ]
         let names = OccasionPlan.sorted(list, from: today).map(\.name)
         XCTAssertEqual(names, ["Ben Test", "Amy Test", "Zoe Test", "Alt Test"])
-    }
-
-    func testOnlyTodayAndTheNextFewDaysShowOnTheStartPage() {
-        let today = day("2026-12-01")
-        let list = [occasion("Heute Test", day: 1), occasion("Morgen Test", day: 2), occasion("Bald Test", day: 3),
-                    occasion("Spaeter Test", day: 4)]
-        let lines = StartView.occasionLines(list, today: today)
-        XCTAssertEqual(lines.count, 3)
-        XCTAssertEqual(lines.first, "🎂 Heute Test · Heute Geburtstag, 46 Jahre")
-        XCTAssertFalse(lines.contains { $0.contains("Spaeter") })
-    }
-
-    func testNothingComingUpMeansNoLines() {
-        XCTAssertEqual(StartView.occasionLines([occasion(day: 20)], today: day("2026-12-01")), [])
-    }
-
-    func testTheStartPageDateHasTheYearAndTheOccasionDoesNotBreakIt() {
-        XCTAssertEqual(StartView.dateTitle(for: day("2026-12-23")), "MITTWOCH · 23. DEZEMBER 2026")
     }
 
     // MARK: Draft
@@ -269,19 +251,8 @@ final class OccasionsModelTests: XCTestCase {
         XCTAssertFalse(model.hasLoaded)
     }
 
-    func testTheStartPageLooksOnlyAFewDaysAhead() async {
-        let source = DemoDataSource()
-        await source.setOccasions([
-            Occasion(id: "a", name: "Heute Test", kind: .birthday, month: 12, day: 1, year: nil, remindDays: 0),
-            Occasion(id: "b", name: "Weit Test", kind: .birthday, month: 12, day: 20, year: nil, remindDays: 0)
-        ])
-        let model = model(source)
-        await model.load()
-        XCTAssertEqual(model.comingUp.map(\.name), ["Heute Test"])
-    }
-
     func testTheDemoOccasionsAreInventedPeopleOnly() {
-        for occasion in DemoOccasions.initial {
+        for occasion in DemoOccasions.initial + [DemoFullDay.birthday] {
             XCTAssertTrue(occasion.name.hasSuffix("Test") || occasion.name == "Hochzeitstag", occasion.name)
         }
     }

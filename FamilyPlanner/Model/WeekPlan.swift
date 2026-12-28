@@ -105,15 +105,6 @@ struct WeekPlan {
         cashEntries.filter { !$0.isReady }.reduce(0) { $0 + $1.cents }
     }
 
-    /// "Bargeld diese Woche: 60 € · noch 20 € zu besorgen", nil if the week needs no cash.
-    var cashSummary: String? {
-        guard cashNeededCents > 0 else { return nil }
-        let base = "Bargeld diese Woche: \(formattedEuros(cents: cashNeededCents))"
-        let missing = cashMissingCents
-        if missing == 0 { return "\(base) · alles besorgt" }
-        return "\(base) · noch \(formattedEuros(cents: missing)) zu besorgen"
-    }
-
     /// Every cash entry of the week in day and time order, for the weekly cash overview.
     var cashEntries: [CashEntry] {
         Weekday.allCases.flatMap { day in

@@ -58,7 +58,6 @@ final class WeekCashTests: XCTestCase {
     func testWithoutMarksEverythingIsStillToGet() {
         let week = built(ready: [])
         XCTAssertEqual(week.cashMissingCents, 3000)
-        XCTAssertEqual(week.cashSummary, "Bargeld diese Woche: 30 € · noch 30 € zu besorgen")
     }
 
     func testAMarkedEntryIsNoLongerMissing() {
@@ -81,13 +80,8 @@ final class WeekCashTests: XCTestCase {
         XCTAssertEqual(week.cashEntries.map(\.isReady), [true, false])
     }
 
-    func testEverythingMarkedSaysSo() {
-        let week = built(ready: ["sitter-2026-11-27", "swim-2026-11-24"])
-        XCTAssertEqual(week.cashSummary, "Bargeld diese Woche: 30 € · alles besorgt")
-    }
-
-    func testNoCashMeansNoSummary() {
-        XCTAssertNil(plan([.monday: [item("Free", 8, cash: nil)]]).cashSummary)
+    func testWithEverythingMarkedNothingIsMissing() {
+        XCTAssertEqual(built(ready: ["sitter-2026-11-27", "swim-2026-11-24"]).cashMissingCents, 0)
     }
 
     func testCashOfATaskCanBeMarkedToo() {

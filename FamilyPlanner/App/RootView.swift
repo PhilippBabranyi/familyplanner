@@ -83,11 +83,13 @@ struct RootView: View {
             await week.loadFromCache()
             await tasks.loadFromCache()
             await occasions.loadFromCache()
+            await lists.loadNewsFromCache()
             await weather.loadFromCache(today: week.today)
             async let freshTasks: Void = tasks.load()
             await week.load()
             await freshTasks
             await occasions.load()
+            await lists.loadNews()
             await inbox.load()
             await inbox.processShared()
             let handler = WatchCommandHandler(tasks: tasks, inbox: inbox, lists: lists)
@@ -114,6 +116,7 @@ struct RootView: View {
                 await weather.load(today: week.today)
                 await tasks.load()
                 await occasions.load()
+                await lists.loadNews()
                 await inbox.load()
                 await inbox.processShared()
                 await AutoBackup.standard().runIfDue(source: dataSource)
@@ -142,13 +145,14 @@ struct RootView: View {
             navigation: $navigation, tasks: tasks, lists: lists, week: week, weather: weather, occasions: occasions,
             digest: digest, source: dataSource, contacts: contacts, openTask: openTask,
             addTask: { taskEditor = TaskEditorTarget(task: nil) },
+            openAppointment: { itemEditor = ItemEditorTarget(item: $0, defaultDate: week.today) },
             addAppointment: { itemEditor = ItemEditorTarget(item: nil, defaultDate: week.today) },
             signOut: { Task { await auth.signOut() } }
         )
         // Always at the same place at the top right, also while a page slides in.
         bell
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
+            .padding(.trailing, BottomBar.margin)
+            .padding(.top, PageFrame.bellTop)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         // To the right of the menu there is always room for the plus, which every page draws itself.
         FloatingTabBar(selection: navigation.tab, select: select)

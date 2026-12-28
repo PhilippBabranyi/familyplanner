@@ -218,7 +218,7 @@ final class LoadFromCacheTests: XCTestCase {
 
     func testTheStartPageDateHasTheYear() {
         let date = WeekBuilder.calendar().date(from: DateComponents(year: 2026, month: 12, day: 23))!
-        XCTAssertEqual(StartView.dateTitle(for: date), "MITTWOCH · 23. DEZEMBER 2026")
+        XCTAssertEqual(HomeCard.dateTitle(for: date), "Mittwoch, 23. Dezember 2026")
     }
 }
 

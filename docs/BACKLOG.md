@@ -12,41 +12,32 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- **60** Design-Paket 1 (Aufräumen) und **61** Design-Paket 2 (Merken, wo ich war), siehe „Design-Pakete".
+- **62** Design-Paket 3 (Home zum Handeln), siehe „Design-Pakete".
 
 ## Design-Pakete (60 bis 65)
 
 Ergebnis der Durchsicht der Oberfläche vom 28.12. (Punkt 59). Farben, Pusteblume und ruhiger Stil bleiben, die Bedienung
 wird auf jeder Seite gleich. Jedes Paket ist ein eigener Pull Request mit Tests und für sich nutzbar. Reihenfolge wie hier.
-SQL braucht nur „Ganzer Tag" in 64.
-
-**60 · Paket 1: Aufräumen**
-Gemeint: Alle fünf Namen stehen immer im Menü und die Symbole bewegen sich nicht mehr. Das Plus sitzt auf jeder Seite an
-derselben Stelle neben dem Menü und verdeckt nichts. Lupe und Ankündigungen verschwinden, bis es die Funktion gibt. Die Zahl
-an der Glocke und Notizen auf farbigen Karten sind lesbar. Knöpfe sind mindestens 44 Punkte groß. Abmelden fragt nach.
-Ein Wort pro Sache: Abholung (nicht Pickup), Sichern (nicht Speichern oder Hinzufügen), Niemand (nicht Keiner zuständig).
-Stand: gebaut. Die Pushes sagen erst nach einem Deploy von `daily-digest` „Abholung". Schriftgrößen, Eckenradien und Emojis
-werden Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohnehin neu entstehen. Das Datumsfeld der Woche
-(noch unter 44 Punkten) kommt mit 63.
-
-**61 · Paket 2: Merken, wo ich war**
-Gemeint: Beim Wechsel der Seite bleiben die offene Liste, der gewählte Tag und die Scrollposition erhalten. Zurückwischen vom
-linken Rand geht überall, wo es ein Zurück gibt. Tippen auf die Seite, die schon offen ist, führt an ihren Anfang (in der
-Woche: heute).
-Stand: gebaut. Die Seiten liegen jetzt in den Containern von Apple (`TabView`, `NavigationStack`), nur die Leiste unten
-zeichnen wir selbst. Am nächsten Tag zeigt die Woche wieder heute.
+SQL braucht nur „Ganzer Tag" in 64. 60 und 61 sind fertig (siehe „Erledigt"). Schriftgrößen, Eckenradien und Emojis werden
+Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohnehin neu entstehen.
 
 **62 · Paket 3: Home zum Handeln**
 Gemeint: „Wer holt ab?" mit einem Knopf pro Person direkt auf Home. Jede Zeile der Tageskarte lässt sich antippen, eigene
 Aufgaben lassen sich dort abhaken. Die Karte zeigt höchstens die nächsten drei Einträge und verdeckt nie einen Samen. Die
 Samen tragen Neuigkeiten („8 offen", „in 4 Tagen"); aus dem Samen „Mehr" wird „Anlässe".
-Tests: Person auf Home gewählt, die Woche zeigt sie; am vollsten Tag ist jeder Samen sichtbar. Stand: nichts gebaut.
+Tests: Person auf Home gewählt, die Woche zeigt sie; am vollsten Tag ist jeder Samen sichtbar.
+Stand: gebaut. Kein SQL, kein Deploy. Gefragt wird auch „Wer bringt … weg?", immer nur eine Frage auf einmal, die frühere
+zuerst. Was vorbei oder erledigt ist, verlässt die Karte; Aufgaben ohne Uhrzeit stehen hinter den Terminen. Der Samen der
+Listen heißt „Einkauf" und öffnet die Einkaufsliste direkt, solange dort etwas offen ist, sonst „Listen". Anlässe stehen ab
+14 Tagen vorher am Samen. Die Wochensumme fürs Bargeld steht nur noch in der Woche, auf Home steht der Betrag am Eintrag.
+Die Zeile (`EntryRow`) ist der gemeinsame Baustein für 63 und 65.
 
 **63 · Paket 4: Woche am Stück**
 Gemeint: Eine durchlaufende Liste von Montag bis Sonntag statt eines einzelnen Tages, die Tagesleiste springt zum Tag.
 Wegbringen und Abholung sind normale Zeilen nach Uhrzeit, Antippen öffnet alles für diesen Tag (Person, Zeit, Mitnehmen,
 entfällt). Aufgaben haben einen leeren Kreis und lassen sich dort abhaken. „Fällt aus" gibt es auch beim Wischen. Ein Tag ohne
 eingetragene Person zeigt ein Fragezeichen statt nur eines farbigen Punkts.
+Das Datumsfeld der Woche (noch unter 44 Punkten hoch) wird dabei groß genug.
 Tests: Der erste Termin ist ohne Scrollen sichtbar; Abhaken in der Woche erledigt die Aufgabe. Stand: nichts gebaut.
 
 **64 · Paket 5: Schnell eintragen**
@@ -225,6 +216,12 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **61** Design-Paket 2, Merken, wo ich war (#167): Beim Wechsel der Seite bleiben die offene Liste, der gewählte Tag und
+  die Scrollposition erhalten. Zurückwischen vom linken Rand geht überall, wo es ein Zurück gibt. Tippen auf die offene Seite
+  führt an ihren Anfang (Woche: heute). Am nächsten Tag zeigt die Woche wieder heute
+- **60** Design-Paket 1, Aufräumen (#166): Alle Namen immer im Menü, das Plus auf jeder Seite an derselben Stelle, keine Lupe
+  und keine Ankündigungen ohne Funktion, lesbare Zahl an der Glocke, Knöpfe mindestens 44 Punkte groß, Abmelden fragt nach,
+  ein Wort pro Sache (Abholung, Sichern, Niemand). `daily-digest` ist deployt
 - **48** Erinnerung vor Terminen (einfache Variante): 60 Minuten vor einem Termin kommt eine Push („⏰ Gleich: Zahnarzt",
   mit Uhrzeit, Ort und Notiz). Termin für eine Person: nur diese Person. Termin für „Alle" oder für ein Kind ohne Handy:
   die ganze Familie. Nicht bei ausgefallenen Terminen und nicht, wenn die Person abwesend ist. Der Wecker bleibt

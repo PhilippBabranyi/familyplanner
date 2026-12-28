@@ -181,7 +181,7 @@ final class DropoffModelTests: XCTestCase {
     func testAChildWithoutDropoffTimesShowsNothing() async {
         let week = await model()
         XCTAssertFalse(week.hasDropoff(on: .tuesday))
-        XCTAssertTrue(week.todayDropoffs.isEmpty)
+        XCTAssertFalse(week.homeDay(at: week.today).entries.contains { $0.kind == .way })
     }
 
     func testSavingTheTimesShowsTheDropoffEveryDay() async {
@@ -201,8 +201,9 @@ final class DropoffModelTests: XCTestCase {
         XCTAssertTrue(saved)
         XCTAssertEqual(week.dropoffDefaultDriver(), "Alex")
         XCTAssertEqual(week.shownDropoffPlan().availableDriver(on: .tuesday), "Alex")
-        XCTAssertEqual(week.todayDropoffs.first?.mark, .assigned)
-        XCTAssertEqual(week.todayDropoffs.first?.label, "Wegbringen Kim")
+        let onHome = week.homeDay(at: week.today).entries.first
+        XCTAssertEqual(onHome?.title, "Wegbringen Kim")
+        XCTAssertEqual(onHome?.person, "Alex")
     }
 
     func testADriverForOneDayAndTheWayBackToTheStandingDriver() async {

@@ -24,12 +24,15 @@ final class SeedMotionTests: XCTestCase {
 final class SeedSpreadTests: XCTestCase {
     func testTheSeedsReachDownFurtherAlongTheStem() {
         let rows = StartView.seedSpots.map(\.y)
-        // Before the seeds covered 35 percent of the height; now they are spread over more of it.
+        // Before the seeds covered 35 percent of the height; now they are spread over more of what is free.
         XCTAssertGreaterThanOrEqual((rows.max() ?? 0) - (rows.min() ?? 0), 0.37)
     }
 
-    func testThereIsNoSeedForShoppingAnymore() {
-        XCTAssertEqual(Set(StartView.seedRoutes), [.week, .tasks, .lists, .more])
+    func testASmallPhoneShowsOneEntryLessSoThatTheSeedsKeepTheirRoom() {
+        // The height without the status bar and the home indicator: iPhone 17 Pro, iPhone 13 mini, iPhone SE.
+        XCTAssertEqual(StartView.entryLimit(height: 778), 3)
+        XCTAssertEqual(StartView.entryLimit(height: 728), 3)
+        XCTAssertEqual(StartView.entryLimit(height: 647), 2)
     }
 
     func testBothSidesOfTheFlowerHaveAtLeastTwoSeeds() {

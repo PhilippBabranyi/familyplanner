@@ -190,7 +190,7 @@ final class WeekViewModel: ObservableObject {
     /// The day the app treats as today; `rollOver` moves it on when the app stays open overnight.
     @Published private(set) var today: Date
     /// The current time for `rollOver`. Nil (previews, tests): today stays as given.
-    private let clock: (() -> Date)?
+    let clock: (() -> Date)?
     let source: FamilyDataSource
     let calendar = WeekBuilder.calendar()
     private var running: Task<Void, Never>?
@@ -337,12 +337,6 @@ final class WeekViewModel: ObservableObject {
         }
         if deleted, let removed { offerUndo(of: removed) }
         return deleted
-    }
-
-    /// True if the item of today has already begun.
-    func hasStarted(_ item: WeekItem, at now: Date = Date()) -> Bool {
-        let parts = calendar.dateComponents([.hour, .minute], from: now)
-        return item.time < TimeOfDay.at(parts.hour ?? 0, parts.minute ?? 0)
     }
 
     func addHoliday(name: String, startsOn: String, endsOn: String) async -> Bool {

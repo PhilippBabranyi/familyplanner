@@ -1,205 +1,141 @@
 import SwiftUI
 
-/// Start screen: a dandelion whose seeds lead into the app's functions.
+/// Home: a dandelion whose seeds lead into the app and say what is new there, and a card with what is ahead today.
 struct StartView: View {
     @ObservedObject var model: WeekViewModel
+    @ObservedObject var tasks: TasksViewModel
+    @ObservedObject var lists: ListsViewModel
     @ObservedObject var weather: WeatherModel
     @ObservedObject var occasions: OccasionsModel
-    let open: (Route) -> Void
+    let actions: HomeActions
     /// Counts how often the page was opened. The page stays alive while others are open, but an endless animation does
     /// not survive that: with every visit the seeds are made anew and begin to drift again.
     @State private var visit = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     struct Placement {
         let route: Route
-        /// Position of the seed's center as a fraction of the screen size.
+        /// Position of the seed's center as a fraction of the space above the card.
         let x: Double
         let y: Double
         let tilt: Double
         let delay: Double
     }
 
-    /// Spread over both sides of the flower and over a good part of the screen height.
+    /// Spread over both sides of the flower and over the height that the card leaves free.
     static let seedSpots = [
-        Placement(route: .week, x: 0.14, y: 0.10, tilt: -18, delay: 1.5),
-        Placement(route: .tasks, x: 0.86, y: 0.18, tilt: 26, delay: 3),
-        Placement(route: .more, x: 0.84, y: 0.40, tilt: 38, delay: 2),
-        Placement(route: .lists, x: 0.20, y: 0.48, tilt: 22, delay: 2.6)
+        Placement(route: .week, x: 0.18, y: 0.19, tilt: -18, delay: 1.5),
+        Placement(route: .tasks, x: 0.84, y: 0.32, tilt: 26, delay: 3),
+        Placement(route: .lists, x: 0.18, y: 0.63, tilt: -30, delay: 2.6),
+        Placement(route: .occasions, x: 0.79, y: 0.72, tilt: 34, delay: 2)
     ]
+
+    /// The size the dandelion is drawn in; it shrinks if the card needs the room.
+    private static let flowerSize: CGFloat = 220
 
     /// The destinations that have a floating seed on the dandelion.
     static var seedRoutes: [Route] { seedSpots.map(\.route) }
 
+    /// How many entries the card shows on a screen of this height: on a small phone one less, so that the flower and
+    /// its seeds keep their room.
+    static func entryLimit(height: CGFloat) -> Int {
+        height < 700 ? HomeDay.maxEntries - 1 : HomeDay.maxEntries
+    }
+
     var body: some View {
+        // Once a minute, so that what is over leaves the card also while the app stays open.
+        TimelineView(.everyMinute) { _ in
+            let day = model.homeDay(at: model.currentTime)
+            GeometryReader { proxy in
+                // The flower gets what the card leaves free. So the card can never lie on a seed, however full it is.
+                VStack(spacing: 0) {
+                    flower(day)
+                    HomeCard(
+                        model: model, tasks: tasks, day: day,
+                        weather: weather.weather(on: WeekBuilder.isoString(model.today, calendar: model.calendar)),
+                        limit: Self.entryLimit(height: proxy.size.height), actions: actions
+                    )
+                    .padding(.horizontal, BottomBar.margin)
+                    .padding(.bottom, BottomBar.bottom + BottomBar.height + 12)
+                }
+                // When an entry leaves the card, the flower glides into the room that becomes free.
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: day)
+            }
+        }
+        .onAppear {
+            visit += 1
+            // The first time the app loads everything itself. Later something may have been ticked off meanwhile.
+            if visit > 1 { Task { await lists.loadNews() } }
+        }
+    }
+
+    private func flower(_ day: HomeDay) -> some View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let height = proxy.size.height
-            let headCenter = CGPoint(x: width * 0.5, y: height * 0.27)
+            let size = min(Self.flowerSize, height * 0.53)
+            let center = CGPoint(x: width * 0.5, y: height * 0.38)
 
             ZStack {
                 Circle()
                     .fill(Color(hex: 0xEFE9DC))
-                    .frame(width: 312, height: 312)
-                    .position(headCenter)
+                    .frame(width: size * 1.33, height: size * 1.33)
+                    .position(center)
                 Circle()
                     .fill(Theme.sageLight)
-                    .frame(width: 236, height: 236)
-                    .position(headCenter)
-
-                stem(from: CGPoint(x: headCenter.x, y: headCenter.y + 98), to: height * 0.88)
-
+                    .frame(width: size * 1.02, height: size * 1.02)
+                    .position(center)
+                // The stem ends behind the card.
+                stem(from: CGPoint(x: center.x, y: center.y + size * 0.44), to: height + 24)
                 DandelionView()
-                    .frame(width: 220, height: 220)
-                    .position(headCenter)
-
+                    .frame(width: Self.flowerSize, height: Self.flowerSize)
+                    .scaleEffect(size / Self.flowerSize)
+                    .position(center)
                 ForEach(Self.seedSpots, id: \.route) { placement in
-                    SeedLink(route: placement.route, tilt: placement.tilt, driftDelay: placement.delay) {
-                        open(placement.route)
-                    }
+                    let content = seedContent(placement.route, day: day)
+                    SeedLink(
+                        title: content.title, news: content.news, identifier: placement.route.rawValue,
+                        tilt: placement.tilt, driftDelay: placement.delay, action: content.action
+                    )
                     .id(visit)
                     .position(x: width * placement.x, y: height * placement.y)
                 }
-
-                greetingCard
-                    .padding(.horizontal, 20)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 16 + 74) // room for the tab bar
             }
         }
-        .onAppear { visit += 1 }
+    }
+
+    /// What a seed says and where it leads.
+    private struct SeedContent {
+        let title: String
+        let news: String?
+        let action: () -> Void
+    }
+
+    private func seedContent(_ route: Route, day: HomeDay) -> SeedContent {
+        let news: String?
+        switch route {
+        case .week: news = HomeNews.week(day)
+        case .tasks: news = HomeNews.tasks(tasks.board, me: tasks.myName)
+        case .occasions: news = HomeNews.occasions(occasions.occasions, today: model.today)
+        case .lists:
+            let seed = HomeListSeed(lists: lists.lists, openCounts: lists.openCounts)
+            return SeedContent(title: seed.title, news: seed.news) { actions.openList(seed.list) }
+        case .start, .diagnosis, .notifications, .more: news = nil
+        }
+        return SeedContent(title: route.title, news: news) { actions.open(route) }
     }
 
     private func stem(from start: CGPoint, to bottom: CGFloat) -> some View {
-        Path { path in
+        let length = bottom - start.y
+        return Path { path in
             path.move(to: start)
             path.addCurve(
                 to: CGPoint(x: start.x + 1, y: bottom),
-                control1: CGPoint(x: start.x - 7, y: start.y + 70),
-                control2: CGPoint(x: start.x + 11, y: bottom - 160)
+                control1: CGPoint(x: start.x - 7, y: start.y + length * 0.3),
+                control2: CGPoint(x: start.x + 11, y: start.y + length * 0.7)
             )
         }
         .stroke(Theme.stem, style: StrokeStyle(lineWidth: 5, lineCap: .round))
         .accessibilityHidden(true)
-    }
-
-    private var greetingCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(dateTitle)
-                .font(.system(size: 12, weight: .semibold))
-                .tracking(1.2)
-                .foregroundStyle(Theme.muted)
-            Text(model.memberName.map { "Hallo \($0)" } ?? "Hallo")
-                .font(Theme.display(28))
-                .foregroundStyle(Theme.text)
-            todayList
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 22)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 36, style: .continuous))
-        .shadow(color: Theme.shadow, radius: 12, x: 0, y: 6)
-    }
-
-    /// The day: the pickup with the person, the items, and the cash to take along.
-    private var todayList: some View {
-        let items = model.plan.items(on: model.todayWeekday)
-        let cash = model.plan.cashNeededCents(on: model.todayWeekday)
-        let occasionLines = Self.occasionLines(occasions.occasions, today: model.today)
-        return VStack(alignment: .leading, spacing: 8) {
-            ForEach(occasionLines, id: \.self) { line in
-                Text(line)
-                    .foregroundStyle(Theme.text)
-                    .accessibilityIdentifier("start-occasion")
-            }
-            ForEach(model.todayDropoffs + model.todayPickups) { pickup in
-                HStack(spacing: 8) {
-                    Circle().fill(dotColor(for: pickup)).frame(width: 10, height: 10)
-                    Text(pickupText(pickup))
-                }
-                .foregroundStyle(Theme.text)
-            }
-            ForEach(model.calendars.indices, id: \.self) { index in
-                let child = model.calendars[index].child
-                if let bring = model.weekPlan(for: child?.id).bringByDay[model.todayWeekday] {
-                    Text("🎒 \(model.children.count > 1 ? "\(child?.name ?? ""): " : "")\(bring)")
-                        .foregroundStyle(Theme.text)
-                        .accessibilityIdentifier("start-bring")
-                }
-            }
-            ForEach(items.prefix(Self.maxItems)) { item in
-                let someoneElse = item.isForSomeoneElse(than: model.memberName)
-                HStack(spacing: 10) {
-                    Text(item.time.description)
-                        .frame(width: 44, alignment: .leading)
-                        .foregroundStyle(Theme.muted)
-                    Text(item.title).lineLimit(1)
-                        .fontWeight(someoneElse ? .regular : .semibold)
-                    if someoneElse, let name = item.assignee {
-                        Text(String(name.prefix(1)).uppercased())
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Theme.muted)
-                    }
-                }
-                .foregroundStyle(someoneElse ? Theme.muted : Theme.text)
-                .opacity(model.hasStarted(item) ? 0.5 : 1)
-            }
-            if items.count > Self.maxItems {
-                Text("… und \(items.count - Self.maxItems) weitere")
-                    .foregroundStyle(Theme.muted)
-            }
-            if cash > 0 {
-                Text("Bargeld: \(formattedEuros(cents: cash))")
-                    .foregroundStyle(Theme.muted)
-            }
-            if let weekCash = model.plan.cashSummary {
-                Text(weekCash)
-                    .foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("start-week-cash")
-            }
-            if let today = weather.weather(on: WeekBuilder.isoString(model.today, calendar: model.calendar)) {
-                WeatherLine(weather: today)
-            }
-            if items.isEmpty && model.todayPickups.isEmpty && model.todayDropoffs.isEmpty && occasionLines.isEmpty {
-                Text("Heute steht nichts an.")
-                    .foregroundStyle(Theme.muted)
-            }
-        }
-        .font(.system(size: 15))
-        .accessibilityIdentifier("start-today")
-    }
-
-    private static let maxItems = 6
-
-    private var dateTitle: String { Self.dateTitle(for: model.today) }
-
-    /// "MITTWOCH · 23. DEZEMBER 2026"
-    static func dateTitle(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EEEE · d. MMMM yyyy"
-        return formatter.string(from: date).uppercased()
-    }
-
-    private func pickupText(_ pickup: TodayPickup) -> String {
-        guard let driver = pickup.driver else { return "\(pickup.label) \(pickup.time): noch niemand eingetragen" }
-        let verb = pickup.label.hasPrefix("Wegbringen") ? "bringt weg" : "holt ab"
-        return "\(pickup.label) \(pickup.time): \(driver) \(verb)"
-    }
-
-    private func dotColor(for pickup: TodayPickup) -> Color {
-        switch pickup.mark {
-        case .open: Theme.pickupOpen
-        case .changed: Theme.pickupChanged
-        case .assigned: AssigneePalette.color(for: pickup.driver)
-        }
-    }
-}
-
-extension StartView {
-    /// Occasions of today and the next few days, one line each: "🎂 Anna Test · Heute Geburtstag".
-    static func occasionLines(_ occasions: [Occasion], today: Date) -> [String] {
-        OccasionPlan.upcoming(occasions, from: today, within: OccasionsModel.startDays - 1).map {
-            "\($0.titleWithSymbol) · \($0.dayText(from: today))"
-        }
     }
 }

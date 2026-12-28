@@ -15,12 +15,15 @@ struct MainPages: View {
     let contacts: ContactBirthdayProviding
     let openTask: (String) -> Void
     let addTask: () -> Void
+    let openAppointment: (StoredCalendarItem) -> Void
     let addAppointment: () -> Void
     let signOut: () -> Void
 
     var body: some View {
         TabView(selection: $navigation.tab) {
-            StartView(model: week, weather: weather, occasions: occasions) { navigation.open($0) }
+            StartView(
+                model: week, tasks: tasks, lists: lists, weather: weather, occasions: occasions, actions: homeActions
+            )
                 .addChoice(model: week, menu: addMenu)
                 .modifier(pageFrame(.start))
                 .tag(Route.start)
@@ -42,6 +45,8 @@ struct MainPages: View {
                 .navigationTitle(Route.lists.title)
                 .navigationDestination(for: CustomList.self) { list in
                     ListDetailView(model: lists, list: list) { navigation.listPath = [] }
+                        // Home can open another list than the one that is open: that is a new page, not the old one.
+                        .id(list.id)
                         .modifier(pageFrame(.subpage))
                 }
         }
@@ -74,6 +79,22 @@ struct MainPages: View {
         }
     }
 
+    private var homeActions: HomeActions {
+        HomeActions(
+            open: { navigation.open($0) },
+            openList: { list in
+                navigation.open(.lists)
+                if let list { openList(list) } else { navigation.listPath = [] }
+            },
+            openTask: openTask,
+            openAppointment: openAppointment,
+            openToday: {
+                navigation.open(.week)
+                week.goToToday()
+            }
+        )
+    }
+
     private func openList(_ list: CustomList) {
         lists.startShowing(list)
         navigation.listPath = [list]
@@ -102,6 +123,8 @@ struct PageFrame: ViewModifier {
 
     /// Height the bell takes at the top of a page.
     static let bellRoom: CGFloat = 52
+    /// The bell is a little bigger than the system's arrow back. So that both are on one level, it begins higher.
+    static let bellTop: CGFloat = -2
 
     let kind: Kind
     let digest: DigestWatch
