@@ -46,7 +46,7 @@ struct FloatingTabBar: View {
                     // The button is called by its visible name; the icon would add its own.
                     .accessibilityHidden(true)
                 Text(route.title)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.app(.tiny, .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -67,7 +67,7 @@ struct FloatingTabBar: View {
             DandelionIcon().frame(width: 24, height: 24)
         } else {
             Image(systemName: route.systemImage)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.app(.heading, .semibold))
         }
     }
 }

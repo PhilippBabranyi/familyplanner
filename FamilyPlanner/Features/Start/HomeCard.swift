@@ -32,7 +32,7 @@ struct HomeCard: View {
             if let question = day.questions.first { questionBlock(question) }
             if let emptyText = day.emptyText {
                 Text(emptyText)
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .padding(.bottom, 8)
                     .accessibilityIdentifier("home-empty")
@@ -45,7 +45,7 @@ struct HomeCard: View {
         .padding(.bottom, 8)
         // Only the card itself throws a shadow, not what is on it.
         .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            Theme.card
                 .fill(Theme.surface)
                 .shadow(color: Theme.shadow, radius: 12, x: 0, y: 6)
         }
@@ -54,14 +54,14 @@ struct HomeCard: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(Self.dateTitle(for: model.today))
-                .font(Theme.display(20))
+                .font(.app(.heading, .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityIdentifier("home-title")
             if let weather {
                 Text(weather.appLine)
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
                     .accessibilityIdentifier("weather-line")
@@ -75,13 +75,13 @@ struct HomeCard: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(question.text)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.app(.body, .semibold))
                     .foregroundStyle(Theme.text)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("home-question")
                 if let bring = question.bring {
                     Text(bring)
-                        .font(.system(size: 13))
+                        .font(.app(.small))
                         .foregroundStyle(Theme.text)
                         .accessibilityIdentifier("home-bring")
                 }
@@ -98,14 +98,14 @@ struct HomeCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Theme.butter, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.butter, in: Theme.card)
     }
 
     private func personLabel(_ name: String) -> some View {
         HStack(spacing: 8) {
             Circle().fill(AssigneePalette.color(for: name)).frame(width: 14, height: 14)
             Text(name)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.app(.detail, .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

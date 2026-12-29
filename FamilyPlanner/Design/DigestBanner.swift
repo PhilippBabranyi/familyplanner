@@ -9,7 +9,7 @@ struct DigestBanner: View {
         if let message = watch.message {
             Button(action: open) {
                 Text(message)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 14)

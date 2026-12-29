@@ -117,8 +117,9 @@ struct PageFrame: ViewModifier {
 
     /// Room for the bell beside the name of a page, with a gap in front of it.
     static let bellRoom: CGFloat = 56
-    /// The bell is a little bigger than the system's arrow back. So that both are on one level, it begins higher.
-    static let bellTop: CGFloat = -2
+    /// Where the bell begins. On a page of the menu it is on the level of the name. On top of another page the system
+    /// places the arrow back, which is a little smaller than the bell and stands at the very top.
+    static func bellTop(onSubpage: Bool) -> CGFloat { onSubpage ? -2 : Space.top - 2 }
 
     let kind: Kind
     let digest: DigestWatch
@@ -136,6 +137,7 @@ struct PageFrame: ViewModifier {
                 .frame(maxWidth: .infinity)
                 // A notice stands beside the bell, never under it.
                 .padding(.horizontal, kind == .subpage ? 0 : Self.bellRoom + BottomBar.margin)
+                .padding(.top, kind == .page ? Space.top : 0)
             }
             .background(alignment: .bottomTrailing) {
                 if kind != .start { DandelionWatermark() }

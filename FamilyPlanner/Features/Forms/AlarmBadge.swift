@@ -4,7 +4,7 @@ import SwiftUI
 struct AlarmBadge: View {
     var body: some View {
         Image(systemName: "alarm.fill")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.app(.small, .semibold))
             .foregroundStyle(Theme.muted)
             .accessibilityLabel("Wecker gestellt")
             .accessibilityIdentifier("alarm-badge")

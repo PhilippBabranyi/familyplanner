@@ -13,7 +13,7 @@ struct LoginView: View {
                     .padding(.top, 40)
 
                 Text("Familienplaner")
-                    .font(Theme.display(32))
+                    .font(.app(.title, .bold))
                     .foregroundStyle(Theme.text)
 
                 VStack(spacing: 12) {
@@ -32,7 +32,7 @@ struct LoginView: View {
 
                 if let message = auth.errorMessage {
                     Text(message)
-                        .font(.system(size: 14))
+                        .font(.app(.detail))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
@@ -48,7 +48,7 @@ struct LoginView: View {
                             ProgressView().tint(Theme.surface)
                         } else {
                             Text("Anmelden")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.app(.body, .semibold))
                         }
                     }
                     .foregroundStyle(Theme.surface)
@@ -69,7 +69,7 @@ struct LoginView: View {
 private struct FieldStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 16))
+            .font(.app(.body))
             .padding(.horizontal, 20)
             .frame(height: 52)
             .background(Theme.surface, in: Capsule())

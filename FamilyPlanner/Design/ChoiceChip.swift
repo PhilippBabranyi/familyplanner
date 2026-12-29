@@ -14,7 +14,7 @@ struct ChoiceChip: View {
             HStack(spacing: 8) {
                 if isPerson { AssigneeBadge(assignee: title).accessibilityHidden(true) }
                 Text(title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(.detail, .semibold))
                     .foregroundStyle(isOn ? Theme.surface : Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

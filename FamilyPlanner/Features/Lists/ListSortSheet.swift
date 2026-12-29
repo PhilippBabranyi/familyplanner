@@ -27,6 +27,7 @@ struct ListSortSheet: View {
                 }
             }
             .accessibilityIdentifier("screen-list-sort")
+            .softFormStyle()
             .navigationTitle("Vorschlag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

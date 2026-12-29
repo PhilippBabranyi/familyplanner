@@ -10,7 +10,7 @@ struct FormLineLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 16))
+                .font(.app(.body))
                 .foregroundStyle(Theme.muted)
                 .frame(width: 24)
                 .accessibilityHidden(true)
@@ -18,7 +18,7 @@ struct FormLineLabel: View {
                 Text(title).foregroundStyle(Theme.text)
                 if let hint {
                     Text(hint)
-                        .font(.system(size: 13))
+                        .font(.app(.small))
                         .foregroundStyle(Theme.muted)
                 }
             }

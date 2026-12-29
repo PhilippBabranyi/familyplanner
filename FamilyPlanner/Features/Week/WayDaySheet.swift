@@ -49,13 +49,16 @@ struct WayDaySheet: View {
         NavigationStack {
             Form {
                 if let failure {
-                    Section { Text(failure).font(.system(size: 14, weight: .semibold)) }
+                    Section { Text(failure).font(.app(.detail, .semibold)) }
+                        .listRowBackground(Theme.surface)
                         .accessibilityIdentifier("way-error")
                 }
                 Section(dayTitle) {
                     Toggle("Fällt an diesem Tag aus", isOn: $form.isCancelled)
                         .accessibilityIdentifier("way-cancelled")
                 }
+                // The system makes the lines of a sheet that is not full height grey.
+                .listRowBackground(Theme.surface)
                 if !form.isCancelled {
                     Section(way.question) {
                         people
@@ -66,7 +69,8 @@ struct WayDaySheet: View {
                         DatePicker("Uhrzeit", selection: time, displayedComponents: .hourAndMinute)
                             .accessibilityIdentifier("way-time")
                     }
-                    if way.direction == .pickup { bringSection }
+                    .listRowBackground(Theme.surface)
+                    if way.direction == .pickup { bringSection.listRowBackground(Theme.surface) }
                 }
                 Section {
                     Button(way.direction == .pickup ? "Regelzeiten und Ferien ändern" : "Regelzeiten ändern") {
@@ -74,6 +78,7 @@ struct WayDaySheet: View {
                     }
                     .accessibilityIdentifier("way-rules")
                 }
+                .listRowBackground(Theme.surface)
             }
             .softFormStyle()
             .navigationTitle(way.title)
@@ -179,7 +184,7 @@ struct PersonButton: View {
                         .frame(width: 30, height: 30)
                 }
                 Text(name)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(.detail, .semibold))
                     .foregroundStyle(isSelected ? Theme.surface : Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -187,7 +192,7 @@ struct PersonButton: View {
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 84)
             .background(
-                isSelected ? Theme.accent : Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                isSelected ? Theme.accent : Theme.surface, in: Theme.card
             )
             .contentShape(Rectangle())
         }

@@ -25,7 +25,7 @@ struct TasksView: View {
             .listCard()
             if model.hasLoaded, model.board.newTasks.isEmpty, model.runningLanes.isEmpty {
                 Text(EmptyTexts.noOpenTasks)
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 90)
                     .accessibilityIdentifier("tasks-empty")
@@ -41,7 +41,9 @@ struct TasksView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .task { members = await model.members() }
-        .sheet(item: $editor) { TaskFormSheet(model: model, target: $0) }
+        .sheet(item: $editor) {
+            TaskFormSheet(model: model, target: $0, today: FormDates.date(fromISO: today) ?? Date())
+        }
         .sheet(isPresented: $showsArchive) { ArchivedTasksView(model: model, today: today) }
     }
 
@@ -53,17 +55,16 @@ struct TasksView: View {
         if !tasks.isEmpty {
             HStack(alignment: .firstTextBaseline) {
                 Text("Wer macht das?")
-                    .font(Theme.display(20))
+                    .font(.app(.heading, .semibold))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(tasks.count) neu")
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
             }
-            .padding(.horizontal, 4)
-            .frame(minHeight: 44)
-            .listCard(top: 6)
+            .groupHeading()
+            .listCard()
             let people = TaskPeople(members)
             ForEach(tasks) { task in
                 line(task, in: tasks, look: newLook(task)) {
@@ -98,26 +99,25 @@ struct TasksView: View {
             HStack(spacing: 8) {
                 AssigneeBadge(assignee: lane.name)
                 Text(lane.name)
-                    .font(Theme.display(20))
+                    .font(.app(.heading, .semibold))
                     .foregroundStyle(Theme.text)
                 if lane.name == model.myName {
-                    Text("(du)").font(.system(size: 15)).foregroundStyle(Theme.muted)
+                    Text("(du)").font(.app(.detail)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Text("\(lane.tasks.count) offen").font(.system(size: 15)).foregroundStyle(Theme.muted)
+                Text("\(lane.tasks.count) offen").font(.app(.detail)).foregroundStyle(Theme.muted)
                 Image(systemName: isFolded ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.app(.small, .bold))
                     .foregroundStyle(Theme.muted)
                     .frame(width: 16)
             }
-            .padding(.horizontal, 4)
-            .frame(minHeight: 48)
+            .groupHeading()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(lane.name), \(lane.tasks.count) offen, \(isFolded ? "ausklappen" : "einklappen")")
         .accessibilityIdentifier("lane-\(lane.name)")
-        .listCard(top: 10)
+        .listCard()
         if !isFolded {
             ForEach(lane.tasks) { task in
                 line(task, in: lane.tasks, look: EntryLook(task, today: today), tick: {
@@ -133,7 +133,7 @@ struct TasksView: View {
     private var doneSection: some View {
         let done = model.board.tasks(in: .done)
         FoldHeader(title: "Fertig", id: "status-Fertig", count: done.count, folded: !showsDone) { showsDone.toggle() }
-            .listCard(top: 14)
+            .listCard(top: Space.belowHeading)
         if showsDone {
             ForEach(done) { task in
                 line(task, in: done, look: EntryLook(task, today: today, showsPerson: true), tick: {
@@ -150,7 +150,7 @@ struct TasksView: View {
                     }
                 }
                 if done.isEmpty, model.board.archivedTasks.isEmpty {
-                    Text(EmptyTexts.noTasks(in: .done)).font(.system(size: 15)).foregroundStyle(Theme.muted)
+                    Text(EmptyTexts.noTasks(in: .done)).font(.app(.detail)).foregroundStyle(Theme.muted)
                 }
             }
             .listCard(top: 4)
@@ -159,7 +159,7 @@ struct TasksView: View {
 
     private func quietButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.app(.detail, .semibold))
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity, minHeight: 44)
             .buttonStyle(.plain)
@@ -229,7 +229,7 @@ struct TaskPeopleButtons: View {
             ForEach(people.others) { member in Button(member.name) { choose(member) } }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 13, weight: .bold))
+                .font(.app(.small, .bold))
                 .foregroundStyle(Theme.text)
                 .frame(width: 30, height: 30)
                 .background(Theme.surfaceAlt, in: Circle())

@@ -7,6 +7,15 @@ struct AppNavigation: Equatable {
     /// The open page under "Mehr", empty at "Mehr" itself.
     var morePath: [Route] = []
 
+    /// A page lies on top of the one of the menu: an open list, or a page under "Mehr".
+    var isOnSubpage: Bool {
+        switch tab {
+        case .lists: return !listPath.isEmpty
+        case .more: return !morePath.isEmpty
+        default: return false
+        }
+    }
+
     /// Opens a page from anywhere. A page that lives under "Mehr" opens there, with the way back to "Mehr".
     mutating func open(_ route: Route) {
         tab = route.tab

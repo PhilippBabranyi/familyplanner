@@ -11,18 +11,14 @@ struct DiagnosisView: View {
 
     var body: some View {
         List {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Diagnose")
-                    .font(Theme.display(36))
-                    .foregroundStyle(Theme.text)
+            SubpageHead(title: "Diagnose") {
                 if !lines.isEmpty {
                     Text(summary)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.app(.body, .semibold))
                         .foregroundStyle(summary == "Alles in Ordnung" ? Theme.accent : Theme.pickupOpen)
                         .accessibilityIdentifier("diagnosis-summary")
                 }
             }
-            .listCard(top: 8)
             ForEach(lines) { line in
                 row(line).listCard()
             }
@@ -37,20 +33,20 @@ struct DiagnosisView: View {
     private func row(_ line: DiagnosisLine) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(line.title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.muted)
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: line.level == .warning ? "exclamationmark.triangle" : "checkmark.circle")
                     .foregroundStyle(line.level == .warning ? Theme.accent : Theme.muted)
                     .opacity(line.level == .neutral ? 0 : 1)
                 Text(line.value)
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.text)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .background(Theme.surface, in: Theme.card)
         .accessibilityElement(children: .combine)
     }
 

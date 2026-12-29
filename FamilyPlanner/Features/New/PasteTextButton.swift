@@ -28,7 +28,7 @@ struct ReadMessage: View {
     var body: some View {
         if let message = inbox.pasteMessage {
             Text(message)
-                .font(.system(size: 13))
+                .font(.app(.small))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("paste-message")

@@ -92,7 +92,7 @@ struct RecipeSheet: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name).foregroundStyle(Theme.text)
                                     if let hint = item.hint {
-                                        Text(hint).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                                        Text(hint).font(.app(.small)).foregroundStyle(Theme.muted)
                                     }
                                 }
                                 Spacer()

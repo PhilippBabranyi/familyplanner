@@ -10,12 +10,12 @@ struct MailSourceSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 if !source.sender.isEmpty {
                     Text("Von \(source.sender)")
-                        .font(.system(size: 14))
+                        .font(.app(.detail))
                         .foregroundStyle(Theme.text)
                 }
                 if !source.subject.isEmpty {
                     Text("Betreff: \(source.subject)")
-                        .font(.system(size: 14))
+                        .font(.app(.detail))
                         .foregroundStyle(Theme.muted)
                 }
             }

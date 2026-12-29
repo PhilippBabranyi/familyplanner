@@ -32,7 +32,7 @@ struct ErrorBanner: View {
 
     var body: some View {
         Text(message)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.app(.detail, .semibold))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

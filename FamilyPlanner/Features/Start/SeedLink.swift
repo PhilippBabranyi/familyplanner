@@ -69,11 +69,11 @@ struct SeedLink: View {
     private var label: some View {
         VStack(spacing: 0) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.app(.detail, .semibold))
                 .foregroundStyle(Theme.text)
             if let news {
                 Text(news)
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
             }
         }

@@ -6,7 +6,7 @@ struct NoticeBanner: View {
 
     var body: some View {
         Label(message, systemImage: "checkmark.circle.fill")
-            .font(.system(size: 14, weight: .semibold))
+            .font(.app(.detail, .semibold))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

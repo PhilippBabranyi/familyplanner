@@ -46,7 +46,7 @@ struct DropoffSheet: View {
             Form {
                 if let message = model.errorMessage {
                     Section {
-                        Text(message).font(.system(size: 14, weight: .semibold))
+                        Text(message).font(.app(.detail, .semibold))
                     }
                     .accessibilityIdentifier("dropoff-error")
                 }

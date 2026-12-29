@@ -151,6 +151,7 @@ final class NativeScrollingTests: XCTestCase {
         app.chooseInListMenu("Sortieren")
         XCTAssertTrue(app.buttons["sort-apply"].waitForExistence(timeout: 5), "a preview is shown first")
         XCTAssertTrue(app.staticTexts["sort-merges"].exists || app.otherElements["sort-merges"].exists)
+        capture("33-list-sort")
         app.buttons["sort-cancel"].tap()
         XCTAssertFalse(app.buttons["sort-apply"].waitForExistence(timeout: 1))
         XCTAssertEqual(app.entries("Tomaten").count, 2, "nothing changed after cancelling")

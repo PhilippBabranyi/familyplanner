@@ -34,50 +34,33 @@ struct RhythmFields: View {
     /// The first day; the end cannot be before it.
     let startsOn: Date
 
+    /// Names the first line, for a form that wants to go to it.
+    static let firstRow = "rhythm-row"
+
     var body: some View {
         Picker("Wie oft", selection: $settings.rhythm) {
             ForEach(Rhythm.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("rhythm-picker")
+        .id(Self.firstRow)
         switch settings.rhythm {
         case .daily:
             EmptyView()
         case .weekly:
-            weekdayChips
+            WeekdayChips(selection: $settings.weekdays, identifier: "rhythm-weekday")
         case .monthly:
             Stepper("Am \(settings.dayOfMonth). des Monats", value: $settings.dayOfMonth, in: 1...31)
                 .accessibilityIdentifier("rhythm-day-of-month")
             if settings.dayOfMonth > 28 {
                 Text("In kürzeren Monaten am letzten Tag des Monats.")
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
             }
         }
         Toggle("Endet am", isOn: $settings.hasEnd)
         if settings.hasEnd {
             DatePicker("Letzter Tag", selection: $settings.endDate, in: startsOn..., displayedComponents: .date)
-        }
-    }
-
-    private var weekdayChips: some View {
-        HStack(spacing: 6) {
-            ForEach(Weekday.allCases) { day in
-                let isOn = settings.weekdays.contains(day)
-                Button {
-                    if isOn { settings.weekdays.remove(day) } else { settings.weekdays.insert(day) }
-                } label: {
-                    Text(day.shortName)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(isOn ? Theme.surface : Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isOn ? Theme.accent : Theme.surfaceAlt, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(day.longName)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-                .accessibilityIdentifier("rhythm-weekday-\(day.shortName)")
-            }
         }
     }
 }

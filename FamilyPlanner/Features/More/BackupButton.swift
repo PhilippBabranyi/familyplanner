@@ -26,7 +26,7 @@ struct BackupButton: View {
             }
             if failed {
                 Text("Das Backup konnte nicht erstellt werden. Bitte später noch einmal versuchen.")
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.pickupOpen)
             }
         }
@@ -34,7 +34,7 @@ struct BackupButton: View {
 
     private func label(_ title: String, systemImage: String) -> some View {
         Label(title, systemImage: systemImage)
-            .font(.system(size: 15, weight: .semibold))
+            .font(.app(.detail, .semibold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Theme.surface, in: Capsule())

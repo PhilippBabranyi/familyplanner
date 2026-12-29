@@ -53,7 +53,7 @@ The owner wants one consistent app. Deviate from these rules only deliberately, 
 - **Same behaviour on every page.** All pages are built from the same modules (`PageTitle`, `screenList`, `listCard`, `EntryRow`, `SwipeDeleteAction`, ...), so that scrolling, pull to refresh and swiping an entry feel identical everywhere. A new page reuses these modules; if one is missing, it is added to `FamilyPlanner/Design/` and used by all pages, not built once for a single page.
 - **Good look and feel always counts.** A page is not finished if it scrolls badly, jumps, or behaves differently from the others, even if all tests are green. Basic behaviour has a UI test (see `NativeScrollingTests`).
 
-- **One way to do each thing** (design check of 28 December 2026, packages 60 to 65 in the backlog; new pages follow it
+- **One way to do each thing** (design check of 28 December 2026, packages 60 to 65 and 67 in the backlog; new pages follow it
   from the start):
   1. A tap on an entry opens it.
   2. A circle on the left ticks something off. An entry with a time on the left is an appointment.
@@ -65,6 +65,12 @@ The owner wants one consistent app. Deviate from these rules only deliberately, 
      `NewSheet`). A page does not get a plus of its own.
   5. Title at the top left, bell at the top right, menu with all names at the bottom.
   6. An entry looks the same everywhere (`EntryRow` in a card, `cardPiece`): a task, an appointment, an article.
+- **One font, few sizes, two shapes, the same air** (package 67). Texts use `.font(.app(size, weight))` with a size from
+  `TextSize`, never a size of their own and never a font with serifs. Cards have `Theme.card`, everything small is a capsule
+  or a circle. SwiftLint refuses other sizes and corners. The distances below the name of a page and around a heading come
+  from `Space` (`PageTitle`, `SubpageHead`, `groupHeading()`): a heading stands closer to its own card than to the one before.
+- **All forms are built alike** from `FormParts`: the name first with the cursor in it, then day and person as chips, and the
+  rest one line each under "Mehr, nur wenn nötig". What a switch brings appears right below it and is scrolled into view.
 - **Buttons react on at least 44 by 44 points**, small text has a contrast of at least 4.5 : 1 (`ReadabilityTests`).
 - **One word per thing** in the German texts: Abholung and Wegbringen (not Pickup), Sichern and Abbrechen (not Speichern,
   Hinzufügen or Schließen), Niemand (not Keiner), Alle.

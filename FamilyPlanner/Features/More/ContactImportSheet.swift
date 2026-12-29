@@ -62,7 +62,7 @@ struct ContactImportSheet: View {
                         .accessibilityIdentifier("contacts-select-all")
                     Spacer()
                     Text("\(picked.count) von \(found.count)")
-                        .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                        .font(.app(.small)).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("contacts-count")
                     Spacer()
                     Button("Keine") { picked = ContactImport.setting(picked, to: false, for: shown) }
@@ -94,7 +94,7 @@ struct ContactImportSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(contact.name).foregroundStyle(Theme.text)
-                    Text(dayText(contact)).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    Text(dayText(contact)).font(.app(.small)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 if picked.contains(contact.id) {
@@ -112,7 +112,7 @@ struct ContactImportSheet: View {
 
     private func message(_ text: String, id: String) -> some View {
         Text(text)
-            .font(.system(size: 15))
+            .font(.app(.detail))
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.center)
             .padding(32)

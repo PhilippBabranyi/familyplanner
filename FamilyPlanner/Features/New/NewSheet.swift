@@ -71,7 +71,7 @@ struct NewSheet: View {
                     .listRowBackground(Color.clear)
                     if let message = recipe.message ?? recipe.confirmation ?? inbox.pasteMessage {
                         Text(message)
-                            .font(.system(size: 15))
+                            .font(.app(.detail))
                             .foregroundStyle(Theme.text)
                             .accessibilityIdentifier("new-message")
                     }
@@ -96,21 +96,21 @@ struct NewSheet: View {
         Button { choose(choice) } label: {
             HStack(spacing: 12) {
                 Image(systemName: choice.systemImage)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.app(.body, .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(width: 40, height: 40)
                     .background(Theme.sageLight, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(choice.title)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.app(.body, .semibold))
                         .foregroundStyle(Theme.text)
                     Text(choice.detail)
-                        .font(.system(size: 13))
+                        .font(.app(.small))
                         .foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.seed)
             }
             .contentShape(Rectangle())
@@ -135,19 +135,19 @@ struct NewTile: View {
                 ProgressView().tint(Theme.accent).frame(height: 24)
             } else {
                 Image(systemName: systemImage)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.app(.heading, .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(height: 24)
             }
             Text(isBusy ? "Ich lese …" : title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.app(.detail, .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: 84)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Theme.surface, in: Theme.card)
         .contentShape(Rectangle())
     }
 }

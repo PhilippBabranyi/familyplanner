@@ -31,7 +31,7 @@ struct WeekHeader: View {
             }
         }
         .padding(.horizontal, BottomBar.margin)
-        .padding(.bottom, 4)
+        .padding(.bottom, 8)
         .sheet(isPresented: $picksDate) {
             WeekDateSheet(day: model.shownDate(of: selected)) { model.focus(on: $0) }
         }
@@ -65,10 +65,10 @@ struct WeekHeader: View {
             Button { picksDate = true } label: {
                 HStack(spacing: 4) {
                     Text(WeekRange.text(from: model.shownWeekStart, today: model.today))
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.app(.detail, .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    Image(systemName: "chevron.down").font(.app(.tiny, .bold))
                 }
                 .foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -80,7 +80,7 @@ struct WeekHeader: View {
             if !model.isShowingCurrentWeek {
                 Button { model.goToToday() } label: {
                     Text("Heute")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 14)
                         .frame(height: 44)
@@ -108,7 +108,7 @@ struct RoundIcon: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.app(.body, .semibold))
             .foregroundStyle(Theme.text)
             .frame(width: 44, height: 44)
             .background(Theme.surface, in: Circle())
@@ -126,10 +126,10 @@ struct DayButton: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Text(mark.day.shortName)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .foregroundStyle(isSelected ? Theme.surface : Theme.muted)
                 Text("\(mark.number)")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.app(.body, .semibold))
                     .foregroundStyle(isSelected ? Theme.surface : Theme.text)
                 HStack(spacing: 3) {
                     ForEach(0..<min(mark.count, 3), id: \.self) { _ in
@@ -139,7 +139,7 @@ struct DayButton: View {
                 .frame(height: 5)
             }
             .frame(maxWidth: .infinity, minHeight: 60)
-            .background(background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(background, in: Theme.card)
             .overlay(alignment: .topTrailing) {
                 if mark.question != nil { questionMark }
             }
@@ -158,7 +158,7 @@ struct DayButton: View {
 
     private var questionMark: some View {
         Text("?")
-            .font(.system(size: 12, weight: .bold))
+            .font(.app(.tiny, .bold))
             .foregroundStyle(Theme.surface)
             .frame(width: 18, height: 18)
             .background(Theme.badge, in: Circle())

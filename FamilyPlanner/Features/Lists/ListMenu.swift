@@ -14,7 +14,7 @@ struct ListMenu: View {
         if editMode == .active {
             Button { withAnimation { editMode = .inactive } } label: {
                 Text("Fertig")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(.detail, .semibold))
                     .foregroundStyle(Theme.surface)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
