@@ -15,6 +15,13 @@ final class SeedMotionTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(SeedMotion.swing * 2, 14)
     }
 
+    func testASeedSwingsFromOneEndToTheOtherAndBack() {
+        XCTAssertEqual(SeedMotion.position(at: 5, delay: 5), 0, accuracy: 0.001)
+        XCTAssertEqual(SeedMotion.position(at: 5 + SeedMotion.duration / 2, delay: 5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(SeedMotion.position(at: 5 + SeedMotion.duration, delay: 5), 1, accuracy: 0.001)
+        XCTAssertEqual(SeedMotion.position(at: 5 + 2 * SeedMotion.duration, delay: 5), 0, accuracy: 0.001)
+    }
+
     func testAllSeedsKeepStartingAtDifferentMoments() {
         let delays = StartView.seedSpots.map(\.delay)
         XCTAssertEqual(Set(delays).count, delays.count)

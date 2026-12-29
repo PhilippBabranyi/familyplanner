@@ -8,6 +8,11 @@ enum SeedMotion {
     static let sway = CGSize(width: 16, height: -22)
     /// Rotation in degrees to either side.
     static let swing: Double = 8
+
+    /// Where a seed is between its two ends (0 and 1), soft at both of them. `time` in seconds.
+    static func position(at time: TimeInterval, delay: Double) -> Double {
+        (1 - cos((time - delay) / duration * .pi)) / 2
+    }
 }
 
 /// A single drifting seed with a label and, if there is any, the news behind it. Tapping it opens a destination.
@@ -23,7 +28,6 @@ struct SeedLink: View {
     let driftDelay: Double
     let action: () -> Void
 
-    @State private var isDrifting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// UI tests pass `-uitesting` so endless animations cannot stall them.
@@ -31,12 +35,19 @@ struct SeedLink: View {
 
     private var animatesDrift: Bool { !reduceMotion && !isUITesting }
 
-    private var driftAnimation: Animation? {
-        guard animatesDrift else { return nil }
-        return .easeInOut(duration: SeedMotion.duration).repeatForever(autoreverses: true).delay(driftDelay)
+    /// The place comes from the time and counts for the seed as a whole. An endless animation would only carry what was
+    /// there when it began: news that arrived later stood still beside their seed.
+    var body: some View {
+        TimelineView(.animation(paused: !animatesDrift)) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            let position = animatesDrift ? SeedMotion.position(at: time, delay: driftDelay) : 0
+            seed
+                .offset(x: SeedMotion.sway.width * (2 * position - 1), y: SeedMotion.sway.height * position)
+                .rotationEffect(.degrees(SeedMotion.swing * (2 * position - 1)))
+        }
     }
 
-    var body: some View {
+    private var seed: some View {
         Button(action: action) {
             VStack(spacing: -2) {
                 SeedShape()
@@ -51,11 +62,6 @@ struct SeedLink: View {
             }
         }
         .buttonStyle(.plain)
-        .offset(x: isDrifting ? SeedMotion.sway.width : -SeedMotion.sway.width,
-                y: isDrifting ? SeedMotion.sway.height : 0)
-        .rotationEffect(.degrees(isDrifting ? SeedMotion.swing : -SeedMotion.swing))
-        .animation(driftAnimation, value: isDrifting)
-        .onAppear { isDrifting = animatesDrift }
         .accessibilityLabel([title, news].compactMap { $0 }.joined(separator: ", "))
         .accessibilityIdentifier("seed-\(identifier)")
     }
