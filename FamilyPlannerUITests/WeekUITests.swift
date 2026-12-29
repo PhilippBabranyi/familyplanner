@@ -170,11 +170,7 @@ final class WeekUITests: XCTestCase {
         let app = launch()
         for (tab, name) in [("week", "Diese Woche"), ("tasks", "Aufgaben"), ("lists", "Listen"), ("more", "Mehr")] {
             app.buttons["tab-\(tab)"].tap()
-            // The menu has the same word, so the one at the top is taken. Its width says nothing: in a list it is
-            // reported as wide as the row.
-            let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name))
-            XCTAssertTrue(titles.firstMatch.waitForExistence(timeout: 5))
-            let top = titles.allElementsBoundByIndex.map(\.frame).min { $0.minY < $1.minY } ?? .zero
+            let top = app.pageTitle(name)
             let bell = app.buttons["bell-button"].frame
             XCTAssertEqual(top.midY, bell.midY, accuracy: 2, "\(name) is not on the level of the bell")
             XCTAssertTrue(app.buttons["bell-button"].isHittable, "\(name) lies on the bell")

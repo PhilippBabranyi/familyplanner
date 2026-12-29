@@ -62,7 +62,7 @@ struct OccasionFormSheet: View {
                 }
             }
             .softFormStyle()
-            .navigationTitle(draft.id == nil ? "Neuer Anlass" : "Anlass bearbeiten")
+            .navigationTitle(draft.id == nil ? "Neuer Anlass" : "Anlass")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }

@@ -50,12 +50,15 @@ struct WayDaySheet: View {
             Form {
                 if let failure {
                     Section { Text(failure).font(.app(.detail, .semibold)) }
+                        .listRowBackground(Theme.surface)
                         .accessibilityIdentifier("way-error")
                 }
                 Section(dayTitle) {
                     Toggle("Fällt an diesem Tag aus", isOn: $form.isCancelled)
                         .accessibilityIdentifier("way-cancelled")
                 }
+                // The system makes the lines of a sheet that is not full height grey.
+                .listRowBackground(Theme.surface)
                 if !form.isCancelled {
                     Section(way.question) {
                         people
@@ -66,7 +69,8 @@ struct WayDaySheet: View {
                         DatePicker("Uhrzeit", selection: time, displayedComponents: .hourAndMinute)
                             .accessibilityIdentifier("way-time")
                     }
-                    if way.direction == .pickup { bringSection }
+                    .listRowBackground(Theme.surface)
+                    if way.direction == .pickup { bringSection.listRowBackground(Theme.surface) }
                 }
                 Section {
                     Button(way.direction == .pickup ? "Regelzeiten und Ferien ändern" : "Regelzeiten ändern") {
@@ -74,6 +78,7 @@ struct WayDaySheet: View {
                     }
                     .accessibilityIdentifier("way-rules")
                 }
+                .listRowBackground(Theme.surface)
             }
             .softFormStyle()
             .navigationTitle(way.title)

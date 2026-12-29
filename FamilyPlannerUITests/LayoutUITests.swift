@@ -19,13 +19,6 @@ final class LayoutUITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    /// The name at the top of the page; the menu has the same word further down.
-    private func title(_ name: String, in app: XCUIApplication) -> CGRect {
-        let texts = app.staticTexts.matching(NSPredicate(format: "label == %@", name))
-        XCTAssertTrue(texts.firstMatch.waitForExistence(timeout: 5), "\(name) is missing")
-        return texts.allElementsBoundByIndex.map(\.frame).min { $0.minY < $1.minY } ?? .zero
-    }
-
     // MARK: The air
 
     func testBelowTheNameOfAPageIsTheSameAirEverywhere() {
@@ -35,13 +28,13 @@ final class LayoutUITests: XCTestCase {
         ] {
             app.buttons["tab-\(tab)"].tap()
             XCTAssertTrue(element(first, in: app).waitForExistence(timeout: 5))
-            let air = element(first, in: app).frame.minY - title(name, in: app).maxY
+            let air = element(first, in: app).frame.minY - app.pageTitle(name).maxY
             XCTAssertGreaterThanOrEqual(air, 16, "\(name): what follows is too close")
             XCTAssertLessThanOrEqual(air, 40, "\(name): what follows is too far away")
         }
         app.buttons["tab-tasks"].tap()
         XCTAssertTrue(app.staticTexts["Wer macht das?"].waitForExistence(timeout: 5))
-        let air = app.staticTexts["Wer macht das?"].frame.minY - title("Aufgaben", in: app).maxY
+        let air = app.staticTexts["Wer macht das?"].frame.minY - app.pageTitle("Aufgaben").maxY
         XCTAssertGreaterThanOrEqual(air, 24, "Aufgaben: the first group is too close")
         XCTAssertLessThanOrEqual(air, 40)
     }
@@ -50,11 +43,8 @@ final class LayoutUITests: XCTestCase {
         let app = launch()
         app.buttons["tab-week"].tap()
         let heading = app.staticTexts["heading-Mi"]
-        XCTAssertTrue(app.staticTexts["heading-Di"].waitForExistence(timeout: 5))
-        for _ in 0..<4 where !heading.exists || heading.frame.maxY > app.frame.height * 0.6 {
-            app.collectionViews["screen-week"].swipeUp(velocity: .slow)
-        }
-        XCTAssertTrue(heading.exists)
+        // On an ordinary Tuesday both days are on the screen without scrolling.
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
         let entries = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'entry-'"))
             .allElementsBoundByIndex.map(\.frame)
         let before = entries.map(\.maxY).filter { $0 <= heading.frame.minY + 1 }.max() ?? 0
@@ -76,7 +66,7 @@ final class LayoutUITests: XCTestCase {
             XCTAssertTrue(app.buttons["open-\(page)"].waitForExistence(timeout: 5))
             app.buttons["open-\(page)"].tap()
             XCTAssertTrue(app.collectionViews["screen-\(page)"].waitForExistence(timeout: 5))
-            let top = title(name, in: app)
+            let top = app.pageTitle(name)
             XCTAssertGreaterThanOrEqual(top.minY, app.backButton.frame.maxY, "\(page): the name lies on the way back")
             XCTAssertTrue(element(first, in: app).waitForExistence(timeout: 5), "\(first) is missing")
             XCTAssertGreaterThanOrEqual(element(first, in: app).frame.minY - top.maxY, 10, page)

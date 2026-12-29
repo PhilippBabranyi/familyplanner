@@ -56,7 +56,7 @@ struct ListItemForm: View {
                 }
             }
             .softFormStyle()
-            .navigationTitle(existing == nil ? "Neuer Eintrag" : "Eintrag bearbeiten")
+            .navigationTitle(existing == nil ? "Neuer Eintrag" : "Eintrag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }

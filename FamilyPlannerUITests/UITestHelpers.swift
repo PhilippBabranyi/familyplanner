@@ -31,6 +31,17 @@ extension XCUIApplication {
 
     func entry(_ name: String) -> XCUIElement { entries(name).firstMatch }
 
+    /// Where the name of a page stands. The menu has the same word, so the one at the top is taken. Its width says
+    /// nothing, and in a list it is reported as high as the whole row with the air below: the name has the first 44
+    /// points of it.
+    func pageTitle(_ name: String, file: StaticString = #filePath, line: UInt = #line) -> CGRect {
+        let texts = staticTexts.matching(NSPredicate(format: "label == %@", name))
+        XCTAssertTrue(texts.firstMatch.waitForExistence(timeout: 5), "\(name) is missing", file: file, line: line)
+        var frame = texts.allElementsBoundByIndex.map(\.frame).min { $0.minY < $1.minY } ?? .zero
+        frame.size.height = min(frame.height, 44)
+        return frame
+    }
+
     /// Opens the menu of the list (sorting, archive, …) and chooses.
     func chooseInListMenu(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         descendants(matching: .any)["list-more"].firstMatch.tap()

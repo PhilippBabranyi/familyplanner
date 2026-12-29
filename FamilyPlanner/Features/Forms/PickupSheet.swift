@@ -89,7 +89,7 @@ struct PickupSheet: View {
                 holidaySection
             }
             .softFormStyle()
-            .navigationTitle("\(model.children.count > 1 ? "Abholung" : model.pickupLabel) & Ferien")
+            .navigationTitle("Abholung")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
