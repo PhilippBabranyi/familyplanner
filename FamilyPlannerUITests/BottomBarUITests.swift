@@ -62,7 +62,7 @@ final class BottomBarUITests: XCTestCase {
         title.typeText("Fahrrad reparieren")
         app.buttons["task-save"].tap()
         app.buttons["tab-tasks"].tap()
-        XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.entry("Fahrrad reparieren").waitForExistence(timeout: 5))
     }
 
     func testANewListPutsTheCursorIntoTheFieldForItsName() {

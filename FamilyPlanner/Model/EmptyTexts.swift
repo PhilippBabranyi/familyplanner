@@ -8,8 +8,7 @@ enum EmptyTexts {
     static let homeNothing = "Heute steht nichts an."
     static let homeAllDone = "Für heute ist alles erledigt."
 
-    static let noNewTasks = "Nichts Neues, alles ist verteilt."
-    static let noRunningTasks = "Gerade läuft nichts. Wähle bei einer neuen Aufgabe, wer sie macht."
+    static let noOpenTasks = "Keine offenen Aufgaben. Mit dem Plus legst du eine an."
 
     static func noTasks(in status: TaskStatus) -> String {
         switch status {

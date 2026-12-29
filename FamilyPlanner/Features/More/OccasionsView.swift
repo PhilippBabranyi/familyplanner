@@ -6,7 +6,6 @@ struct OccasionsView: View {
     let contacts: ContactBirthdayProviding
     @State private var showsContacts = false
     @State private var editor: OccasionEditorTarget?
-    @State private var deleting: Occasion?
     @State private var search = ""
     @AppStorage("occasions.order") private var orderRaw = OccasionOrder.nextFirst.rawValue
 
@@ -86,7 +85,7 @@ struct OccasionsView: View {
                     .onTapGesture { editor = OccasionEditorTarget(occasion: occasion) }
                     .listCard()
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        SwipeDeleteAction { deleting = occasion }
+                        SwipeDeleteAction { Task { _ = await model.delete(id: occasion.id) } }
                     }
             }
             listEnd()
@@ -95,12 +94,6 @@ struct OccasionsView: View {
         .accessibilityIdentifier("screen-occasions")
         .refreshable { await model.load() }
         .task { await model.load() }
-        .confirmDelete(
-            $deleting,
-            title: "Anlass löschen?",
-            name: { $0.name },
-            onDelete: { occasion in Task { _ = await model.delete(id: occasion.id) } }
-        )
         .sheet(isPresented: $showsContacts) {
             ContactImportSheet(model: model, contacts: contacts)
         }

@@ -83,9 +83,8 @@ final class TaskLanesTests: XCTestCase {
         XCTAssertEqual(board.newTasks.map(\.id), ["orphan"])
     }
 
-    func testNothingNewHasItsOwnFriendlyText() {
-        XCTAssertFalse(EmptyTexts.noNewTasks.isEmpty)
-        XCTAssertNotEqual(EmptyTexts.noNewTasks, EmptyTexts.noTasks(in: .open))
+    func testWithoutAnyTaskThePageSaysHowToMakeOne() {
+        XCTAssertTrue(EmptyTexts.noOpenTasks.contains("Plus"))
     }
 }
 

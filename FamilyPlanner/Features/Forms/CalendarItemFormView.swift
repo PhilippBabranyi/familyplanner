@@ -96,7 +96,7 @@ struct CalendarItemFormView: View {
                     DestructiveRow(
                         title: existing.isSeries ? "Ganze Serie löschen" : "Termin löschen",
                         identifier: "item-delete",
-                        confirmation: existing.isSeries ? "Die ganze Serie löschen?" : "Diesen Termin löschen?"
+                        confirmation: existing.isSeries ? "Die ganze Serie löschen?" : nil
                     ) {
                         if await onDelete(existing.id) { dismiss() }
                     }

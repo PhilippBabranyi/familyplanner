@@ -40,6 +40,8 @@ extension View {
         scrollContentBackground(.hidden)
             .background(Theme.background)
             .environment(\.locale, Locale(identifier: "de_DE"))
+            // Switches that are on have the green of the app, not the brighter one of the system.
+            .tint(Theme.accent)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -75,14 +77,17 @@ struct PersonPicker: View {
 struct DestructiveRow: View {
     let title: String
     let identifier: String
-    let confirmation: String
+    /// Asked before it happens. Nil for what can be taken back afterwards ("Rückgängig").
+    let confirmation: String?
     let action: () async -> Void
     @State private var asking = false
 
     var body: some View {
-        Button(title, role: .destructive) { asking = true }
+        Button(title, role: .destructive) {
+            if confirmation == nil { Task { await action() } } else { asking = true }
+        }
             .accessibilityIdentifier(identifier)
-            .confirmationDialog(confirmation, isPresented: $asking, titleVisibility: .visible) {
+            .confirmationDialog(confirmation ?? "", isPresented: $asking, titleVisibility: .visible) {
                 Button(title, role: .destructive) { Task { await action() } }
                 Button("Abbrechen", role: .cancel) {}
             }

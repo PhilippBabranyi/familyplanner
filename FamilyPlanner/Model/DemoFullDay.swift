@@ -37,9 +37,10 @@ enum DemoFullDay {
 }
 
 extension DemoData {
-    /// What the demo starts with: the normal demo week, or the full day if a UI test asks for it.
+    /// What the demo starts with: the normal demo week, or more of it if a UI test asks for it.
     static var launchBoard: TaskBoard {
-        DemoFullDay.isOn ? TaskBoard(tasks: taskBoard.tasks + DemoFullDay.tasks) : taskBoard
+        let more = (DemoFullDay.isOn ? DemoFullDay.tasks : []) + (DemoTasks.isOn ? DemoTasks.tasks : [])
+        return TaskBoard(tasks: taskBoard.tasks + more)
     }
 
     static var launchCalendar: CalendarData { DemoFullDay.isOn ? DemoFullDay.fill(calendarData) : calendarData }

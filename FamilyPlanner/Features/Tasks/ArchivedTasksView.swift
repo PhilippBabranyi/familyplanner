@@ -1,37 +1,43 @@
 import SwiftUI
 
-/// Finished tasks that left the lists. Nothing is deleted; a task can be reopened from here.
+/// Finished tasks that left the lists. Nothing is deleted; taking the tick away brings a task back.
 struct ArchivedTasksView: View {
     @ObservedObject var model: TasksViewModel
+    /// `yyyy-MM-dd`
+    let today: String
     @Environment(\.dismiss) private var dismiss
+    @State private var editor: TaskEditorTarget?
 
     var body: some View {
-        List {
-            Text("Archiv")
-                .font(Theme.display(32))
-                .foregroundStyle(Theme.text)
-                .listCard(top: 24)
-            ForEach(model.board.archivedTasks) { task in
-                CompactTaskRow(task: task, actionTitle: "Wieder öffnen") { Task { await model.advance(task.id) } }
+        NavigationStack {
+            List {
+                let tasks = model.board.archivedTasks
+                ForEach(tasks) { task in
+                    EntryRow(
+                        look: EntryLook(task, today: today, showsPerson: true), identifier: task.id,
+                        tick: { Task { _ = await model.reopen(id: task.id) } },
+                        open: { editor = TaskEditorTarget(task: task) }
+                    )
+                    .cardPiece(isFirst: task.id == tasks.first?.id, isLast: task.id == tasks.last?.id)
                     .listCard()
+                }
+                if tasks.isEmpty {
+                    Text("Das Archiv ist leer.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                        .listCard()
+                }
             }
-            if model.board.archivedTasks.isEmpty {
-                Text("Das Archiv ist leer.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 90)
-                    .listCard()
+            .screenList(spacing: 0)
+            .accessibilityIdentifier("screen-archive")
+            .background(Theme.background)
+            .navigationTitle("Archiv")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
             }
-            listEnd()
-        }
-        .screenList()
-        .accessibilityIdentifier("screen-archive")
-        .background(Theme.background)
-        .overlay(alignment: .topTrailing) {
-            Button("Fertig") { dismiss() }
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Theme.accent)
-                .padding(20)
+            .sheet(item: $editor) { TaskFormSheet(model: model, target: $0) }
         }
     }
 }

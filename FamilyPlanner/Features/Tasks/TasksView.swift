@@ -1,19 +1,18 @@
 import SwiftUI
 
-/// Tasks in "Neu" (nobody has them yet) and "Läuft" (a person has them), with "Fertig" folded below. Choosing a
-/// person for a new task starts it.
+/// All tasks as lines: first the ones nobody has yet ("Wer macht das?"), then the ones of each person, what is late or
+/// due first at the top, and the finished ones folded below. Choosing a person for a new task puts it on their list.
 struct TasksView: View {
     @ObservedObject var model: TasksViewModel
+    /// `yyyy-MM-dd`
+    let today: String
     @State private var editor: TaskEditorTarget?
-    @State private var deleting: TaskItem?
-    @State private var assigning: TaskItem?
     @State private var members: [Member] = []
     @State private var showsArchive = false
     @State private var showsDone = false
     @State private var folding = LaneFolding()
-
-    /// From this many running tasks on, the cards shrink to slim rows so that more fit on the screen.
-    static let compactFrom = 8
+    /// The new tasks that are being given to somebody just now.
+    @State private var assigning: Set<String> = []
 
     var body: some View {
         List {
@@ -24,178 +23,137 @@ struct TasksView: View {
                 }
             }
             .listCard()
+            if model.hasLoaded, model.board.newTasks.isEmpty, model.runningLanes.isEmpty {
+                Text(EmptyTexts.noOpenTasks)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 90)
+                    .accessibilityIdentifier("tasks-empty")
+                    .listCard()
+            }
             newSection
-            runningSection
+            ForEach(model.runningLanes) { lane in section(of: lane) }
             doneSection
             listEnd()
         }
-        .screenList(spacing: 8)
+        .screenList(spacing: 0)
         .accessibilityIdentifier("screen-tasks")
         .refreshable { await model.load() }
         .task { await model.load() }
         .task { members = await model.members() }
-        .confirmDelete(
-            $deleting,
-            title: "Aufgabe löschen?",
-            name: { $0.title },
-            onDelete: { task in Task { _ = await model.delete(id: task.id) } }
-        )
-        .undoBar(
-            model.undoOffer,
-            onUndo: { Task { _ = await model.undoDelete() } },
-            onDismiss: { model.dismissUndo() }
-        )
-        .sheet(item: $editor) { target in
-            TaskFormSheet(model: model, target: target)
-        }
-        .sheet(item: $assigning) { task in
-            AssignTaskSheet(
-                task: task, members: members,
-                onPick: { member in
-                    assigning = nil
-                    Task { _ = await model.assign(task.id, to: member.id) }
-                },
-                onEdit: {
-                    assigning = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editor = TaskEditorTarget(task: task) }
-                }
-            )
-        }
-        .sheet(isPresented: $showsArchive) {
-            ArchivedTasksView(model: model)
-        }
+        .sheet(item: $editor) { TaskFormSheet(model: model, target: $0) }
+        .sheet(isPresented: $showsArchive) { ArchivedTasksView(model: model, today: today) }
     }
 
-    // MARK: Neu
+    // MARK: Nobody has them yet
 
     @ViewBuilder
     private var newSection: some View {
         let tasks = model.board.newTasks
-        SectionLabel(title: "Neu", count: tasks.count).listCard(top: 8)
-        if tasks.isEmpty {
-            if model.hasLoaded {
-                Text(EmptyTexts.noNewTasks)
+        if !tasks.isEmpty {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Wer macht das?")
+                    .font(Theme.display(20))
+                    .foregroundStyle(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text("\(tasks.count) neu")
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.muted)
-                    .listCard()
             }
-        } else {
-            ScrollView(.horizontal) {
-                HStack(spacing: 10) {
-                    ForEach(tasks) { task in
-                        NewTaskTile(task: task) { assigning = task }
-                            .contextMenu {
-                                Button("Bearbeiten") { editor = TaskEditorTarget(task: task) }
-                                Button("Löschen", role: .destructive) { deleting = task }
-                            }
+            .padding(.horizontal, 4)
+            .frame(minHeight: 44)
+            .listCard(top: 6)
+            let people = TaskPeople(members)
+            ForEach(tasks) { task in
+                line(task, in: tasks, look: newLook(task)) {
+                    TaskPeopleButtons(people: people, taskId: task.id, isSaving: assigning.contains(task.id)) {
+                        assign(task, to: $0)
                     }
                 }
             }
-            .scrollIndicators(.hidden)
-            .listCard()
-            Text("Antippen und eine Person wählen: die Aufgabe läuft dann bei ihr.")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.muted)
-                .listCard()
         }
     }
 
-    // MARK: Läuft
+    private func newLook(_ task: TaskItem) -> EntryLook {
+        var look = EntryLook(task, today: today)
+        look.startsAtEdge = true
+        return look
+    }
+
+    private func assign(_ task: TaskItem, to member: Member) {
+        guard assigning.insert(task.id).inserted else { return }
+        Task {
+            if await model.assign(task.id, to: member.id) { Haptics.saved() }
+            assigning.remove(task.id)
+        }
+    }
+
+    // MARK: Somebody has them
 
     @ViewBuilder
-    private var runningSection: some View {
-        let lanes = model.runningLanes
-        let total = lanes.reduce(0) { $0 + $1.tasks.count }
-        SectionLabel(title: "Läuft", count: total).listCard(top: 12)
-        if lanes.isEmpty, model.hasLoaded {
-            Text(EmptyTexts.noRunningTasks)
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.muted)
-                .listCard()
-        }
-        ForEach(lanes) { lane in
-            laneHeader(lane).listCard(top: 4)
-            if !folding.isCollapsed(lane.name) {
-                ForEach(lane.tasks) { task in
-                    entry(task, compact: total >= Self.compactFrom, actionTitle: "Erledigt") {
-                        Task { await model.complete(task.id) }
-                    }
-                }
-            }
-        }
-    }
-
-    private func laneHeader(_ lane: PersonLane) -> some View {
-        let folded = folding.isCollapsed(lane.name)
-        return Button { folding.toggle(lane.name) } label: {
+    private func section(of lane: PersonLane) -> some View {
+        let isFolded = folding.isCollapsed(lane.name)
+        Button { folding.toggle(lane.name) } label: {
             HStack(spacing: 8) {
                 AssigneeBadge(assignee: lane.name)
                 Text(lane.name)
-                    .font(Theme.display(18))
+                    .font(Theme.display(20))
                     .foregroundStyle(Theme.text)
                 if lane.name == model.myName {
-                    Text("· du").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                    Text("(du)").font(.system(size: 15)).foregroundStyle(Theme.muted)
                 }
-                Text("\(lane.tasks.count) laufen")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
                 Spacer()
-                Image(systemName: folded ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 14, weight: .bold))
+                Text("\(lane.tasks.count) offen").font(.system(size: 15)).foregroundStyle(Theme.muted)
+                Image(systemName: isFolded ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Theme.muted)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 16)
             }
-            .frame(minHeight: 44)
+            .padding(.horizontal, 4)
+            .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(lane.name), \(folded ? "ausklappen" : "einklappen")")
+        .accessibilityLabel("\(lane.name), \(lane.tasks.count) offen, \(isFolded ? "ausklappen" : "einklappen")")
         .accessibilityIdentifier("lane-\(lane.name)")
+        .listCard(top: 10)
+        if !isFolded {
+            ForEach(lane.tasks) { task in
+                line(task, in: lane.tasks, look: EntryLook(task, today: today), tick: {
+                    Task { await model.complete(task.id) }
+                }, accessory: { EmptyView() })
+            }
+        }
     }
 
-    // MARK: Fertig
+    // MARK: Finished
 
     @ViewBuilder
     private var doneSection: some View {
         let done = model.board.tasks(in: .done)
-        Button { showsDone.toggle() } label: {
-            HStack {
-                Text("Fertig").font(.system(size: 14, weight: .semibold))
-                Spacer()
-                Text("\(done.count) erledigt").font(.system(size: 14))
-                Image(systemName: showsDone ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-            }
-            .foregroundStyle(Theme.muted)
-            .padding(.horizontal, 20)
-            .frame(minHeight: 48)
-            .background(Theme.surfaceAlt, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("status-Fertig")
-        .listCard(top: 12)
+        FoldHeader(title: "Fertig", id: "status-Fertig", count: done.count, folded: !showsDone) { showsDone.toggle() }
+            .listCard(top: 14)
         if showsDone {
-            if done.isEmpty {
-                Text(EmptyTexts.noTasks(in: .done))
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .listCard()
-            } else {
-                quietButton("Alle archivieren", id: "archive-all") { Task { await model.archiveDone() } }
-                    .listCard()
-                ForEach(done) { task in
-                    entry(task, compact: done.count >= Self.compactFrom, actionTitle: "Wieder öffnen") {
-                        Task { await model.advance(task.id) }
+            ForEach(done) { task in
+                line(task, in: done, look: EntryLook(task, today: today, showsPerson: true), tick: {
+                    Task { _ = await model.reopen(id: task.id) }
+                }, accessory: { EmptyView() })
+            }
+            HStack {
+                if !done.isEmpty {
+                    quietButton("Alle archivieren", id: "archive-all") { Task { await model.archiveDone() } }
+                }
+                if !model.board.archivedTasks.isEmpty {
+                    quietButton("Archiv (\(model.board.archivedTasks.count))", id: "open-archive") {
+                        showsArchive = true
                     }
                 }
-            }
-            if !model.board.archivedTasks.isEmpty {
-                quietButton("Archiv (\(model.board.archivedTasks.count))", id: "open-archive") {
-                    showsArchive = true
+                if done.isEmpty, model.board.archivedTasks.isEmpty {
+                    Text(EmptyTexts.noTasks(in: .done)).font(.system(size: 15)).foregroundStyle(Theme.muted)
                 }
-                .listCard()
             }
+            .listCard(top: 4)
         }
     }
 
@@ -204,31 +162,81 @@ struct TasksView: View {
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .buttonStyle(.plain)
             .accessibilityIdentifier(id)
     }
 
-    @ViewBuilder
-    private func entry(
-        _ task: TaskItem, compact: Bool, actionTitle: String, action: @escaping () -> Void
+    // MARK: One line
+
+    private func line<Accessory: View>(
+        _ task: TaskItem, in card: [TaskItem], look: EntryLook, tick: (() -> Void)? = nil,
+        @ViewBuilder accessory: () -> Accessory
     ) -> some View {
-        Group {
-            if compact {
-                CompactTaskRow(task: task, actionTitle: actionTitle, advance: action)
-            } else {
-                TaskCard(task: task, actionTitle: actionTitle, advance: action)
-            }
-        }
-        // The buttons inside the card (Erledigt) stay reachable on their own, next to the tap that opens the task.
-        .accessibilityElement(children: .contain)
-        .contentShape(Rectangle())
-        .onTapGesture { editor = TaskEditorTarget(task: task) }
+        EntryRow(
+            look: look, identifier: task.id, tick: tick, open: { editor = TaskEditorTarget(task: task) },
+            accessory: accessory
+        )
+        .cardPiece(
+            isFirst: task.id == card.first?.id, isLast: task.id == card.last?.id,
+            lineInset: tick == nil ? 0 : EntryRowSize.leading
+        )
         .listCard()
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            SwipeDeleteAction { deleting = task }
+            SwipeDeleteAction { delete(task) }
         }
         .contextMenu {
-            Button("Bearbeiten") { editor = TaskEditorTarget(task: task) }
-            Button("Löschen", role: .destructive) { deleting = task }
+            Button("Bearbeiten", systemImage: "pencil") { editor = TaskEditorTarget(task: task) }
+            Button("Löschen", systemImage: "trash", role: .destructive) { delete(task) }
         }
+    }
+
+    private func delete(_ task: TaskItem) {
+        Task { _ = await model.delete(id: task.id) }
+    }
+}
+
+/// "Wer macht das?", answered with one tap in the line of the task.
+struct TaskPeopleButtons: View {
+    let people: TaskPeople
+    let taskId: String
+    let isSaving: Bool
+    let choose: (Member) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if isSaving {
+                ProgressView().tint(Theme.accent).frame(width: 44, height: 44)
+            } else {
+                ForEach(people.buttons) { member in
+                    Button { choose(member) } label: {
+                        AssigneeBadge(assignee: member.name)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(member.name) macht das")
+                    .accessibilityIdentifier("assign-\(taskId)-\(member.name)")
+                }
+                if !people.others.isEmpty { othersMenu }
+            }
+        }
+        // The last circle is on the line of the pictures of the other entries.
+        .padding(.trailing, -7)
+    }
+
+    private var othersMenu: some View {
+        Menu {
+            ForEach(people.others) { member in Button(member.name) { choose(member) } }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 30, height: 30)
+                .background(Theme.surfaceAlt, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("Jemand anderes")
+        .accessibilityIdentifier("assign-\(taskId)-others")
     }
 }

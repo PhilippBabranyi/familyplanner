@@ -164,14 +164,15 @@ struct TaskBoard {
         tasks(in: status, matching: filter).count
     }
 
-    /// Tasks nobody has yet, in the order of the list.
+    /// Tasks nobody has yet, what is due first at the top.
     var newTasks: [TaskItem] {
-        tasks.filter { $0.lane == .new && isListed($0) }
+        tasks.filter { $0.lane == .new && isListed($0) }.sortedByDue()
     }
 
-    /// The running tasks by person. The list of `me` comes first, the others follow by name.
+    /// The running tasks by person, what is late or due first at the top. The list of `me` comes first, the others
+    /// follow by name.
     func runningLanes(me signedIn: String?) -> [PersonLane] {
-        let running = tasks.filter { $0.lane == .running && isListed($0) }
+        let running = tasks.filter { $0.lane == .running && isListed($0) }.sortedByDue()
         let names = Set(running.compactMap(\.assignee))
         let first = signedIn.flatMap { names.contains($0) ? $0 : nil }
         let ordered = (first.map { [$0] } ?? []) + names.filter { $0 != first }.sorted()

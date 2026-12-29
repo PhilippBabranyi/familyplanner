@@ -10,6 +10,8 @@ struct EntryLook: Equatable {
     var person: String?
     /// How much of it ("500 g"), for an entry of a list.
     var amount: String?
+    /// Said first in the second line, in red: it is late.
+    var alert: String?
     /// False if the line is about nobody: nil as a person means the whole family.
     var showsPerson = true
     var ringsAlarm = false
@@ -21,6 +23,8 @@ struct EntryLook: Equatable {
     var isCrossedOut = false
     /// Long texts go on in the next line instead of being cut off.
     var wraps = false
+    /// Nothing stands in front of the title, not even free room (a task that nobody has yet).
+    var startsAtEdge = false
 }
 
 extension EntryLook {
@@ -52,7 +56,7 @@ struct EntryRow<Accessory: View>: View {
             if let tick { circle(tick) }
             Button(action: open) {
                 HStack(spacing: 0) {
-                    if tick == nil { leading }
+                    if tick == nil, !look.startsAtEdge { leading }
                     texts
                     if let amount = look.amount {
                         Text(amount)
@@ -97,8 +101,8 @@ struct EntryRow<Accessory: View>: View {
                     .strikethrough(look.isTicked || look.isCrossedOut)
                 if look.ringsAlarm { AlarmBadge() }
             }
-            if let detail = look.detail {
-                Text(detail)
+            if let second = secondLine {
+                second
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
             }
@@ -108,6 +112,14 @@ struct EntryRow<Accessory: View>: View {
         .padding(.vertical, look.wraps ? 6 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.trailing, 8)
+    }
+
+    /// What is late in red, then the rest.
+    private var secondLine: Text? {
+        let detail = look.detail.map { Text($0) }
+        guard let alert = look.alert else { return detail }
+        let late: Text = Text(alert).fontWeight(.semibold).foregroundStyle(Theme.badge)
+        return detail.map { Text("\(late) · \($0)") } ?? late
     }
 
     private func circle(_ tick: @escaping () -> Void) -> some View {
@@ -125,7 +137,9 @@ struct EntryRow<Accessory: View>: View {
 
     private var spokenText: String {
         let person = look.showsPerson ? look.person : nil
-        let parts: [String?] = [look.time.map { "\($0) Uhr" }, look.title, look.amount, look.detail, person]
+        let parts: [String?] = [
+            look.time.map { "\($0) Uhr" }, look.title, look.amount, look.alert, look.detail, person
+        ]
         return parts.compactMap { $0 }.joined(separator: ", ")
     }
 }

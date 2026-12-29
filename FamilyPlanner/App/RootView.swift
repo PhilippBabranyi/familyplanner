@@ -153,6 +153,10 @@ struct RootView: View {
             .padding(.trailing, BottomBar.margin)
             .padding(.top, PageFrame.bellTop)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        UndoOverlay(
+            week: week, tasks: tasks, lists: lists, occasions: occasions,
+            isAboveField: navigation.tab == .lists && !navigation.listPath.isEmpty
+        )
         BottomControls(selection: navigation.tab, select: select) {
             // In the week a new appointment begins with the day that is looked at.
             let day = navigation.tab == .week ? week.shownDay : nil

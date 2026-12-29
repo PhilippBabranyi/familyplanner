@@ -12,30 +12,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- **64** Design-Paket 5 (Schnell eintragen), siehe „Design-Pakete".
-
-## Design-Pakete (60 bis 65)
-
-Ergebnis der Durchsicht der Oberfläche vom 28.12. (Punkt 59). Farben, Pusteblume und ruhiger Stil bleiben, die Bedienung
-wird auf jeder Seite gleich. Jedes Paket ist ein eigener Pull Request mit Tests und für sich nutzbar. Reihenfolge wie hier.
-SQL braucht nur „Ganzer Tag" in 64. 60 bis 63 sind fertig (siehe „Erledigt"). Schriftgrößen, Eckenradien und Emojis werden
-Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohnehin neu entstehen.
-
-**64 · Paket 5: Schnell eintragen**
-Gemeint: In Listen ein festes Eingabefeld unten, die Eingabetaste legt an und bleibt offen. Das Plus zeigt auf jeder Seite
-dasselbe Menü, dazu Foto, kopierter Text und Rezept (bisher in der Glocke). Das Termin-Formular fragt zuerst Titel, Wann und
-Für wen, der Rest ist eingeklappt. „Ganzer Tag" braucht eine neue Spalte (SQL, Freigabe) und kann später kommen.
-Tests: Drei Artikel nacheinander, ohne dass sich etwas schließt; dasselbe Menü auf allen Seiten.
-Stand: gebaut bis auf „Ganzer Tag". Kein SQL, kein Deploy. Mengen erkennt das Feld selbst („500 g Tomaten", „Eier 6x").
-Ein Eintrag einer Liste ist jetzt dieselbe Zeile wie überall: der Kreis hakt ab, Antippen öffnet. Sortieren, Reihenfolge,
-Aufgaben und Archiv liegen in der Liste unter „⋯". Links und Schalter in den Formularen sind grün statt blau.
-
-**65 · Paket 6: Aufgaben mit einer Zeile**
-Gemeint: Alle Aufgaben sehen gleich aus (Kreis, Titel, Fälligkeit), sortiert nach Fälligkeit, Überfälliges rot beschriftet.
-Neue Aufgaben stehen untereinander statt in seitlich abgeschnittenen Kacheln, die Person wird direkt in der Zeile gewählt.
-Rückgängig nach dem Löschen gibt es auch in Listen und bei Anlässen, dafür entfällt die Nachfrage. Funktionen, die es nur
-über langes Drücken gibt, stehen zusätzlich sichtbar bereit (umbenennen, kopieren, Abwesenheit löschen).
-Tests: Überfälliges steht oben; ein gelöschter Artikel kommt mit Rückgängig zurück. Stand: nichts gebaut.
+- Nichts. Die sechs Design-Pakete (60 bis 65) sind fertig, siehe „Erledigt".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -115,10 +92,10 @@ Ausnahmen pro Tag, Ferien und Abwesenheiten wie bei der Abholung. Der Schalter �
 für das Wegbringen. Noch nicht dabei (später, falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget für das
 Wegbringen.
 
-**59 · Redesign und Review der Oberfläche (Backlog)**
-Die ganze App einmal mit frischem Blick durchgehen: einheitliche Abstände und Schriften, Startseite, Woche, Aufgaben,
-Listen, Mehr; ruhiges, klares Bild nach den Apple-Standards. Mit Screenshots aus der CI als Grundlage und kleinen
-Schritten statt einem großen Umbau. Stand: Durchsicht am 28.12. gemacht, Umsetzung in den Design-Paketen 60 bis 65.
+**66 · „Ganzer Tag" für Termine**
+Gemeint: Ein Termin ohne Uhrzeit (Ausflug, Brückentag). Er steht im Tagesplan über den Terminen mit Uhrzeit.
+Stand: nichts gebaut, beim Paket 5 (64) bewusst ausgelassen. Braucht eine neue Spalte (SQL, Freigabe des Eigentümers) und
+Anpassungen bei Erinnerung, Morgen- und Abend-Push.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
@@ -200,6 +177,18 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **59** Redesign und Review der Oberfläche: Durchsicht am 28.12., umgesetzt in den sechs Paketen 60 bis 65. Die Regeln daraus
+  stehen als Leitplanken in `CLAUDE.md` („App look and feel").
+- **65** Design-Paket 6, Aufgaben mit einer Zeile (#172): Jede Aufgabe ist eine Zeile mit Kreis, Titel und Fälligkeit, sortiert
+  nach Fälligkeit; „überfällig seit Freitag" steht oben und ist rot. Neue Aufgaben stehen unter „Wer macht das?"
+  untereinander, ein Tipp auf den Kreis einer Person gibt sie weiter. Löschen geht sofort und lässt sich auf jeder Seite mit
+  „Rückgängig" zurückholen, auch bei Einträgen einer Liste und Anlässen; gefragt wird nur bei einer ganzen Liste, einer Serie
+  und einer Abwesenheit. Umbenennen, Kopieren und Löschen einer Liste liegen in der Liste unter „⋯", eine Abwesenheit lässt
+  sich in ihrem Formular löschen.
+- **64** Design-Paket 5, Schnell eintragen (#171): In Listen ein festes Eingabefeld unten, die Eingabetaste legt an und bleibt
+  offen; Mengen erkennt es selbst („500 g Tomaten", „Eier 6x"). Das Plus zeigt auf jeder Seite dasselbe Menü, dazu Foto,
+  kopierter Text und Rezept. Das Termin-Formular fragt Titel, Wann und Für wen, der Rest ist je eine Zeile. Links und Schalter
+  sind grün statt blau. „Ganzer Tag" ist jetzt Punkt 66.
 - **63** Design-Paket 4, Woche am Stück (#169): eine durchlaufende Liste von heute bis Sonntag, die Tagesleiste springt zum Tag
   und markiert beim Scrollen, was oben steht. Wegbringen und Abholung sind normale Zeilen, Antippen öffnet ein Blatt für
   diesen Tag, „Wer holt ab?" steht als Knopf in der Zeile. Aufgaben lassen sich dort abhaken, „Fällt aus" gibt es auch beim

@@ -42,10 +42,15 @@ final class ReadabilityTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(Theme.surface, Theme.badge), smallest)
     }
 
-    func testANoteCanBeReadOnTheCardOfEveryPerson() {
+    func testTheLetterOfEveryPersonCanBeRead() {
         for (index, color) in AssigneePalette.colors.enumerated() {
-            XCTAssertGreaterThanOrEqual(contrast(TaskCard.noteColor, color), smallest, "colour \(index)")
+            XCTAssertGreaterThanOrEqual(contrast(Theme.text, color), smallest, "colour \(index)")
         }
+    }
+
+    func testWhatIsLateCanBeReadInTheLine() {
+        XCTAssertGreaterThanOrEqual(contrast(Theme.badge, Theme.surface), smallest, "überfällig")
+        XCTAssertGreaterThanOrEqual(contrast(Theme.muted, Theme.surface), smallest, "the rest of the line")
     }
 
     func testTheQuestionInTheWeekCanBeRead() {
