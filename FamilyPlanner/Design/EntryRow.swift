@@ -60,7 +60,7 @@ struct EntryRow<Accessory: View>: View {
                     texts
                     if let amount = look.amount {
                         Text(amount)
-                            .font(.system(size: 15))
+                            .font(.app(.detail))
                             .foregroundStyle(Theme.muted)
                             .lineLimit(1)
                             .padding(.trailing, look.showsPerson ? 8 : 0)
@@ -87,7 +87,7 @@ struct EntryRow<Accessory: View>: View {
                 Text(look.time?.description ?? "").monospacedDigit()
             }
         }
-        .font(.system(size: 15, weight: .semibold))
+        .font(.app(.detail, .semibold))
         .foregroundStyle(Theme.muted)
         .frame(width: EntryRowSize.leading, alignment: .leading)
     }
@@ -96,14 +96,14 @@ struct EntryRow<Accessory: View>: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
                 Text(look.title)
-                    .font(.system(size: 17))
+                    .font(.app(.body))
                     .foregroundStyle(look.isTicked ? Theme.muted : Theme.text)
                     .strikethrough(look.isTicked || look.isCrossedOut)
                 if look.ringsAlarm { AlarmBadge() }
             }
             if let second = secondLine {
                 second
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
             }
         }
@@ -125,7 +125,7 @@ struct EntryRow<Accessory: View>: View {
     private func circle(_ tick: @escaping () -> Void) -> some View {
         Button(action: tick) {
             Image(systemName: look.isTicked ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 24))
+                .font(.app(.sign))
                 .foregroundStyle(look.isTicked ? Theme.accent : Theme.seed)
                 .frame(width: EntryRowSize.leading, height: EntryRowSize.height, alignment: .leading)
                 .contentShape(Rectangle())

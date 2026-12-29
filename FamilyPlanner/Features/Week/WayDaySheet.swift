@@ -49,7 +49,7 @@ struct WayDaySheet: View {
         NavigationStack {
             Form {
                 if let failure {
-                    Section { Text(failure).font(.system(size: 14, weight: .semibold)) }
+                    Section { Text(failure).font(.app(.detail, .semibold)) }
                         .accessibilityIdentifier("way-error")
                 }
                 Section(dayTitle) {
@@ -179,7 +179,7 @@ struct PersonButton: View {
                         .frame(width: 30, height: 30)
                 }
                 Text(name)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(.detail, .semibold))
                     .foregroundStyle(isSelected ? Theme.surface : Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -187,7 +187,7 @@ struct PersonButton: View {
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 84)
             .background(
-                isSelected ? Theme.accent : Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                isSelected ? Theme.accent : Theme.surface, in: Theme.card
             )
             .contentShape(Rectangle())
         }

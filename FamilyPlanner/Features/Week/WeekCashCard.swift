@@ -28,16 +28,16 @@ struct WeekCashCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Bargeld diese Woche")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
                 Text(formattedEuros(cents: total))
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.app(.heading, .bold))
                     .foregroundStyle(Theme.text)
                     .accessibilityIdentifier("week-cash-total")
                 Button { withAnimation { disclosure.toggle() } } label: {
                     Image(systemName: disclosure.isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.muted)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -50,7 +50,7 @@ struct WeekCashCard: View {
             }
             if disclosure.isExpanded {
                 Text(missing == 0 ? "Alles besorgt" : "Noch zu besorgen: \(formattedEuros(cents: missing))")
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("week-cash-missing")
             }
@@ -61,7 +61,7 @@ struct WeekCashCard: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Theme.surface, in: Theme.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("week-cash-card")
     }
@@ -70,7 +70,7 @@ struct WeekCashCard: View {
         HStack(spacing: 10) {
             Button { onToggle(entry) } label: {
                 Image(systemName: entry.isReady ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
+                    .font(.app(.sign))
                     .foregroundStyle(entry.isReady ? Theme.text : Theme.muted)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
@@ -81,12 +81,12 @@ struct WeekCashCard: View {
             .accessibilityLabel(entry.isReady ? "Als nicht besorgt markieren" : "Als besorgt markieren")
             .accessibilityIdentifier("cash-ready-\(entry.id)")
             Text("\(entry.day.shortName) · \(entry.title)")
-                .font(.system(size: 14))
+                .font(.app(.detail))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
             Spacer()
             Text(formattedEuros(cents: entry.cents))
-                .font(.system(size: 14, weight: .medium))
+                .font(.app(.detail, .medium))
                 .foregroundStyle(Theme.muted)
         }
         .opacity(entry.isReady ? 0.55 : 1)

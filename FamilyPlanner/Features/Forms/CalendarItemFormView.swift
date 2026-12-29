@@ -41,14 +41,12 @@ struct CalendarItemFormView: View {
             ScrollViewReader { scroll in
                 fields
                     // What a switch brings appears below it, and that may be below the screen.
-                    .onChange(of: form.isSeries) { _, isOn in if isOn { show(Self.weekdays, scroll) } }
+                    .onChange(of: form.isSeries) { _, isOn in if isOn { scroll.show(Self.weekdays) } }
                     .onChange(of: form.alarmMinutes != nil) { _, isOn in
-                        if isOn { show(AlarmRows.minutesRow, scroll) }
+                        if isOn { scroll.show(AlarmRows.minutesRow) }
                     }
             }
             .softFormStyle()
-            // The people are still above the keyboard while the name is typed.
-            .listSectionSpacing(.compact)
             .navigationTitle(existing == nil ? "Neuer Termin" : "Termin")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -68,25 +66,16 @@ struct CalendarItemFormView: View {
 
     private static let weekdays = "item-weekdays"
 
-    private func show(_ row: String, _ scroll: ScrollViewProxy) {
-        Task {
-            // The line has to be there before one can go to it.
-            try? await Task.sleep(for: .milliseconds(100))
-            withAnimation { scroll.scrollTo(row, anchor: .center) }
-        }
-    }
-
     private var fields: some View {
         Form {
             Section {
-                TextField("Was steht an?", text: $form.title)
-                    .font(.system(size: 18, weight: .semibold))
+                FormTitleField(prompt: "Was steht an?", text: $form.title, identifier: "item-title")
                     .focused($isNaming)
-                    .submitLabel(.done)
-                    .accessibilityIdentifier("item-title")
             }
             whenSection
-            whoSection
+            Section("Für wen") {
+                PersonChips(noneTitle: "Alle", members: members, selection: $form.assigneeId, identifier: "item")
+            }
             moreSection
             if let source {
                 MailSourceSection(source: source)
@@ -121,22 +110,6 @@ struct CalendarItemFormView: View {
             }
             DatePicker("Uhrzeit", selection: $form.time, displayedComponents: .hourAndMinute)
                 .accessibilityIdentifier("item-time")
-        }
-    }
-
-    private var whoSection: some View {
-        Section("Für wen") {
-            FlowLayout {
-                ChoiceChip(title: "Alle", isOn: form.assigneeId == nil, identifier: "item-for-all") {
-                    form.assigneeId = nil
-                }
-                ForEach(members) { member in
-                    ChoiceChip(
-                        title: member.name, isPerson: true, isOn: form.assigneeId == member.id,
-                        identifier: "item-for-\(member.name)"
-                    ) { form.assigneeId = member.id }
-                }
-            }
         }
     }
 
@@ -187,25 +160,8 @@ private struct ItemSeriesRows: View {
     let id: String
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(Weekday.allCases) { day in
-                let isOn = form.weekdays.contains(day)
-                Button {
-                    if isOn { form.weekdays.remove(day) } else { form.weekdays.insert(day) }
-                } label: {
-                    Text(day.shortName)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(isOn ? Theme.surface : Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isOn ? Theme.accent : Theme.surfaceAlt, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(day.longName)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-                .accessibilityIdentifier("weekday-\(day.shortName)")
-            }
-        }
-        .id(id)
+        WeekdayChips(selection: $form.weekdays, identifier: "weekday")
+            .id(id)
         Toggle("Endet am", isOn: $form.hasEnd)
         if form.hasEnd {
             DatePicker("Letzter Tag", selection: $form.endDate, in: form.date..., displayedComponents: .date)

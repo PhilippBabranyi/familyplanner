@@ -23,7 +23,7 @@ struct ArchivedTasksView: View {
                 }
                 if tasks.isEmpty {
                     Text("Das Archiv ist leer.")
-                        .font(.system(size: 15))
+                        .font(.app(.detail))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 90)
                         .listCard()
@@ -37,7 +37,9 @@ struct ArchivedTasksView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
             }
-            .sheet(item: $editor) { TaskFormSheet(model: model, target: $0) }
+            .sheet(item: $editor) {
+                TaskFormSheet(model: model, target: $0, today: FormDates.date(fromISO: today) ?? Date())
+            }
         }
     }
 }

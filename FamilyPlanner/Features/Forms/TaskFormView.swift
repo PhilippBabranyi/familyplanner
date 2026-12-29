@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Form for a new or an existing task.
+/// Form for a new or an existing task. Like the one of an appointment it asks for what every task needs (what, until
+/// when, who); everything else is one line each below and says what is set.
 struct TaskFormView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -13,22 +14,14 @@ struct TaskFormView: View {
     /// Recurring tasks; nil where the data source does not offer them.
     let series: TaskSeriesActions?
 
-    @State private var title: String
-    @State private var assigneeId: String?
-    @State private var hasDue: Bool
-    @State private var due: Date
-    @State private var hasTime: Bool
-    @State private var dueTime: Date
-    @State private var cash: String
-    @State private var note: String
-    @State private var alarmMinutes: Int?
+    @State private var form: TaskForm
     @State private var isSaving = false
-    @State private var repeats = false
-    @State private var rhythm = RhythmSettings()
     @State private var editingSeries: TaskSeriesDraft?
+    @FocusState private var isNaming: Bool
 
     init(
         existing: TaskItem?,
+        today: Date,
         members: [Member],
         prefill: TaskDraft? = nil,
         onSave: @escaping (TaskDraft) async -> Bool,
@@ -41,82 +34,18 @@ struct TaskFormView: View {
         self.members = members
         self.onSave = onSave
         self.onDelete = onDelete
-        // A suggestion from a mail fills the form of a new task; an existing task always wins.
-        _title = State(initialValue: existing?.title ?? prefill?.title ?? "")
-        _assigneeId = State(initialValue: existing?.assigneeId ?? prefill?.assigneeId)
-        _note = State(initialValue: existing?.note ?? prefill?.note ?? "")
-        _cash = State(initialValue: FormDates.text(fromCents: existing?.cashCents ?? prefill?.cashCents))
-        let date = FormDates.date(fromISO: existing?.dueOn ?? prefill?.dueOn)
-        _hasDue = State(initialValue: date != nil)
-        _due = State(initialValue: date ?? Date())
-        let time = (existing?.dueTime ?? prefill?.dueTime).flatMap { TimeOfDay(databaseValue: $0) }
-        _hasTime = State(initialValue: time != nil && date != nil)
-        _dueTime = State(initialValue: time.map { FormDates.date(from: $0) } ?? FormDates.date(from: .at(9, 0)))
-        _alarmMinutes = State(initialValue: existing?.alarmMinutes)
+        _form = State(initialValue: TaskForm(existing: existing, prefill: prefill, today: today))
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Was ist zu tun?", text: $title)
-                        .accessibilityIdentifier("task-title")
-                    PersonPicker(title: "Wer", noneLabel: "Niemand", members: members, selection: $assigneeId)
-                    TextField("Notiz (z. B. Formular mitbringen)", text: $note, axis: .vertical)
-                        .lineLimit(1...4)
-                        .accessibilityIdentifier("task-note")
-                }
-                if existing == nil && series != nil {
-                    Section {
-                        Toggle("Wiederholen", isOn: $repeats)
-                            .accessibilityIdentifier("task-repeat")
-                        if repeats {
-                            RhythmFields(settings: $rhythm, startsOn: due)
-                        }
+            ScrollViewReader { scroll in
+                fields
+                    .onChange(of: form.repeats) { _, isOn in if isOn { scroll.show(RhythmFields.firstRow) } }
+                    .onChange(of: form.hasTime) { _, isOn in if isOn { scroll.show(Self.timeRow) } }
+                    .onChange(of: form.alarmMinutes != nil) { _, isOn in
+                        if isOn { scroll.show(AlarmRows.minutesRow) }
                     }
-                }
-                Section {
-                    if !repeats {
-                        Toggle("Mit Datum", isOn: $hasDue)
-                    }
-                    if hasDue || repeats {
-                        DatePicker(repeats ? "Ab" : "Bis", selection: $due, displayedComponents: .date)
-                        Toggle("Mit Uhrzeit", isOn: $hasTime)
-                        if hasTime {
-                            DatePicker("Um", selection: $dueTime, displayedComponents: .hourAndMinute)
-                                .accessibilityIdentifier("task-time")
-                        }
-                    }
-                }
-                if !repeats {
-                    AlarmFields(
-                        minutes: $alarmMinutes,
-                        available: alarmAvailable,
-                        unavailableHint: "Für einen Wecker brauchst du eine Person, ein Datum und eine Uhrzeit."
-                    )
-                }
-                Section("Bargeld") {
-                    TextField("Betrag in € (optional)", text: $cash)
-                        .keyboardType(.decimalPad)
-                        .accessibilityIdentifier("task-cash")
-                }
-                if let source {
-                    MailSourceSection(source: source)
-                }
-                if let existing, let seriesId = existing.seriesId, let series {
-                    seriesSection(seriesId: seriesId, actions: series)
-                }
-                if let existing {
-                    Section {
-                        DestructiveRow(
-                            title: "Aufgabe löschen",
-                            identifier: "task-delete",
-                            confirmation: nil
-                        ) {
-                            if await onDelete(existing.id) { dismiss() }
-                        }
-                    }
-                }
             }
             .softFormStyle()
             .navigationTitle(existing == nil ? "Neue Aufgabe" : "Aufgabe")
@@ -127,10 +56,107 @@ struct TaskFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", action: save)
-                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || isSaving
-                            || (repeats && !seriesDraft.isValid))
+                        .disabled(!form.canSave || isSaving)
                         .accessibilityIdentifier("task-save")
                 }
+            }
+            // A new task begins with its name.
+            .onAppear { isNaming = form.title.isEmpty }
+        }
+    }
+
+    private static let timeRow = "task-time-row"
+
+    private var fields: some View {
+        Form {
+            Section {
+                FormTitleField(prompt: "Was ist zu tun?", text: $form.title, identifier: "task-title")
+                    .focused($isNaming)
+            }
+            whenSection
+            Section("Wer macht das?") {
+                PersonChips(
+                    noneTitle: "Niemand", members: members, selection: $form.assigneeId, identifier: "task"
+                )
+            }
+            moreSection
+            if let source {
+                MailSourceSection(source: source)
+            }
+            if let existing, let seriesId = existing.seriesId, let series {
+                seriesSection(seriesId: seriesId, actions: series)
+            }
+            if let existing {
+                Section {
+                    DestructiveRow(title: "Aufgabe löschen", identifier: "task-delete", confirmation: nil) {
+                        if await onDelete(existing.id) { dismiss() }
+                    }
+                }
+            }
+        }
+    }
+
+    private var whenSection: some View {
+        Section(form.repeats ? "Ab wann" : "Bis wann") {
+            FlowLayout {
+                if !form.repeats {
+                    ChoiceChip(title: "Ohne Datum", isOn: form.due == nil, identifier: "task-day-none") {
+                        form.due = nil
+                    }
+                }
+                ForEach(form.quickDays) { day in
+                    ChoiceChip(title: day.title, isOn: form.isOn(day), identifier: "task-day-\(day.title)") {
+                        form.due = day.date
+                    }
+                }
+                ChoiceChip(title: "Anderer Tag", isOn: form.isOnAnotherDay, identifier: "task-day-other") {
+                    form.chooseAnotherDay()
+                }
+            }
+            if let due = form.due, form.isOnAnotherDay {
+                DatePicker(
+                    "Tag", selection: Binding(get: { due }, set: { form.due = $0 }), displayedComponents: .date
+                )
+                .accessibilityIdentifier("task-date")
+            }
+        }
+    }
+
+    private var moreSection: some View {
+        Section("Mehr, nur wenn nötig") {
+            Toggle(isOn: Binding(get: { form.hasTime && form.due != nil }, set: { form.hasTime = $0 })) {
+                FormLineLabel(
+                    title: "Uhrzeit", systemImage: "clock", hint: form.due == nil ? "Dafür oben einen Tag wählen" : nil
+                )
+            }
+            .disabled(form.due == nil)
+            .accessibilityIdentifier("task-has-time")
+            if form.hasTime, form.due != nil {
+                DatePicker("Um", selection: $form.time, displayedComponents: .hourAndMinute)
+                    .accessibilityIdentifier("task-time")
+                    .id(Self.timeRow)
+            }
+            // A task that repeats has no note of its own.
+            if !form.repeats {
+                FormLine(title: "Notiz", systemImage: "text.alignleft", empty: "keine", text: $form.note, wraps: true)
+                    .accessibilityIdentifier("task-note")
+            }
+            FormLine(title: "Bargeld", systemImage: "eurosign", empty: "keins", text: $form.cash, unit: "€")
+                .keyboardType(.decimalPad)
+                .accessibilityIdentifier("task-cash")
+            if existing == nil && series != nil {
+                Toggle(isOn: $form.repeats) { FormLineLabel(title: "Wiederholen", systemImage: "repeat") }
+                    .accessibilityIdentifier("task-repeat")
+                if form.repeats {
+                    RhythmFields(settings: $form.rhythm, startsOn: form.due ?? form.today)
+                }
+            }
+            if !form.repeats {
+                AlarmRows(
+                    minutes: $form.alarmMinutes, available: form.canRing,
+                    hint: form.canRing ? nil : "Braucht eine Person mit Handy, einen Tag und eine Uhrzeit",
+                    systemImage: "alarm"
+                )
             }
         }
     }
@@ -159,55 +185,17 @@ struct TaskFormView: View {
         }
     }
 
-    /// The series that would be created if "Wiederholen" is on.
-    private var seriesDraft: TaskSeriesDraft {
-        var result = TaskSeriesDraft(
-            id: nil,
-            title: title,
-            assigneeId: assigneeId,
-            dueTime: hasTime ? FormDates.time(from: dueTime).description : nil,
-            cashCents: FormDates.cents(from: cash),
-            rhythm: rhythm.rhythm,
-            weekdays: [],
-            dayOfMonth: nil,
-            startsOn: FormDates.iso(due),
-            repeatUntil: nil
-        )
-        rhythm.fill(&result)
-        return result
-    }
-
-    /// An alarm needs a person with a phone, a date and a time.
-    private var alarmAvailable: Bool {
-        AlarmFields.ringsFor(assigneeId) && hasDue && hasTime
-    }
-
     private func save() {
         isSaving = true
-        if repeats, let series {
-            let created = seriesDraft
-            Task {
-                if await series.save(created) {
-                    Haptics.saved()
-                    dismiss()
-                }
-                isSaving = false
-            }
-            return
-        }
-        let draft = TaskDraft(
-            id: existing?.id,
-            title: title,
-            assigneeId: assigneeId,
-            dueOn: hasDue ? FormDates.iso(due) : nil,
-            cashCents: FormDates.cents(from: cash),
-            dueTime: hasDue && hasTime ? FormDates.time(from: dueTime).description : nil,
-            alarmMinutes: alarmAvailable ? alarmMinutes : nil,
-            source: existing == nil ? source : nil,
-            note: TaskDraft.cleanedNote(note)
-        )
+        let form = self.form
         Task {
-            if await onSave(draft) {
+            let saved: Bool
+            if form.repeats, let series {
+                saved = await series.save(form.series)
+            } else {
+                saved = await onSave(form.draft(id: existing?.id, source: source))
+            }
+            if saved {
                 Haptics.saved()
                 dismiss()
             }

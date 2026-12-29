@@ -70,7 +70,7 @@ struct AlarmRows: View {
         if blocked {
             VStack(alignment: .leading, spacing: 8) {
                 Text(AlarmFields.settingsHint)
-                    .font(.system(size: 14))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.pickupOpen)
                 Button("iOS-Einstellungen öffnen") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }

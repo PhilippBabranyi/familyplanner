@@ -65,6 +65,22 @@ final class AppNavigationTests: XCTestCase {
         }
     }
 
+    /// The bell stands beside the name of a page, and on top of another page beside the way back.
+    func testOnlyAnOpenListAndAPageUnderMoreLieOnTopOfAnother() {
+        var navigation = AppNavigation()
+        for page in Route.tabs {
+            navigation.select(page)
+            XCTAssertFalse(navigation.isOnSubpage, "\(page)")
+        }
+        navigation.select(.lists)
+        navigation.listPath = [shopping]
+        XCTAssertTrue(navigation.isOnSubpage)
+        navigation.select(.week)
+        XCTAssertFalse(navigation.isOnSubpage, "the list is still open, but not seen")
+        navigation.open(.diagnosis)
+        XCTAssertTrue(navigation.isOnSubpage)
+    }
+
     func testAPageOfTheMenuOpensDirectly() {
         var navigation = AppNavigation()
         navigation.open(.tasks)

@@ -10,26 +10,24 @@ extension WeekView {
         let number = model.shownDayNumber(day)
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(isToday ? "Heute" : day.longName)
-                .font(Theme.display(20))
+                .font(.app(.heading, .semibold))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("heading-\(day.shortName)")
             Text(isToday ? "\(day.shortName) \(number)." : "\(number).")
-                .font(.system(size: 15))
+                .font(.app(.detail))
                 .foregroundStyle(Theme.muted)
             Spacer(minLength: 0)
             if let forecast = weather.weather(on: dayText(day)) {
                 Text(forecast.appLine)
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
                     .minimumScaleFactor(0.8)
                     .accessibilityIdentifier("weather-line")
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 4)
-        .padding(.top, 14)
-        .padding(.bottom, 6)
+        .groupHeading()
     }
 
     @ViewBuilder
@@ -44,7 +42,7 @@ extension WeekView {
             heading(row.day)
         case .empty:
             Text(EmptyTexts.emptyDay)
-                .font(.system(size: 15))
+                .font(.app(.detail))
                 .foregroundStyle(Theme.muted)
                 .padding(.horizontal, 4)
                 .padding(.bottom, 6)
@@ -199,7 +197,7 @@ struct AskMenu: View {
             }
         } label: {
             Text(way.question)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.badge)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)

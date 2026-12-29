@@ -12,7 +12,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Nichts. Die sechs Design-Pakete (60 bis 65) sind fertig, siehe „Erledigt".
+- Nichts. Die sieben Design-Pakete (60 bis 65 und 67) sind fertig, siehe „Erledigt".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -177,7 +177,11 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
-- **59** Redesign und Review der Oberfläche: Durchsicht am 28.12., umgesetzt in den sechs Paketen 60 bis 65. Die Regeln daraus
+- **67** Design-Paket 7, Feinschliff (#173): Das Aufgaben-Formular ist so kurz wie das Termin-Formular (Was, Bis wann, Wer macht
+  das, der Rest je eine Zeile unter „Mehr, nur wenn nötig"), auch die anderen Formulare nutzen dieselben Bausteine. Eine
+  Schrift ohne Serifen, sieben feste Größen statt fünfzehn, zwei Formen statt fünf Eckenrundungen; der Linter lässt nichts
+  anderes mehr zu. Mehr Luft unter dem Namen jeder Seite, zwischen den Tagen der Woche und zwischen den Personen der Aufgaben.
+- **59** Redesign und Review der Oberfläche: Durchsicht am 28.12., umgesetzt in den Paketen 60 bis 65 und 67. Die Regeln daraus
   stehen als Leitplanken in `CLAUDE.md` („App look and feel").
 - **65** Design-Paket 6, Aufgaben mit einer Zeile (#172): Jede Aufgabe ist eine Zeile mit Kreis, Titel und Fälligkeit, sortiert
   nach Fälligkeit; „überfällig seit Freitag" steht oben und ist rot. Neue Aufgaben stehen unter „Wer macht das?"

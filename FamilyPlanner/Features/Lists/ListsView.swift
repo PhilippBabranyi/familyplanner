@@ -48,7 +48,7 @@ struct ListsView: View {
             .id(Self.top)
             if model.lists.isEmpty {
                 Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, minHeight: 90)
@@ -96,7 +96,7 @@ struct ListsView: View {
         HStack(spacing: 10) {
             kindMenu
             TextField("Neue Liste", text: $draft)
-                .font(.system(size: 15))
+                .font(.app(.detail))
                 .submitLabel(.done)
                 .focused($isNaming)
                 .onSubmit(create)
@@ -106,7 +106,7 @@ struct ListsView: View {
                 .accessibilityIdentifier("lists-input")
             Button(action: create) {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.app(.heading, .bold))
                     .foregroundStyle(Theme.surface)
                     .frame(width: 52, height: 52)
                     .background(Theme.accent, in: Circle())
@@ -130,7 +130,7 @@ struct ListsView: View {
             }
         } label: {
             Image(systemName: newKind.systemImage)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.app(.body, .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(width: 52, height: 52)
                 .background(Theme.surface, in: Circle())
@@ -143,16 +143,16 @@ struct ListsView: View {
         // A tap gesture, not a Button: a Button would also fire when the finger lifts after a swipe.
         HStack(spacing: 12) {
             Image(systemName: list.kind.systemImage)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.app(.body, .semibold))
                 .foregroundStyle(Theme.muted)
                 .frame(width: 22)
                 .accessibilityHidden(true)
             Text(list.name)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.app(.detail, .semibold))
                 .foregroundStyle(Theme.text)
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.muted)
         }
         .padding(.horizontal, 20)

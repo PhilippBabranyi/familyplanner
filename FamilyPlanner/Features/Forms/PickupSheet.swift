@@ -39,9 +39,9 @@ struct PickupSheet: View {
             Form {
                 if let message = model.errorMessage {
                     Section {
-                        Text(message).font(.system(size: 14, weight: .semibold))
+                        Text(message).font(.app(.detail, .semibold))
                         if let detail = model.errorDetail {
-                            Text(detail).font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text(detail).font(.app(.small)).foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityIdentifier("pickup-error")

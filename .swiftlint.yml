@@ -16,3 +16,18 @@ identifier_name:
     - id
     - x
     - y
+
+# One voice for the whole app: the sizes, the corners and the font are named in one place.
+custom_rules:
+  text_size:
+    included: "FamilyPlanner/.*\\.swift"
+    excluded: "FamilyPlanner/Design/TextSize\\.swift"
+    regex: '\.system\(size:|design: \.serif'
+    message: "Use Font.app(...) with a TextSize, so that all pages have the same sizes and no serifs."
+    severity: error
+  corner_radius:
+    included: "FamilyPlanner/.*\\.swift"
+    excluded: "FamilyPlanner/Design/Theme\\.swift"
+    regex: 'RoundedRectangle\(cornerRadius:|\.cornerRadius\('
+    message: "Use Theme.card or a Capsule, so that there are only two shapes."
+    severity: error

@@ -8,13 +8,13 @@ struct UndoBar: View {
     var body: some View {
         HStack(spacing: 12) {
             Text("„\(title)“ gelöscht")
-                .font(.system(size: 15))
+                .font(.app(.detail))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
             Spacer(minLength: 8)
             Button(action: onUndo) {
                 Text("Rückgängig")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(.detail, .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

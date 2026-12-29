@@ -34,7 +34,7 @@ struct SuggestionsSheet: View {
                     }
                     if inbox.suggestions.isEmpty && week.openPickups().isEmpty {
                         Text("Nichts Neues. Die Mails sind alle erledigt. 🎉")
-                            .font(.system(size: 16))
+                            .font(.app(.body))
                             .foregroundStyle(Theme.muted)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, minHeight: 140)
@@ -86,6 +86,7 @@ struct SuggestionsSheet: View {
         case .task:
             TaskFormView(
                 existing: nil,
+                today: week.today,
                 members: members,
                 prefill: SuggestionDrafts.task(from: suggestion),
                 onSave: { draft in
@@ -146,19 +147,19 @@ private struct SuggestionCard: View {
                 Image(systemName: suggestion.kind == .event ? "calendar" : "checkmark.square")
                     .foregroundStyle(Theme.accent)
                 Text(suggestion.kind == .event ? "Termin" : "Aufgabe")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
             }
             Text(suggestion.title)
-                .font(Theme.display(21))
+                .font(.app(.heading, .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if !facts.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(facts, id: \.self) { fact in
                         Text(fact)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.app(.small, .semibold))
                             .foregroundStyle(Theme.text)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 30)
@@ -167,21 +168,21 @@ private struct SuggestionCard: View {
                 }
             }
             Text(suggestion.summary)
-                .font(.system(size: 15))
+                .font(.app(.detail))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("Von \(suggestion.sender)")
-                .font(.system(size: 12))
+                .font(.app(.small))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(1)
             Text("Betreff: \(suggestion.subject)")
-                .font(.system(size: 12))
+                .font(.app(.small))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(2)
             HStack(spacing: 8) {
                 Button(action: accept) {
                     Text("Übernehmen")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.surface)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
@@ -191,7 +192,7 @@ private struct SuggestionCard: View {
                 .accessibilityIdentifier("suggestion-accept-\(suggestion.id)")
                 Button(action: dismiss) {
                     Text("Brauche ich nicht")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
@@ -203,7 +204,7 @@ private struct SuggestionCard: View {
                 if suggestion.link != nil {
                     Button(action: openMail) {
                         Image(systemName: "envelope")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.app(.body, .semibold))
                             .foregroundStyle(Theme.accent)
                             .frame(width: 44, height: 44)
                             .background(Theme.surface, in: Circle())
@@ -216,7 +217,7 @@ private struct SuggestionCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .background(Theme.sageLight, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .background(Theme.sageLight, in: Theme.card)
     }
 
     /// Date, time and amount as small chips.

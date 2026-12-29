@@ -10,21 +10,17 @@ struct NotificationsView: View {
 
     var body: some View {
         List {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Benachrichtigungen")
-                    .font(Theme.display(32))
-                    .foregroundStyle(Theme.text)
+            SubpageHead(title: "Benachrichtigungen") {
                 Text("Das gilt nur für dich. Die Uhrzeiten sind für alle gleich.")
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                 if let message = model.errorMessage {
                     Text(message)
-                        .font(.system(size: 13))
+                        .font(.app(.small))
                         .foregroundStyle(Theme.pickupOpen)
                         .accessibilityIdentifier("notifications-error")
                 }
             }
-            .listCard(top: 8)
             ForEach(PushKind.allCases) { kind in
                 row(kind).listCard()
                 if kind == .occasions { occasionDaysRow.listCard() }
@@ -41,9 +37,9 @@ struct NotificationsView: View {
     private var occasionDaysRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Anlässe: wie früh").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("Anlässe: wie früh").font(.app(.body, .semibold)).foregroundStyle(Theme.text)
                 Text("Gilt für dich. Am Tag selbst kommt immer eine Erinnerung.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    .font(.app(.small)).foregroundStyle(Theme.muted)
             }
             Spacer()
             Picker("Anlässe: wie früh", selection: Binding(
@@ -61,7 +57,7 @@ struct NotificationsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.surface, in: Theme.card)
     }
 
     private func row(_ kind: PushKind) -> some View {
@@ -70,14 +66,14 @@ struct NotificationsView: View {
             set: { value in Task { await model.set(kind, enabled: value) } }
         )) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(kind.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
-                Text(kind.detail).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(kind.title).font(.app(.body, .semibold)).foregroundStyle(Theme.text)
+                Text(kind.detail).font(.app(.small)).foregroundStyle(Theme.muted)
             }
         }
         .tint(Theme.accent)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.surface, in: Theme.card)
         .accessibilityIdentifier("push-\(kind.rawValue)")
     }
 }

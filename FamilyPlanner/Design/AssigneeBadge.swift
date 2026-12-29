@@ -8,10 +8,10 @@ struct AssigneeBadge: View {
         Group {
             if let assignee {
                 Text(String(assignee.prefix(1)).uppercased())
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.app(.small, .bold))
             } else {
                 Image(systemName: "person.2.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .accessibilityLabel("Familie")
             }
         }

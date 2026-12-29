@@ -34,10 +34,9 @@ struct ListItemForm: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name", text: $draft.name)
-                        .accessibilityIdentifier("list-form-name")
-                    TextField("Menge (z. B. 3x)", text: $draft.quantity)
-                    TextField("Notiz", text: $draft.note)
+                    FormTitleField(prompt: "Name", text: $draft.name, identifier: "list-form-name")
+                    FormLine(title: "Menge", systemImage: "number", empty: "z. B. 3x", text: $draft.quantity)
+                    FormLine(title: "Notiz", systemImage: "text.alignleft", empty: "keine", text: $draft.note)
                 }
                 Section("Überschrift") {
                     TextField("z. B. Kleidung", text: $draft.section)
@@ -50,13 +49,13 @@ struct ListItemForm: View {
                 }
                 if !members.isEmpty {
                     Section("Für wen") {
-                        Picker("Person", selection: $draft.assigneeId) {
-                            Text("Niemand").tag(String?.none)
-                            ForEach(members) { Text($0.name).tag(String?.some($0.id)) }
-                        }
+                        PersonChips(
+                            noneTitle: "Niemand", members: members, selection: $draft.assigneeId, identifier: "list"
+                        )
                     }
                 }
             }
+            .softFormStyle()
             .navigationTitle(existing == nil ? "Neuer Eintrag" : "Eintrag bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

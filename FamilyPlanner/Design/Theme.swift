@@ -36,8 +36,7 @@ enum Theme {
     static let badgeLight = Color(hex: 0xF6E3DD)
     static let shadow = Color.black.opacity(0.12)
 
-    /// Headline font. A serif system font for now; a custom font can be bundled later.
-    static func display(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .semibold, design: .serif)
-    }
+    /// Everything that is not a capsule or a circle has these round corners: cards, tiles, the days of the strip.
+    static let cornerRadius: CGFloat = 24
+    static let card = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 }

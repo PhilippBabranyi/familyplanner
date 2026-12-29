@@ -42,7 +42,7 @@ struct ListDetailView: View {
                     section.title, id: "list-section-\(section.title)", count: section.items.count,
                     folded: folding.isCollapsed(section.title)
                 ) { folding.toggle(section.title) }
-                .listCard(top: 6)
+                .listCard(top: Space.belowHeading)
                 if !folding.isCollapsed(section.title) {
                     ForEach(section.items) { item in itemRow(item, in: section.items) }
                         .onMove { offsets, destination in
@@ -55,7 +55,7 @@ struct ListDetailView: View {
                     list.kind.doneTitle, id: "list-done-header", count: model.content.doneItems.count,
                     folded: !folding.showsDone
                 ) { folding.toggleDone() }
-                .listCard(top: 6)
+                .listCard(top: Space.belowHeading)
                 if folding.showsDone {
                     ForEach(model.content.doneItems) { item in itemRow(item, in: model.content.doneItems) }
                 }
@@ -157,7 +157,7 @@ struct ListDetailView: View {
     private var progress: some View {
         if let text = model.content.progressText(for: list.kind) {
             Text(text)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
@@ -170,16 +170,17 @@ struct ListDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     Image(systemName: list.kind.systemImage)
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.app(.heading, .semibold))
                         .foregroundStyle(Theme.muted)
                         .accessibilityHidden(true)
                     // A long name breaks into two lines or shrinks a little, it never pushes anything out.
                     Text(current.name)
-                        .font(Theme.display(32))
+                        .font(.app(.title, .bold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     ListMenu(
                         model: model, list: current, editMode: $editMode, askToMakeTasks: $askToMakeTasks,
@@ -193,14 +194,14 @@ struct ListDetailView: View {
                     HStack(spacing: 10) {
                         ProgressView().tint(Theme.accent)
                         Text("Ich sortiere …")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.app(.detail, .semibold))
                             .foregroundStyle(Theme.text)
                     }
                     .accessibilityElement(children: .combine)
                 }
                 if let notice = model.notice {
                     Text(notice)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
@@ -209,7 +210,7 @@ struct ListDetailView: View {
                 }
                 if model.content.items.isEmpty {
                     Text("Noch keine Einträge. Schreib unten auf, was fehlt.")
-                        .font(.system(size: 15))
+                        .font(.app(.detail))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 90)
                         .accessibilityIdentifier("list-empty")

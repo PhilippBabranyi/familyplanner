@@ -22,8 +22,7 @@ struct OccasionFormSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name", text: $draft.name)
-                        .accessibilityIdentifier("occasion-name")
+                    FormTitleField(prompt: "Name", text: $draft.name, identifier: "occasion-name")
                     Picker("Art", selection: $draft.kind) {
                         ForEach(OccasionKind.allCases) { kind in
                             Text("\(kind.symbol) \(kind.title)").tag(kind)

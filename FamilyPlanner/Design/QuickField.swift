@@ -15,11 +15,11 @@ struct QuickField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "plus")
-                .font(.system(size: 17, weight: .bold))
+                .font(.app(.body, .bold))
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
             TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Theme.muted))
-                .font(.system(size: 17))
+                .font(.app(.body))
                 .foregroundStyle(Theme.text)
                 .focused($isTyping)
                 .submitLabel(.return)

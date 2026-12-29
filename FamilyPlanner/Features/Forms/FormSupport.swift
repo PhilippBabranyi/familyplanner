@@ -43,6 +43,8 @@ extension View {
             // Switches that are on have the green of the app, not the brighter one of the system.
             .tint(Theme.accent)
             .scrollDismissesKeyboard(.interactively)
+            // The people are still above the keyboard while the name is typed.
+            .listSectionSpacing(.compact)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -53,23 +55,6 @@ extension View {
                     }
                 }
             }
-    }
-}
-
-/// Picker for a family member. Nil means nobody in particular.
-struct PersonPicker: View {
-    let title: String
-    let noneLabel: String
-    let members: [Member]
-    @Binding var selection: String?
-
-    var body: some View {
-        Picker(title, selection: $selection) {
-            Text(noneLabel).tag(String?.none)
-            ForEach(members) { member in
-                Text(member.name).tag(Optional(member.id))
-            }
-        }
     }
 }
 

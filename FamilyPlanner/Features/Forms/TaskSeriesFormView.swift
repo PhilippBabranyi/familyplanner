@@ -42,26 +42,27 @@ struct TaskSeriesFormView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Was ist zu tun?", text: $title)
-                        .accessibilityIdentifier("series-title")
-                    PersonPicker(title: "Wer", noneLabel: "Niemand", members: members, selection: $assigneeId)
+                    FormTitleField(prompt: "Was ist zu tun?", text: $title, identifier: "series-title")
                 }
                 Section("Wiederholung") {
                     DatePicker("Ab", selection: $startsOn, displayedComponents: .date)
                     RhythmFields(settings: $rhythm, startsOn: startsOn)
-                    Toggle("Mit Uhrzeit", isOn: $hasTime)
+                }
+                Section("Wer macht das?") {
+                    PersonChips(noneTitle: "Niemand", members: members, selection: $assigneeId, identifier: "series")
+                }
+                Section("Mehr, nur wenn nötig") {
+                    Toggle(isOn: $hasTime) { FormLineLabel(title: "Uhrzeit", systemImage: "clock") }
                     if hasTime {
                         DatePicker("Um", selection: $time, displayedComponents: .hourAndMinute)
                     }
-                }
-                Section("Bargeld") {
-                    TextField("Betrag in € (optional)", text: $cash)
+                    FormLine(title: "Bargeld", systemImage: "eurosign", empty: "keins", text: $cash, unit: "€")
                         .keyboardType(.decimalPad)
                 }
                 Section {
                     Text("Beim Sichern werden die noch offenen, künftigen Aufgaben dieser Wiederholung neu angelegt. "
                         + "Erledigte bleiben, wie sie sind.")
-                        .font(.system(size: 13))
+                        .font(.app(.small))
                         .foregroundStyle(Theme.muted)
                 }
             }

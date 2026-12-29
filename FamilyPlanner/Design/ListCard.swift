@@ -13,10 +13,11 @@ extension View {
     /// A row that is a piece of a card together with its neighbours: round corners only at the first and the last one,
     /// a fine line in between.
     func cardPiece(isFirst: Bool, isLast: Bool, lineInset: CGFloat = EntryRowSize.leading) -> some View {
-        padding(.horizontal, 16)
+        let top = isFirst ? Theme.cornerRadius : 0, bottom = isLast ? Theme.cornerRadius : 0
+        return padding(.horizontal, 16)
             .background(Theme.surface, in: UnevenRoundedRectangle(
-                topLeadingRadius: isFirst ? 24 : 0, bottomLeadingRadius: isLast ? 24 : 0,
-                bottomTrailingRadius: isLast ? 24 : 0, topTrailingRadius: isFirst ? 24 : 0, style: .continuous
+                topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
+                topTrailingRadius: top, style: .continuous
             ))
             .overlay(alignment: .top) {
                 if !isFirst {
@@ -66,13 +67,13 @@ struct FoldHeader: View {
         Button(action: toggle) {
             HStack(spacing: 6) {
                 Text(title.uppercased())
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.app(.small, .bold))
                     .tracking(1.2)
                 Text("· \(count)")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.small, .semibold))
                 Spacer()
                 Image(systemName: folded ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.app(.small, .bold))
             }
             .foregroundStyle(Theme.muted)
             .padding(.horizontal, 8)

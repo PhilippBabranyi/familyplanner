@@ -92,14 +92,14 @@ struct AbsenceFormSheet: View {
     private var form: some View {
         Form {
             Section {
-                TextField("Wofür (z. B. Urlaub)", text: $draft.label)
+                FormTitleField(prompt: "Wofür (z. B. Urlaub)", text: $draft.label, identifier: "absence-label")
                 DatePicker("Von", selection: binding(\.startsOn), displayedComponents: .date)
                 DatePicker("Bis", selection: binding(\.endsOn), in: firstDay..., displayedComponents: .date)
             }
             if let hint = model.holidayHint(for: draft) {
                 Section {
                     Text(hint)
-                        .font(.system(size: 13))
+                        .font(.app(.small))
                         .foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("absence-holiday-hint")
                 }
@@ -199,7 +199,7 @@ private struct AffectedAppointmentsList: View {
         Form {
             Section {
                 Text("Diese Termine und Aufgaben liegen in der Abwesenheit. Entscheide für jeden einzeln.")
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
                 HStack {
                     Button("Alle ausgefallen") { setAll(.cancel) }
@@ -207,13 +207,13 @@ private struct AffectedAppointmentsList: View {
                     Button("Alle bleiben") { setAll(.keep) }
                 }
                 .buttonStyle(.borderless)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
             }
             ForEach(tasks) { task in
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Aufgabe: \(task.title) · bis \(Self.dayText(task.dueOn))")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.app(.detail, .semibold))
                         Picker("Entscheidung", selection: binding(for: task)) {
                             Text("Bleibt").tag(TaskDecision.keep)
                             Text("Nach der Rückkehr").tag(TaskDecision.moveToReturn)
@@ -228,7 +228,7 @@ private struct AffectedAppointmentsList: View {
                     VStack(alignment: .leading, spacing: 8) {
                         let when = "\(Self.dayText(appointment.day)), \(appointment.time.description)"
                         Text("\(appointment.title) · \(when)")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.app(.detail, .semibold))
                         Picker("Entscheidung", selection: binding(for: appointment)) {
                             Text("Bleibt").tag(AbsenceDecision.keep)
                             Text("Ausgefallen").tag(AbsenceDecision.cancel)

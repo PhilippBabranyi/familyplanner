@@ -8,7 +8,7 @@ struct BellButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: count > 0 ? "bell.fill" : "bell")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.app(.heading, .semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(width: 48, height: 48)
                 .background(Theme.surface, in: Circle())
@@ -16,7 +16,7 @@ struct BellButton: View {
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
                         Text("\(min(count, 99))")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.app(.small, .bold))
                             .foregroundStyle(Theme.surface)
                             .padding(.horizontal, 6)
                             .frame(minWidth: 20, minHeight: 20)

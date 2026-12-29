@@ -10,11 +10,14 @@ struct TaskEditorTarget: Identifiable {
 struct TaskFormSheet: View {
     @ObservedObject var model: TasksViewModel
     let target: TaskEditorTarget
+    /// For "Heute" and "Morgen".
+    let today: Date
     @State private var members: [Member] = []
 
     var body: some View {
         TaskFormView(
             existing: target.task,
+            today: today,
             members: members,
             onSave: { await model.save($0) },
             onDelete: { await model.delete(id: $0) },

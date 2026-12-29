@@ -37,7 +37,7 @@ struct NewFlow: ViewModifier {
                 item: $task,
                 // Home and the week show the tasks too.
                 onDismiss: { Task { await week.load() } },
-                content: { TaskFormSheet(model: tasks, target: $0) }
+                content: { TaskFormSheet(model: tasks, target: $0, today: week.today) }
             )
             .sheet(item: $item) { ItemFormSheet(model: week, target: $0) }
             .sheet(item: $absence) { AbsenceFormSheet(model: week, defaultDate: $0.date) }

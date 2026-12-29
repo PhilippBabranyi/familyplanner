@@ -12,19 +12,19 @@ struct OpenPickupCard: View {
             HStack(spacing: 8) {
                 Circle().fill(Theme.pickupOpen).frame(width: 10, height: 10)
                 Text(label)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
             }
             Text(pickup.isToday ? "Wer holt heute um \(pickup.time) ab?" : "Wer holt morgen um \(pickup.time) ab?")
-                .font(Theme.display(21))
+                .font(.app(.heading, .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 ForEach(accounts) { member in
                     Button { choose(member) } label: {
                         Text("\(member.name) holt ab")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.app(.detail, .semibold))
                             .foregroundStyle(Theme.text)
                             .padding(.horizontal, 16)
                             .frame(minHeight: 44)
@@ -38,7 +38,7 @@ struct OpenPickupCard: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .background(Theme.butter.opacity(0.7), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .background(Theme.butter.opacity(0.7), in: Theme.card)
         .accessibilityIdentifier("open-pickup-\(pickup.dayText)")
     }
 }

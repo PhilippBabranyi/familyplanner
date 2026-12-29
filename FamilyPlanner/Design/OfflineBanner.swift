@@ -7,7 +7,7 @@ struct OfflineBanner: View {
     var body: some View {
         if let since = status.staleSince {
             Text(OfflineBanner.text(since: since))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)

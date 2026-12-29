@@ -30,9 +30,9 @@ struct OccasionsView: View {
                     .accessibilityIdentifier("occasions-search-clear")
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Theme.surface, in: Capsule())
             Picker("Reihenfolge", selection: $orderRaw) {
                 ForEach(OccasionOrder.allCases) { Text($0.title).tag($0.rawValue) }
             }
@@ -43,16 +43,13 @@ struct OccasionsView: View {
 
     var body: some View {
         List {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Anlässe")
-                    .font(Theme.display(36))
-                    .foregroundStyle(Theme.text)
+            SubpageHead(title: "Anlässe") {
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
                 Button { showsContacts = true } label: {
                     Label("Aus Kontakten importieren", systemImage: "person.crop.circle.badge.plus")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.muted)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -61,10 +58,9 @@ struct OccasionsView: View {
                 .accessibilityIdentifier("occasions-import")
                 if !model.occasions.isEmpty { searchAndOrder }
             }
-            .listCard(top: 8)
             if model.occasions.isEmpty, model.hasLoaded {
                 Text("Noch kein Anlass. Lege mit dem Plus den ersten an, zum Beispiel einen Geburtstag.")
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, minHeight: 90)
@@ -73,7 +69,7 @@ struct OccasionsView: View {
             }
             if !model.occasions.isEmpty, shown.isEmpty {
                 Text("Kein Anlass gefunden.")
-                    .font(.system(size: 15))
+                    .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 60)
                     .accessibilityIdentifier("occasions-no-match")
@@ -116,25 +112,25 @@ private struct OccasionListRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(occasion.kind.symbol).font(.system(size: 28))
+            Text(occasion.kind.symbol).font(.app(.sign))
             VStack(alignment: .leading, spacing: 2) {
                 Text(occasion.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.app(.body, .semibold))
                     .foregroundStyle(Theme.text)
                 Text(OccasionFormat.dayAndMonth(occasion))
-                    .font(.system(size: 13))
+                    .font(.app(.small))
                     .foregroundStyle(Theme.muted)
             }
             Spacer()
             Text(dayText)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.surface, in: Theme.card)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("occasion-\(occasion.name)")
     }

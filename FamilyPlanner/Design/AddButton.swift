@@ -8,7 +8,7 @@ struct AddButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "plus")
-                .font(.system(size: 24, weight: .bold))
+                .font(.app(.sign, .bold))
                 .foregroundStyle(Theme.surface)
                 .frame(width: BottomBar.height, height: BottomBar.height)
                 .background(Theme.accent, in: Circle())

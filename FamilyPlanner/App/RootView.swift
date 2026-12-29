@@ -72,7 +72,7 @@ struct RootView: View {
         .sheet(
             item: $taskEditor,
             onDismiss: { Task { await week.load() } },
-            content: { TaskFormSheet(model: tasks, target: $0) }
+            content: { TaskFormSheet(model: tasks, target: $0, today: week.today) }
         )
         .sheet(item: $itemEditor) { ItemFormSheet(model: week, target: $0) }
         .task { await auth.start() }
@@ -148,14 +148,15 @@ struct RootView: View {
             openAppointment: { itemEditor = ItemEditorTarget(item: $0, defaultDate: week.today) },
             signOut: { Task { await auth.signOut() } }
         )
-        // Always at the same place at the top right, also while a page slides in.
+        // Always at the top right, also while a page slides in.
         bell
             .padding(.trailing, BottomBar.margin)
-            .padding(.top, PageFrame.bellTop)
+            .padding(.top, PageFrame.bellTop(onSubpage: navigation.isOnSubpage))
+            .animation(.default, value: navigation.isOnSubpage)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         UndoOverlay(
             week: week, tasks: tasks, lists: lists, occasions: occasions,
-            isAboveField: navigation.tab == .lists && !navigation.listPath.isEmpty
+            isAboveField: navigation.tab == .lists && navigation.isOnSubpage
         )
         BottomControls(selection: navigation.tab, select: select) {
             // In the week a new appointment begins with the day that is looked at.

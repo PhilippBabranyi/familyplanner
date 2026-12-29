@@ -9,7 +9,7 @@ struct PageTitle<Accessory: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(text)
-                .font(Theme.display(36))
+                .font(.app(.title, .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -19,11 +19,33 @@ struct PageTitle<Accessory: View>: View {
         }
         .frame(minHeight: 44)
         .padding(.trailing, PageFrame.bellRoom)
+        .padding(.bottom, Space.belowTitle)
     }
 }
 
 extension PageTitle where Accessory == EmptyView {
     init(_ text: String) {
         self.init(text: text) { EmptyView() }
+    }
+}
+
+/// The top of a page that lies on top of another one: its name below the way back, and what belongs to it. The entries
+/// begin at the same distance on every such page.
+struct SubpageHead<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(.app(.title, .bold))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+        .padding(.bottom, Space.belowTitle)
+        .listCard(top: 8)
     }
 }
