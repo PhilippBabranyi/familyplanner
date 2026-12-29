@@ -51,7 +51,9 @@ final class SwipeDeleteTests: XCTestCase {
         let app = launch()
         app.buttons["tab-more"].tap()
         app.buttons["open-occasions"].tap()
-        let anna = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Anna Test")).firstMatch
+        // Only in the list: the offer to take it back says the name as well.
+        let anna = app.collectionViews["screen-occasions"].staticTexts
+            .matching(NSPredicate(format: "label CONTAINS %@", "Anna Test")).firstMatch
         XCTAssertTrue(anna.waitForExistence(timeout: 5))
         delete(anna, in: app)
         // The offer stays while one goes to another page.

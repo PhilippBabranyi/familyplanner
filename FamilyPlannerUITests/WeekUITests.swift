@@ -157,7 +157,11 @@ final class WeekUITests: XCTestCase {
         app.buttons["Löschen"].firstMatch.tap()
         XCTAssertTrue(app.buttons["entry-form"].waitForNonExistence(timeout: 5), "gone at once, without a question")
         app.buttons["undo-button"].tap()
-        XCTAssertTrue(app.entry("Formular abgeben").waitForExistence(timeout: 5), "and back again")
+        // It is a new entry with the same details; in the week the time is said first.
+        let back = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'entry-' AND label CONTAINS 'Formular abgeben'"
+        )).firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "and back again")
     }
 
     // MARK: The names of the pages

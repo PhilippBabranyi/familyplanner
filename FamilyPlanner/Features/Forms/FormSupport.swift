@@ -40,6 +40,8 @@ extension View {
         scrollContentBackground(.hidden)
             .background(Theme.background)
             .environment(\.locale, Locale(identifier: "de_DE"))
+            // Switches that are on have the green of the app, not the brighter one of the system.
+            .tint(Theme.accent)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
