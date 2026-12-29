@@ -12,6 +12,8 @@ final class ListsViewModel: ObservableObject {
     /// The AI's proposal for the open list; shown as a preview until the person agrees or cancels.
     @Published var sortProposal: ListSortProposal?
     @Published var isSorting = false
+    /// The plus asked for a new list: the page puts the cursor into the field for its name.
+    @Published var asksForNewList = false
     /// How much is still open, by list id: the news on Home. Lists without open items are missing.
     @Published private(set) var openCounts: [String: Int] = [:]
 
@@ -22,6 +24,8 @@ final class ListsViewModel: ObservableObject {
     /// Items that were deleted here. An answer that was asked for before the deletion must not bring them back.
     var deletedItemIds: Set<String> = []
     var openListId: String?
+    /// The last entry that was typed; the next one waits for it.
+    var lastQuickAdd: Task<CustomListItem?, Never>?
 
     init(source: FamilyDataSource) {
         self.source = source
@@ -154,21 +158,6 @@ final class ListsViewModel: ObservableObject {
             return true
         } catch {
             errorMessage = "Die Liste konnte nicht gelöscht werden."
-            return false
-        }
-    }
-
-    @discardableResult
-    func add(_ draft: CustomListItemDraft, to list: CustomList) async -> Bool {
-        guard var cleaned = draft.cleaned else { return false }
-        if cleaned.section.isEmpty { cleaned.section = list.kind.defaultSection(for: cleaned.name) }
-        do {
-            content.items.append(try await source.addListItem(listId: list.id, draft: cleaned))
-            errorMessage = nil
-            await afterChange?()
-            return true
-        } catch {
-            errorMessage = "Der Eintrag konnte nicht hinzugefügt werden."
             return false
         }
     }

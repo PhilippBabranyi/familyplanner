@@ -1,21 +1,19 @@
 import SwiftUI
 
-/// "Aus Zwischenablage": reads the copied text (a WhatsApp message, say) and asks for a suggestion.
+/// "Kopierter Text": reads the copied text (a WhatsApp message, say) and asks for a suggestion.
 struct PasteTextButton: View {
     @ObservedObject var inbox: InboxViewModel
+    /// The text gave something.
+    let done: () -> Void
 
     var body: some View {
         Button {
-            Task { await inbox.suggest(fromText: UIPasteboard.general.string) }
+            Task {
+                await inbox.suggest(fromText: UIPasteboard.general.string)
+                if inbox.pasteMessage == nil { done() }
+            }
         } label: {
-            Label(
-                inbox.isReadingText ? "Ich lese …" : "Aus Zwischenablage",
-                systemImage: "doc.on.clipboard"
-            )
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Theme.text)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Theme.surface, in: Capsule())
+            NewTile(title: "Kopierter Text", systemImage: "doc.on.clipboard", isBusy: inbox.isReadingText)
         }
         .buttonStyle(.plain)
         .disabled(inbox.isReadingText)
@@ -23,7 +21,7 @@ struct PasteTextButton: View {
     }
 }
 
-/// Why the last text or photo gave nothing, under the two buttons.
+/// Why what was shared from another app gave nothing.
 struct ReadMessage: View {
     @ObservedObject var inbox: InboxViewModel
 

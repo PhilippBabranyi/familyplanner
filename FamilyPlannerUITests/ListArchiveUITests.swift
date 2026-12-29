@@ -29,8 +29,8 @@ final class ListArchiveUITests: XCTestCase {
         XCTAssertTrue(shopping.waitForExistence(timeout: 5))
         shopping.tap()
 
-        XCTAssertTrue(app.buttons["list-archive"].waitForExistence(timeout: 5))
-        app.buttons["list-archive"].tap()
+        XCTAssertTrue(app.textFields["list-quick-add"].waitForExistence(timeout: 5))
+        app.chooseInListMenu("Archivieren")
         XCTAssertTrue(app.buttons["tab-lists"].waitForExistence(timeout: 5), "back at the overview")
         let header = app.buttons["lists-archive-header"]
         scrollTo(header, in: app)
@@ -54,9 +54,8 @@ final class ListArchiveUITests: XCTestCase {
         header.tap()
         scrollTo(archived, in: app)
         archived.tap()
-        XCTAssertTrue(app.buttons["list-archive"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons["list-archive"].label, "Wieder öffnen")
-        app.buttons["list-archive"].tap()
+        XCTAssertTrue(app.textFields["list-quick-add"].waitForExistence(timeout: 5))
+        app.chooseInListMenu("Wieder öffnen")
         app.backButton.tap()
         XCTAssertTrue(app.collectionViews["screen-lists"].waitForExistence(timeout: 5))
         // The overview is still scrolled down to where the archive was; the list is back at the top.

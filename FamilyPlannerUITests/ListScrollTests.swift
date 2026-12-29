@@ -19,13 +19,13 @@ final class ListScrollTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         let names = (1...20).map { "Eintrag \(String(format: "%02d", $0))" }
-        XCTAssertTrue(app.staticTexts[names[0]].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.entry(names[0]).waitForExistence(timeout: 5))
 
         // Edit the first entry and come back.
-        app.staticTexts[names[0]].tap()
+        app.entry(names[0]).tap()
         XCTAssertTrue(app.textFields["list-form-name"].waitForExistence(timeout: 5))
         app.buttons["list-form-save"].tap()
-        let first = app.staticTexts[names[0]]
+        let first = app.entry(names[0])
         XCTAssertTrue(first.waitForExistence(timeout: 5))
 
         let before = first.frame.minY

@@ -43,6 +43,9 @@ final class InboxViewModel: ObservableObject {
         }
     }
 
+    /// A new try begins without the message of the last one.
+    func clearMessage() { pasteMessage = nil }
+
     /// Sends a copied text (for example a WhatsApp message) to be read and shows the suggestion that comes back.
     /// True if the text was dealt with (it gave suggestions, had nothing to do, or cannot be sent at all), false if
     /// the server could not be reached and a later try makes sense.

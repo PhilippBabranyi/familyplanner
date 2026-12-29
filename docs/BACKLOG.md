@@ -12,32 +12,23 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- **63** Design-Paket 4 (Woche am Stück), siehe „Design-Pakete".
+- **64** Design-Paket 5 (Schnell eintragen), siehe „Design-Pakete".
 
 ## Design-Pakete (60 bis 65)
 
 Ergebnis der Durchsicht der Oberfläche vom 28.12. (Punkt 59). Farben, Pusteblume und ruhiger Stil bleiben, die Bedienung
 wird auf jeder Seite gleich. Jedes Paket ist ein eigener Pull Request mit Tests und für sich nutzbar. Reihenfolge wie hier.
-SQL braucht nur „Ganzer Tag" in 64. 60 bis 62 sind fertig (siehe „Erledigt"). Schriftgrößen, Eckenradien und Emojis werden
+SQL braucht nur „Ganzer Tag" in 64. 60 bis 63 sind fertig (siehe „Erledigt"). Schriftgrößen, Eckenradien und Emojis werden
 Seite für Seite in 62 bis 65 vereinheitlicht, weil diese Seiten dort ohnehin neu entstehen.
-
-**63 · Paket 4: Woche am Stück**
-Gemeint: Eine durchlaufende Liste von Montag bis Sonntag statt eines einzelnen Tages, die Tagesleiste springt zum Tag.
-Wegbringen und Abholung sind normale Zeilen nach Uhrzeit, Antippen öffnet alles für diesen Tag (Person, Zeit, Mitnehmen,
-entfällt). Aufgaben haben einen leeren Kreis und lassen sich dort abhaken. „Fällt aus" gibt es auch beim Wischen. Ein Tag ohne
-eingetragene Person zeigt ein Fragezeichen statt nur eines farbigen Punkts.
-Tests: Der erste Termin ist ohne Scrollen sichtbar; Abhaken in der Woche erledigt die Aufgabe.
-Stand: gebaut. Kein SQL, kein Deploy. Die Seite beginnt mit heute, die Tagesleiste bleibt stehen und markiert beim Scrollen den
-Tag, der oben steht (ab iOS 18). „Wer holt ab?" steht als Knopf in der Zeile. Antippen einer Abholung oder eines Wegbringens
-öffnet ein Blatt für diesen Tag, auch auf Home. Regelzeiten und Ferien liegen unter „⋯" neben der Glocke. Das seitliche
-Wischen zum nächsten Tag entfällt. Das Bargeld der Woche steht über heute. Der Name jeder Seite steht jetzt auf Höhe der Glocke
-(`PageTitle`), dadurch passt überall eine Zeile mehr ins Bild.
 
 **64 · Paket 5: Schnell eintragen**
 Gemeint: In Listen ein festes Eingabefeld unten, die Eingabetaste legt an und bleibt offen. Das Plus zeigt auf jeder Seite
 dasselbe Menü, dazu Foto, kopierter Text und Rezept (bisher in der Glocke). Das Termin-Formular fragt zuerst Titel, Wann und
 Für wen, der Rest ist eingeklappt. „Ganzer Tag" braucht eine neue Spalte (SQL, Freigabe) und kann später kommen.
-Tests: Drei Artikel nacheinander, ohne dass sich etwas schließt; dasselbe Menü auf allen Seiten. Stand: nichts gebaut.
+Tests: Drei Artikel nacheinander, ohne dass sich etwas schließt; dasselbe Menü auf allen Seiten.
+Stand: gebaut bis auf „Ganzer Tag". Kein SQL, kein Deploy. Mengen erkennt das Feld selbst („500 g Tomaten", „Eier 6x").
+Ein Eintrag einer Liste ist jetzt dieselbe Zeile wie überall: der Kreis hakt ab, Antippen öffnet. Sortieren, Reihenfolge,
+Aufgaben und Archiv liegen in der Liste unter „⋯". Links und Schalter in den Formularen sind grün statt blau.
 
 **65 · Paket 6: Aufgaben mit einer Zeile**
 Gemeint: Alle Aufgaben sehen gleich aus (Kreis, Titel, Fälligkeit), sortiert nach Fälligkeit, Überfälliges rot beschriftet.
@@ -209,6 +200,10 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 
 ## Erledigt
 
+- **63** Design-Paket 4, Woche am Stück (#169): eine durchlaufende Liste von heute bis Sonntag, die Tagesleiste springt zum Tag
+  und markiert beim Scrollen, was oben steht. Wegbringen und Abholung sind normale Zeilen, Antippen öffnet ein Blatt für
+  diesen Tag, „Wer holt ab?" steht als Knopf in der Zeile. Aufgaben lassen sich dort abhaken, „Fällt aus" gibt es auch beim
+  Wischen. Regelzeiten und Ferien liegen unter „⋯". Der Name jeder Seite steht auf Höhe der Glocke (`PageTitle`).
 - **62** Design-Paket 3, Home zum Handeln (#168): „Wer holt ab?" und „Wer bringt weg?" mit einem Knopf pro Person, eine Frage auf
   einmal. Die nächsten drei Einträge lassen sich antippen, Aufgaben abhaken; was vorbei oder erledigt ist, verschwindet. Die
   Karte verdeckt nie einen Samen. Die Samen tragen Neuigkeiten, „Anlässe" statt „Mehr", „Einkauf" öffnet die Einkaufsliste

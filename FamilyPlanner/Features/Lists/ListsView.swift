@@ -11,19 +11,24 @@ struct ListsView: View {
     @State private var toRename: CustomList?
     @State private var renameName = ""
     @State private var copyName = ""
-    /// True while the name of a new list is typed; the plus sets it.
+    /// True while the name of a new list is typed.
     @FocusState private var isNaming: Bool
     /// The archive is closed whenever the page is opened.
     @State private var showsArchive = false
 
     var body: some View {
         ScrollViewReader { scroll in
-            lists.addButton(identifier: "add-list") { nameNewList(scroll) }
+            lists
+                .onAppear { nameNewList(scroll) }
+                .onChange(of: model.asksForNewList) { _, _ in nameNewList(scroll) }
         }
     }
 
-    /// The plus leads to the field for the name. That field is at the top and may have left the screen.
+    /// "Einkauf oder Liste" behind the plus leads to the field for the name. That field is at the top and may have left
+    /// the screen.
     private func nameNewList(_ scroll: ScrollViewProxy) {
+        guard model.asksForNewList else { return }
+        model.asksForNewList = false
         Task {
             withAnimation { scroll.scrollTo(Self.top, anchor: .top) }
             // The list builds the field only when it is on the screen again.

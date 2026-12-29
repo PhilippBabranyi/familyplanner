@@ -29,13 +29,6 @@ final class WeekUITests: XCTestCase {
         waitForExpectations(timeout: 5)
     }
 
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     // MARK: One list
 
     func testOnTheFullestDayTheEntriesAreSeenWithoutScrolling() {
@@ -177,7 +170,7 @@ final class WeekUITests: XCTestCase {
             XCTAssertTrue(titles.firstMatch.waitForExistence(timeout: 5))
             let top = titles.allElementsBoundByIndex.map(\.frame).min { $0.minY < $1.minY } ?? .zero
             let bell = app.buttons["bell-button"].frame
-            XCTAssertEqual(top.midY, bell.midY, accuracy: 6, "\(name) is not on the level of the bell")
+            XCTAssertEqual(top.midY, bell.midY, accuracy: 2, "\(name) is not on the level of the bell")
             XCTAssertTrue(app.buttons["bell-button"].isHittable, "\(name) lies on the bell")
         }
     }

@@ -34,7 +34,6 @@ struct TasksView: View {
         .refreshable { await model.load() }
         .task { await model.load() }
         .task { members = await model.members() }
-        .addButton(identifier: "add-task") { editor = TaskEditorTarget(task: nil) }
         .confirmDelete(
             $deleting,
             title: "Aufgabe löschen?",

@@ -95,7 +95,6 @@ struct OccasionsView: View {
         .accessibilityIdentifier("screen-occasions")
         .refreshable { await model.load() }
         .task { await model.load() }
-        .addButton(identifier: "add-occasion") { editor = OccasionEditorTarget(occasion: nil) }
         .confirmDelete(
             $deleting,
             title: "Anlass löschen?",

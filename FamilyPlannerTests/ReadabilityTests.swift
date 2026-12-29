@@ -29,6 +29,15 @@ final class ReadabilityTests: XCTestCase {
         XCTAssertLessThan(contrast(Theme.surface, Theme.peach), smallest, "the old number at the bell")
     }
 
+    /// "The links in the forms are still blue."
+    func testLinksAndSwitchesHaveTheGreenOfTheApp() throws {
+        let tint = try XCTUnwrap(UIColor(named: "AccentColor"), "the system takes its colour from here")
+        for (one, other) in zip(UIColor(Theme.accent).cgColor.components ?? [], tint.cgColor.components ?? []) {
+            XCTAssertEqual(one, other, accuracy: 0.01)
+        }
+        XCTAssertGreaterThanOrEqual(contrast(Theme.accent, .white), smallest)
+    }
+
     func testTheNumberAtTheBellCanBeRead() {
         XCTAssertGreaterThanOrEqual(contrast(Theme.surface, Theme.badge), smallest)
     }

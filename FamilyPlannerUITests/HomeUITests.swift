@@ -22,13 +22,6 @@ final class HomeUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'entry-'"))
     }
 
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     private func checkTheSeedsAreFree(in app: XCUIApplication) {
         let card = app.staticTexts["home-title"].frame.minY
         let screen = app.windows.firstMatch.frame
@@ -139,12 +132,12 @@ final class HomeUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH 'Lange Liste'")).firstMatch
         XCTAssertTrue(long.waitForExistence(timeout: 5))
         long.tap()
-        XCTAssertTrue(app.staticTexts["Eintrag 01"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.entry("Eintrag 01").waitForExistence(timeout: 5))
         app.buttons["tab-start"].tap()
         XCTAssertTrue(app.buttons["seed-lists"].waitForExistence(timeout: 5))
         app.buttons["seed-lists"].tap()
-        XCTAssertTrue(app.staticTexts["Mehl"].waitForExistence(timeout: 5), "the shopping list is open")
-        XCTAssertFalse(app.staticTexts["Eintrag 01"].exists)
+        XCTAssertTrue(app.entry("Mehl").waitForExistence(timeout: 5), "the shopping list is open")
+        XCTAssertFalse(app.entry("Eintrag 01").exists)
         app.backButton.tap()
         XCTAssertTrue(app.textFields["lists-input"].waitForExistence(timeout: 5), "back leads to all lists")
     }

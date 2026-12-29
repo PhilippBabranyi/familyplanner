@@ -21,7 +21,7 @@ final class RememberPlaceUITests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["list-quick-add"].waitForExistence(timeout: 5))
     }
 
     func testAnOpenListIsStillOpenAfterALookAtTheWeek() {
@@ -30,17 +30,17 @@ final class RememberPlaceUITests: XCTestCase {
         app.buttons["tab-week"].tap()
         XCTAssertTrue(app.collectionViews["screen-week"].waitForExistence(timeout: 5))
         app.buttons["tab-lists"].tap()
-        XCTAssertTrue(app.buttons["list-add-item"].waitForExistence(timeout: 5), "the list is still open")
+        XCTAssertTrue(app.textFields["list-quick-add"].waitForExistence(timeout: 5), "the list is still open")
         XCTAssertFalse(app.textFields["lists-input"].exists, "not back at the overview")
     }
 
     func testAListIsStillScrolledToTheSamePlace() {
         let app = launch()
         openList("Lange Liste", in: app)
-        let first = app.staticTexts["Eintrag 01"]
+        let first = app.entry("Eintrag 01")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         app.swipeUp()
-        let entry = app.staticTexts["Eintrag 12"]
+        let entry = app.entry("Eintrag 12")
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         // Wait until the list stands still.
         var before = entry.frame.minY

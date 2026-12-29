@@ -32,6 +32,9 @@ extension View {
         listStyle(.plain)
             .scrollContentBackground(.hidden)
             .listRowSpacing(spacing)
+            // The system makes low rows higher and puts them into the middle: the pieces of a card came apart, and the
+            // name of a page stood below the bell.
+            .environment(\.defaultMinListRowHeight, 1)
             .scrollIndicators(.hidden)
     }
 
@@ -79,29 +82,5 @@ struct FoldHeader: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
         .accessibilityLabel("\(title), \(count), \(folded ? "ausklappen" : "einklappen")")
-    }
-}
-
-/// A small button of a list: icon and a short word, two of them side by side.
-struct ListActionButton: View {
-    let title: String
-    let systemImage: String
-    let id: String
-    var isDisabled = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Theme.surface, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .disabled(isDisabled)
-        .accessibilityIdentifier(id)
     }
 }

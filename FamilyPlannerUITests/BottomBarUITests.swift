@@ -5,10 +5,6 @@ import XCTest
 final class BottomBarUITests: XCTestCase {
     private let tabs = ["start", "week", "tasks", "lists", "more"]
     private let names = ["start": "Home", "week": "Woche", "tasks": "Aufgaben", "lists": "Listen", "more": "Mehr"]
-    /// The plus of each page: Tasks and Listen add their own kind of thing, the other pages open the menu.
-    private let plusIds = [
-        "start": "add-item", "week": "add-item", "tasks": "add-task", "lists": "add-list", "more": "add-item"
-    ]
 
     override func setUp() {
         continueAfterFailure = false
@@ -45,7 +41,7 @@ final class BottomBarUITests: XCTestCase {
         var first: CGRect?
         for tab in tabs {
             app.buttons["tab-\(tab)"].tap()
-            let plus = element(plusIds[tab] ?? "", in: app)
+            let plus = app.buttons["add-new"]
             XCTAssertTrue(plus.waitForExistence(timeout: 5), "no plus on \(tab)")
             let last = app.buttons["tab-more"].frame
             XCTAssertGreaterThanOrEqual(plus.frame.minX, last.maxX, "the plus is to the right of the menu")
@@ -59,10 +55,7 @@ final class BottomBarUITests: XCTestCase {
 
     func testThePlusOnHomeAddsATask() {
         let app = launch()
-        element("add-item", in: app).tap()
-        XCTAssertTrue(app.buttons["Termin"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Urlaub / Abwesenheit"].exists)
-        app.buttons["Aufgabe"].tap()
+        app.makeNew("task")
         let title = app.textFields["task-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap()
@@ -72,21 +65,13 @@ final class BottomBarUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Fahrrad reparieren"].waitForExistence(timeout: 5))
     }
 
-    func testThePlusOnHomeOpensANewAppointment() {
-        let app = launch()
-        element("add-item", in: app).tap()
-        XCTAssertTrue(app.buttons["Termin"].waitForExistence(timeout: 5))
-        app.buttons["Termin"].tap()
-        XCTAssertTrue(app.textFields["item-title"].waitForExistence(timeout: 5))
-    }
-
-    func testThePlusOnListenPutsTheCursorIntoTheNameOfANewList() {
+    func testANewListPutsTheCursorIntoTheFieldForItsName() {
         let app = launch(seed: true)
         app.buttons["tab-lists"].tap()
         XCTAssertTrue(app.textFields["lists-input"].waitForExistence(timeout: 5))
         // Also from further down, where the field has left the screen.
         app.swipeUp()
-        element("add-list", in: app).tap()
+        app.makeNew("list")
         let input = app.textFields["lists-input"]
         XCTAssertTrue(input.waitForExistence(timeout: 5))
         expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: input)
