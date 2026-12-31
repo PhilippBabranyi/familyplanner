@@ -16,38 +16,18 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**30 · Wetter in Morgen- und Abend-Push**
-Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wetter für morgen in der Abendmeldung
-(sonntags für die Woche). Passt zu „Was mitbringen". Orte stehen nur in Supabase (Tabelle `family_places`, Name
-„Zuhause" und „Schule"), nie im Repository. Wetterdaten von einem kostenlosen Dienst ohne Schlüssel (Open-Meteo).
-Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Die Sonntagabend-Push nennt die Tage mit
-Regen, Frost oder Hitze („🌦️ Regen: Di, Mi · 🥶 Frost: Do", #154). In der App steht die Wetterzeile auf der Startseite
-(heute) und in der Woche (für den gewählten Tag); Termine mit Ort zeigen dort das Wetter am Ort („☔ Regen zur
-Terminzeit"). Die App fragt Open-Meteo selbst ab, die Orte kommen aus `family_places`. Die App-Zeile ist ohne den Rat
-„Regenjacke mitgeben" (der gehört nur in die Push). Offen: Feinschliff nach dem Test auf dem Gerät.
-
-**48b · Erinnerungszeit pro Termin einstellbar (wie bei Google Kalender oder Outlook)**
-Gemeint: Im Termin wählen, wie lange vorher die Push kommt: keine, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 Tag.
-Voreinstellung bleibt 1 Stunde.
-Stand: gebaut (PR offen). Braucht SQL (`20261223170000_event_remind_minutes.sql`, neue Spalte am Termin) und ein Deploy
-von `daily-digest`. Offen: eigene Zeit frei wählen und mehrere Erinnerungen pro Termin (noch nicht entschieden).
-
-**50 · Schnelles Starten ohne Ruckeln (gebaut)**
-Beim Start zeigen Woche, Aufgaben und Wetter sofort das, was das Handy vom letzten Mal behalten hat; danach lädt die App
-nach und nur Änderungen rutschen hinein. Das Datum in der Woche hat eine feste Größe (kein Zucken), die Startseite
-zeigt das Jahr und bis zu sechs Zeilen. Offen: Listen und Posteingang werden noch beim Öffnen geladen.
-
-**49 · Erinnerung für Aufgaben (einen Tag vor Fälligkeit)**
-Gemeint: Eine eigene Meldung am Abend (18:00) vor dem Tag, an dem eine Aufgabe fällig ist. Aufgabe für eine Person: nur
-diese Person; für alle (oder ein Kind ohne Konto): die ganze Familie. Eigener Schalter „Aufgabenerinnerung".
-Stand: gebaut und deployt (#156). Braucht das SQL `20261223090000_task_reminder.sql`.
-Offen: Erinnerungszeit einstellbar machen und überfällige Aufgaben (noch nicht entschieden).
-
-**28 · Einkaufsliste mit Wiederholern**
-Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
-Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, mit Überschriften), Wiederholer nicht.
+**49b · Erinnerung für überfällige Aufgaben**
+Gemeint: Aufgaben mit Fälligkeitsdatum, die überfällig sind, bekommen eine eigene Erinnerung (nicht nur die Zahl).
+Stand: Die Morgenmeldung nennt die Zahl („2 Aufgaben überfällig") und die Sonntagsmeldung ebenfalls; eine eigene Push
+pro überfälliger Aufgabe gibt es nicht. Die Erinnerung einen Tag vorher (49) ist erledigt. Eine einstellbare Zeit ist
+nicht nötig (Entscheidung 31.12.).
 
 ## Später / erst entscheiden
+
+**28 · Einkaufsliste mit Wiederholern (erst entscheiden, ob wir es brauchen)**
+Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
+Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, mit Überschriften), Wiederholer nicht. Der
+Eigentümer ist unsicher (31.12.): Einkäufe sind eher sporadisch, deshalb bleibt es im Backlog, bis es sich zeigt.
 
 **51 · Wochenrückblick (ruhig, ohne Rangliste)**
 Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen, 9 Aufgaben erledigt“. Soll wie ein Dank
@@ -79,18 +59,6 @@ niemand angefasst hat. Erster Schritt dahin ist die Geschenk-Aufgabe bei den Anl
 **57 · Freiräume fair verteilen (Backlog)**
 Wer hatte zuletzt einen freien Abend oder Zeit für sich? Kein Ranking und keine Kontrolle, sondern ein leiser Hinweis
 („seit drei Wochen kein freier Abend“). Hängt mit 32 (Fairness-Übersicht) zusammen. Stand: Idee vom 27.12.
-
-**58 · Wegbringen am Morgen (Drop-off), gleiche Funktionen wie die Abholung**
-Entscheidung des Eigentümers (27.12.): Das Wegbringen soll genauso funktionieren wie die Abholung, damit man es
-gewohnt ist: Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag („brauche Unterstützung“, „nicht da“), Erinnerung
-zum Losfahren, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten, Hinweis wenn der Fahrer nicht kann. Echte Orte,
-Zeiten und Namen stehen nur in Supabase, nie hier. Berührt die Datenbank (Migration): braucht deine Freigabe und Tests.
-Stand: gebaut (28.12., Pull Request „Wegbringen"), braucht das SQL `20261228120000_dropoff.sql` und danach „Deploy"
-von daily-digest. Entscheidungen: Standardzeit 8:30 an Wochentagen (kann ab 8 Uhr gebracht werden, spätestens 8:30
-da), Erinnerung 30 Minuten vorher, ein Standardfahrer pro Kind (zählt, wenn für einen Tag niemand eingetragen ist),
-Ausnahmen pro Tag, Ferien und Abwesenheiten wie bei der Abholung. Der Schalter „Abholung" der Mitteilungen gilt auch
-für das Wegbringen. Noch nicht dabei (später, falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget für das
-Wegbringen.
 
 **66 · „Ganzer Tag" für Termine**
 Gemeint: Ein Termin ohne Uhrzeit (Ausflug, Brückentag). Er steht im Tagesplan über den Terminen mit Uhrzeit.
@@ -130,19 +98,10 @@ aber nicht jetzt). Eine tägliche Packliste ist nicht gewünscht.
 
 **14 · Google-Kalender-Anbindung** (könnte später von der App ersetzt werden). Stand: nichts gebaut.
 
-**11 · Geburtstage und Anlässe (jährlich wiederkehrend, mit Symbol und Erinnerung)**
-Stand: Schritt 1 gebaut (PR offen). Braucht SQL (`20261227230000_occasions.sql`: Tabelle `family_occasions`, Schalter
-`occasions` bei den Push-Einstellungen) und ein Deploy von `daily-digest`. Gebaut: Anlässe mit Art (Geburtstag 🎂,
-Todestag 🕯️, Jahrestag 💐, sonstiges 📅), Tag und Monat, freiwilligem Jahr („wird 46“), Erinnerung „n Tage vorher“ (pro
-Anlass, Standard 7) und immer am Tag selbst um 8:30 Uhr; Todestage ruhig formuliert („Heute denken wir an dich“); der
-29. Februar wird in anderen Jahren am 28. gefeiert. In der App: Mehr > Anlässe (Liste, nächster zuerst, Plus,
-Bearbeiten, Wischen zum Löschen) und eine Zeile auf der Startseite für heute und die nächsten zwei Tage. Schalter
-„Anlässe“ bei den Benachrichtigungen.
-Kontakte-Import: „Alle wählen“ / „Keine“ (gelten für die gefundenen Kontakte), Suchfeld und Zähler (bei vielen Kontakten).
-Liste der Anlässe: Suchfeld (Name, ohne Groß/Klein und Umlaute) und Umschalter „Nächste zuerst“ / „A bis Z“ (bleibt gemerkt).
-Offen (Schritt 2): Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro Anlass (wählbar),
-Erinnerung pro Person statt pro Anlass, Import aus der Kontakte-App, Backup. Echte Namen und Geburtstage bleiben nur in
-Supabase, nie im Repository.
+**11 · Geburtstage und Anlässe, Schritt 2**
+Schritt 1 ist fertig (siehe „Erledigt"). Offen: Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro
+Anlass (wählbar), Erinnerung pro Person statt pro Anlass, Backup. Echte Namen und Geburtstage bleiben nur in Supabase,
+nie im Repository.
 
 **12 · Reisen, verknüpft mit Aufgaben**
 Stand: nichts. Abwesenheiten mit Packlisten-Angebot gibt es (siehe Erledigt), Reisen als eigene Sache nicht.
@@ -176,6 +135,20 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
+
+- **58** Wegbringen am Morgen: gleiche Funktionen wie die Abholung (Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag,
+  Erinnerung 30 Minuten vorher, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten). SQL `20261228120000_dropoff.sql`
+  und `daily-digest` sind eingespielt. Noch nicht dabei (nur falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget.
+- **11 (Schritt 1)** Geburtstage und Anlässe: Art (Geburtstag, Todestag, Jahrestag, sonstiges), Tag und Monat, freiwilliges
+  Jahr, Erinnerung „n Tage vorher" und am Tag selbst um 8:30, Liste mit Suche und Reihenfolge („Nächste zuerst" / „A bis Z"),
+  Import aus der Kontakte-App mit „Alle / Keine" und Suche, Zeile auf der Startseite. SQL und Deploy sind gelaufen.
+- **50** Schneller Start ohne Ruckeln: Woche, Aufgaben und Wetter zeigen sofort den Stand vom letzten Mal, feste Größe für
+  das Datum. Im Alltag geprüft (31.12.). Listen und Posteingang laden weiter beim Öffnen, das ist ein Wunsch, kein Fehler.
+- **49** Erinnerung für Aufgaben einen Tag vor Fälligkeit (18:00, eigener Schalter), siehe 49b für überfällige Aufgaben (#156).
+- **48b** Erinnerung pro Termin einstellbar (keine, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 Tag; Voreinstellung 1 Stunde).
+  Eigene Zeit und mehrere Erinnerungen pro Termin sind nicht nötig (Entscheidung 31.12.).
+- **30** Wetter in Morgen- und Abend-Push (#151), Sonntagsmeldung mit Regen-, Frost- und Hitzetagen (#154), Wetterzeile in der
+  App auf Startseite und Woche, Termine mit Ort zeigen das Wetter am Ort. Die Orte stehen nur in Supabase (`family_places`).
 
 - **67** Design-Paket 7, Feinschliff (#173): Das Aufgaben-Formular ist so kurz wie das Termin-Formular (Was, Bis wann, Wer macht
   das, der Rest je eine Zeile unter „Mehr, nur wenn nötig"), auch die anderen Formulare nutzen dieselben Bausteine. Eine
