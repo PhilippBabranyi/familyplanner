@@ -591,27 +591,47 @@ function when(before: number): string {
 /** The day before a task is due, the reminder comes at this time (18:00, an hour before the evening push). */
 export const TASK_REMIND_MINUTES = 18 * 60;
 
+/** An overdue task is reminded in the same evening window for this many days after it was due, then it is left alone. */
+export const TASK_LATE_REMIND_DAYS = 3;
+
 export interface TaskReminder {
   taskId: string;
+  /** The day the push opens (tomorrow for "due tomorrow", today for an overdue task). */
+  day: string;
   /** The account that gets it; null for the whole family. */
   userId: string | null;
   message: { title: string; body: string };
 }
 
+/** "Seit gestern überfällig" / "Seit 2 Tagen überfällig". */
+function lateText(days: number): string {
+  return days === 1 ? "Seit gestern überfällig" : `Seit ${days} Tagen überfällig`;
+}
+
 /**
- * The reminders for tasks that are due tomorrow: from 18:00 for the catch-up time. A task for one person goes to that
- * person only, one for everybody (or for a child without an account) to the whole family. Done tasks are not loaded.
+ * The reminders for tasks, in the evening window from 18:00 (with the catch-up time): the day before a task is due, and
+ * on each of the first `TASK_LATE_REMIND_DAYS` days after it was due and is still open. A task for one person goes to
+ * that person only, one for everybody (or for a child without an account) to the whole family. Done tasks are not
+ * loaded. A person who is away that day is not reminded.
  */
 export function taskReminders(data: FamilyData, clock: Clock): TaskReminder[] {
   if (clock.minutes < TASK_REMIND_MINUTES || clock.minutes >= TASK_REMIND_MINUTES + CATCH_UP_MINUTES) return [];
   const tomorrow = addDays(clock.date, 1);
   const due: TaskReminder[] = [];
   for (const task of data.tasks) {
-    if (!task.id || task.dueOn !== tomorrow) continue;
+    if (!task.id) continue;
     const userId = task.assigneeId ?? null;
-    if (userId && isAway(data.absences ?? [], tomorrow, userId)) continue;
-    const when = task.dueTime ? `Morgen um ${hhmm(task.dueTime)} Uhr fällig` : "Morgen fällig";
-    due.push({ taskId: task.id, userId, message: { title: `📋 ${task.title}`, body: when } });
+    if (task.dueOn === tomorrow) {
+      if (userId && isAway(data.absences ?? [], tomorrow, userId)) continue;
+      const when = task.dueTime ? `Morgen um ${hhmm(task.dueTime)} Uhr fällig` : "Morgen fällig";
+      due.push({ taskId: task.id, day: tomorrow, userId, message: { title: `📋 ${task.title}`, body: when } });
+      continue;
+    }
+    for (let late = 1; late <= TASK_LATE_REMIND_DAYS; late++) {
+      if (task.dueOn !== addDays(clock.date, -late)) continue;
+      if (userId && isAway(data.absences ?? [], clock.date, userId)) break;
+      due.push({ taskId: task.id, day: clock.date, userId, message: { title: `⚠️ ${task.title}`, body: lateText(late) } });
+    }
   }
   return due;
 }

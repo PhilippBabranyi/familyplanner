@@ -799,6 +799,37 @@ Deno.test("the evening before a task is due, its person gets a reminder", async 
   assertEquals(pushes[0].message.title, "📋 Steuer abgeben");
 });
 
+Deno.test("a task that is overdue gets a reminder in the evening, to its person", async () => {
+  const { deps, pushes } = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [{ ...SAM_TASK, dueOn: "2026-11-30" }] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  const answer = await (await call(deps)).json();
+  assertEquals(answer.sent, ["task"]);
+  assertEquals(pushes[0].tokens, ["sam-phone"]);
+  assertEquals(pushes[0].message.title, "⚠️ Steuer abgeben");
+  assertEquals(pushes[0].message.body, "Seit gestern überfällig");
+});
+
+Deno.test("the overdue reminder is sent only once a day, and not after three days", async () => {
+  const once = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [{ ...SAM_TASK, dueOn: "2026-11-30" }] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  await call(once.deps);
+  await call(once.deps);
+  assertEquals(once.pushes.length, 1);
+  const old = setup({
+    now: TUESDAY_1805,
+    data: { ...emptyData, tasks: [{ ...SAM_TASK, dueOn: "2026-11-27" }] },
+    userTokens: { "u-sam": ["sam-phone"] },
+  });
+  await call(old.deps);
+  assertEquals(old.pushes.length, 0);
+});
+
 Deno.test("the task reminder is sent only once, however often the timer calls", async () => {
   const { deps, pushes } = setup({
     now: TUESDAY_1805,

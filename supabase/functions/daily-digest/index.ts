@@ -259,7 +259,7 @@ async function sendEventReminders(familyId: string, clock: Clock, deps: Dependen
   return sent;
 }
 
-/** The day before a task is due, its person (or the family) gets a reminder. Returns how many were sent. */
+/** The day before a task is due and in the first days after it is overdue, its person (or the family) gets a reminder. Returns how many were sent. */
 async function sendTaskReminders(familyId: string, clock: Clock, deps: Dependencies): Promise<number> {
   const data = await deps.store.loadFamilyData(familyId);
   let sent = 0;
@@ -269,7 +269,7 @@ async function sendTaskReminders(familyId: string, clock: Clock, deps: Dependenc
     try {
       const tokens = await tokensFor(deps, familyId, "tasks", reminder.userId ?? undefined);
       if (tokens.length > 0) {
-        const { invalid } = await deps.push(tokens, { ...reminder.message, day: addDays(clock.date, 1) });
+        const { invalid } = await deps.push(tokens, { ...reminder.message, day: reminder.day });
         if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
       }
       sent++;
