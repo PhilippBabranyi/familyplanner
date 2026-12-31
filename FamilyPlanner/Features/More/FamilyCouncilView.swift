@@ -1,0 +1,105 @@
+import SwiftUI
+
+/// "Mehr > Familienrat": what waits for a decision, on one page for ten minutes together. Tapping a block leads to
+/// the place where it is dealt with.
+struct FamilyCouncilView: View {
+    let source: FamilyDataSource
+    @ObservedObject var week: WeekViewModel
+    @ObservedObject var tasks: TasksViewModel
+    @ObservedObject var occasions: OccasionsModel
+    let open: (Route) -> Void
+    @State private var suggestions = 0
+
+    private var council: FamilyCouncil {
+        FamilyCouncil.make(
+            suggestions: suggestions, board: tasks.board, today: FormDates.iso(week.today),
+            openWays: week.openWayLines(at: week.currentTime), occasions: occasions.occasions, now: week.currentTime
+        )
+    }
+
+    var body: some View {
+        let council = council
+        List {
+            SubpageHead(title: "Familienrat") {
+                Text("Zehn Minuten zu zweit: was auf eine Entscheidung wartet.")
+                    .font(.app(.detail))
+                    .foregroundStyle(Theme.muted)
+            }
+            if council.isEmpty {
+                card(EmptyTexts.councilNothing, id: "council-empty")
+            }
+            if let text = council.decisionsText {
+                block("Wartet auf euch", lines: [text], id: "council-decisions")
+            }
+            if !council.late.isEmpty {
+                block("Überfällig", lines: lateLines(council), id: "council-late", warns: true) { open(.tasks) }
+            }
+            if !council.openWays.isEmpty {
+                block("Noch niemand eingetragen", lines: council.openWays, id: "council-ways", warns: true) {
+                    open(.week)
+                }
+            }
+            if !council.occasions.isEmpty {
+                block("Anlässe dieser Woche", lines: council.occasions, id: "council-occasions") {
+                    open(.occasions)
+                }
+            }
+            listEnd()
+        }
+        .screenList(spacing: 14)
+        .accessibilityIdentifier("screen-council")
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    private func lateLines(_ council: FamilyCouncil) -> [String] {
+        var lines = council.late.prefix(FamilyCouncil.shownLate).map { task in
+            ["\(task.title) (\(task.since))", task.person.map { "– \($0)" }].compactMap { $0 }.joined(separator: " ")
+        }
+        if council.moreLate > 0 { lines.append("… und \(council.moreLate) weitere") }
+        return lines
+    }
+
+    private func load() async {
+        suggestions = (try? await source.loadSuggestions().count) ?? 0
+    }
+
+    private func block(
+        _ title: String, lines: [String], id: String, warns: Bool = false, action: (() -> Void)? = nil
+    ) -> some View {
+        let content = VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.app(.small, .semibold))
+                .foregroundStyle(warns ? Theme.pickupOpen : Theme.muted)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(.app(.detail))
+                    .foregroundStyle(Theme.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(14)
+        .background(Theme.surface, in: Theme.card)
+        .contentShape(Theme.card)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+        return Group {
+            if let action {
+                Button(action: action) { content }.buttonStyle(.plain)
+            } else {
+                content
+            }
+        }
+        .listCard()
+    }
+
+    private func card(_ text: String, id: String) -> some View {
+        Text(text)
+            .font(.app(.detail))
+            .foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity, minHeight: 70)
+            .accessibilityIdentifier(id)
+            .listCard()
+    }
+}

@@ -71,6 +71,10 @@ struct MainPages: View {
         switch route {
         case .occasions:
             OccasionsView(model: occasions, contacts: contacts)
+        case .council:
+            FamilyCouncilView(
+                source: source, week: week, tasks: tasks, occasions: occasions, open: { navigation.open($0) }
+            )
         case .notifications:
             NotificationsView(source: source)
         case .diagnosis:

@@ -5,6 +5,7 @@ enum EmptyTexts {
     static let emptyDay = "Nichts eingetragen"
     static let emptyShopping = "Die Einkaufsliste ist leer. Schreib oben auf, was fehlt."
 
+    static let councilNothing = "Es wartet nichts. Danke euch!"
     static let homeNothing = "Heute steht nichts an."
     static let homeAllDone = "Für heute ist alles erledigt."
 

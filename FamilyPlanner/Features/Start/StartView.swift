@@ -118,7 +118,7 @@ struct StartView: View {
         case .lists:
             let seed = HomeListSeed(lists: lists.lists, openCounts: lists.openCounts)
             return SeedContent(title: seed.title, news: seed.news) { actions.openList(seed.list) }
-        case .start, .diagnosis, .notifications, .more: news = nil
+        case .start, .diagnosis, .notifications, .council, .more: news = nil
         }
         return SeedContent(title: route.title, news: news) { actions.open(route) }
     }
