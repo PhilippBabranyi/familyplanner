@@ -57,7 +57,10 @@ struct FamilyCouncil: Equatable {
         let late = running.filter { TaskDue($0, today: today).isOverdue }.sortedByDue().map {
             LateTask(id: $0.id, title: $0.title, since: TaskDue($0, today: today).text, person: $0.assignee)
         }
-        let near = OccasionPlan.upcoming(sources.occasions, from: now, within: weekDays - 1).map {
+        let ahead = OccasionPlan.sorted(sources.occasions, from: now).filter {
+            ($0.daysUntil(from: now) ?? Int.max) < weekDays
+        }
+        let near = ahead.map {
             "\($0.name): \($0.dayText(from: now))"
         }
         return FamilyCouncil(
