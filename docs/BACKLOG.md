@@ -12,34 +12,13 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Nichts. Die sieben Design-Pakete (60 bis 65 und 67) sind fertig, siehe „Erledigt".
+- Drei Pull Requests warten auf das Zusammenführen: #174 (51), #175 (55), #177 (49b). Danach ein Deploy von `daily-digest`.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- Nichts offen. 49b ist gebaut und wartet auf dein Zusammenführen (siehe „Erledigt").
+- Nichts offen.
 
 ## Später / erst entscheiden
-
-**28 · Einkaufsliste mit Wiederholern (erst entscheiden, ob wir es brauchen)**
-In einem Satz: Die App merkt sich, was ihr regelmäßig kauft, und setzt es von selbst wieder auf die Einkaufsliste.
-Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
-Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, mit Überschriften), Wiederholer nicht. Der
-Eigentümer ist unsicher (31.12.): Einkäufe sind eher sporadisch, deshalb bleibt es im Backlog, bis es sich zeigt.
-
-**51 · Wochenrückblick (ruhig, ohne Rangliste)**
-In einem Satz: Am Sonntag sagt die App kurz „Danke, das habt ihr diese Woche geschafft“, ohne Vergleich zwischen den Personen.
-Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen, 9 Aufgaben erledigt“. Soll wie ein Dank
-wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
-Stand: nichts gebaut (Idee vom 27.12.).
-
-**54 · Leise Pushes (Backlog, später)**
-In einem Satz: Die Morgenmeldung kommt nur an Tagen, an denen etwas anders ist als sonst, damit sie nicht zur Gewohnheit wird, die man überliest.
-Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
-
-**55 · Familienrat-Karte am Sonntag (gefällt dem Eigentümer, Backlog)**
-In einem Satz: Eine Seite, auf der ihr zu zweit in zehn Minuten seht, was entschieden werden muss, was überfällig ist und was die Woche bringt.
-Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
-51. Stand: nur eine Idee.
 
 **56 · Verantwortungen mit festem Kümmerer (Backlog)**
 In einem Satz: Dinge, die niemand terminiert (Vorsorge, Größen, Geschenke), bekommen eine feste Person, die sich kümmert und daran erinnert wird.
@@ -144,6 +123,12 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 
 ## Erledigt
 
+- **51** Wochenrückblick (#174): Die Sonntagsmeldung bekommt eine Dankeszeile mit Zahlen („Diese Woche: 9 Aufgaben erledigt, 4× abgeholt,
+  5× weggebracht. Danke euch!"), ohne Namen und ohne Vergleich. Braucht kein SQL, nur ein Deploy von `daily-digest`.
+- **55** Familienrat (#175): Seite „Familienrat" unter Mehr: offene Vorschläge, überfällige Aufgaben, Tage ohne eingetragenen Fahrer
+  und Anlässe der Woche auf einer Seite, jeder Block führt dorthin, wo man es erledigt. Die Sonntagsmeldung nennt „Familienrat:
+  2 Vorschläge offen, 3 Aufgaben überfällig" (#174).
+
 - **58** Wegbringen am Morgen: gleiche Funktionen wie die Abholung (Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag,
   Erinnerung 30 Minuten vorher, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten). SQL `20261228120000_dropoff.sql`
   und `daily-digest` sind eingespielt. Noch nicht dabei (nur falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget.
@@ -238,6 +223,8 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 ## Verworfen (nicht mehr darüber nachdenken)
 
 - Dunkelmodus und große Schrift.
+- 28 Einkaufsliste mit Wiederholern (31.12.: Einkäufe sind nur gelegentlich, nicht gebraucht).
+- 54 Leise Pushes (31.12.: Erinnerungen wie Bibliothekstag oder Klavierbuch sollen jede Woche kommen, auch wenn nichts abweicht).
 - 52 Verfügbarkeit statt Arbeitskalender (die Arbeitskalender lassen sich nicht auslesen).
 - 53 „Vielleicht"-Status bei Terminen.
 
