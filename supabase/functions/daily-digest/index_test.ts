@@ -63,6 +63,7 @@ function setup(
   const deleted: string[] = [];
   const tokenUsers: (string | undefined)[] = [];
   const cleanups: string[] = [];
+  const auditPruned: string[] = [];
   const runs: { sent: number; error: string | null }[] = [];
   const cursors: number[] = [];
   const recapMonths: string[] = [];
@@ -127,6 +128,10 @@ function setup(
       cleanups.push(before);
       return Promise.resolve(2);
     },
+    pruneAuditLog: (before) => {
+      auditPruned.push(before);
+      return Promise.resolve(3);
+    },
     recordRun: (sent, error) => {
       runs.push({ sent, error });
       return Promise.resolve();
@@ -150,7 +155,7 @@ function setup(
       }
       : undefined,
   };
-  return { tasksAdded, weatherAsked, deps, pushes, deleted, claimed, tokenUsers, cleanups, runs, cursors, recapMonths };
+  return { tasksAdded, weatherAsked, deps, pushes, deleted, claimed, tokenUsers, cleanups, auditPruned, runs, cursors, recapMonths };
 }
 
 const call = (deps: Dependencies, headers: Record<string, string> = { "x-digest-secret": SECRET }, method = "POST") =>
@@ -325,9 +330,15 @@ Deno.test("at night old suggestions are deleted, during the day nothing is", asy
   const body = await (await call(night.deps)).json();
   assertEquals(body.cleaned, 2);
   assertEquals(night.cleanups, ["2026-11-01T02:10:00.000Z"]);
+  // The change log is pruned in the same nightly slot, 90 days back.
+  assertEquals(body.prunedAudit, 3);
+  assertEquals(night.auditPruned, ["2026-09-02T02:10:00.000Z"]);
   const day = setup({ now: "2026-12-01T12:00:00Z" });
-  assertEquals((await (await call(day.deps)).json()).cleaned, undefined);
+  const dayBody = await (await call(day.deps)).json();
+  assertEquals(dayBody.cleaned, undefined);
+  assertEquals(dayBody.prunedAudit, undefined);
   assertEquals(day.cleanups.length, 0);
+  assertEquals(day.auditPruned.length, 0);
 });
 
 Deno.test("a failing cleanup does not break the call", async () => {
@@ -335,6 +346,16 @@ Deno.test("a failing cleanup does not break the call", async () => {
   const failing: Dependencies = {
     ...deps,
     store: { ...deps.store, deleteOldSuggestions: () => Promise.reject(new Error("db down")) },
+  };
+  const response = await call(failing);
+  assertEquals(response.status, 200);
+});
+
+Deno.test("a failing audit cleanup does not break the call", async () => {
+  const { deps } = setup({ now: "2026-12-01T02:10:00Z" });
+  const failing: Dependencies = {
+    ...deps,
+    store: { ...deps.store, pruneAuditLog: () => Promise.reject(new Error("db down")) },
   };
   const response = await call(failing);
   assertEquals(response.status, 200);
@@ -1051,4 +1072,25 @@ Deno.test("a quiet Sunday without suggestions, overdue tasks or finished tasks h
   const body = pushes.map((p) => p.message.body).join("\n");
   assertEquals(body.includes("Familienrat"), false);
   assertEquals(body.includes("Diese Woche"), false);
+});
+
+Deno.test("two families are kept apart: no family's push reaches the other family's phones", async () => {
+  // The run handles every family in turn. Each family's phones must get that family's push and no other's,
+  // and each family's morning slot is reserved on its own, so one family can never block or reach the other.
+  const { deps, pushes, claimed } = setup({ now: TUESDAY_0705 });
+  deps.store.loadFamilyIds = () => Promise.resolve(["f1", "f2"]);
+  deps.store.loadDeviceTokens = (family: string) => Promise.resolve([`${family}-phone`]);
+  await call(deps);
+
+  assertEquals(pushes.filter((p) => p.tokens.includes("f1-phone")).length, 1, "family f1 gets exactly one push");
+  assertEquals(pushes.filter((p) => p.tokens.includes("f2-phone")).length, 1, "family f2 gets exactly one push");
+  for (const push of pushes) {
+    assertEquals(
+      push.tokens.includes("f1-phone") && push.tokens.includes("f2-phone"),
+      false,
+      "no single push mixes the phones of two families",
+    );
+  }
+  assertEquals(claimed.has("f1|2026-12-01|morning"), true, "f1's morning slot is reserved on its own");
+  assertEquals(claimed.has("f2|2026-12-01|morning"), true, "f2's morning slot is reserved on its own");
 });

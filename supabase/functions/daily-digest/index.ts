@@ -10,6 +10,7 @@
 
 import {
   addDays,
+  auditCutoff,
   berlinClock,
   buildDigest,
   CATCH_UP_MINUTES,
@@ -81,6 +82,8 @@ export interface Store {
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** Deletes mail suggestions created before `before` (an ISO time) and returns how many. */
   deleteOldSuggestions(before: string): Promise<number>;
+  /** Deletes change-log rows changed before `before` (an ISO time) and returns how many. */
+  pruneAuditLog(before: string): Promise<number>;
   /**
    * The tasks and calendar items that people entered since the last run, with the change log row up to which
    * they were read. The cursor is null if there is nothing new. The first run only notes where the log ends.
@@ -485,11 +488,18 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       }
     }
     let cleaned: number | undefined;
+    let prunedAudit: number | undefined;
     if (cleanupDue(clock)) {
       try {
         cleaned = await deps.store.deleteOldSuggestions(suggestionCutoff(deps.now()));
       } catch (error) {
         fail("cleanup failed", error);
+      }
+      // The change log holds personal data (titles, notes); it is kept only a limited time.
+      try {
+        prunedAudit = await deps.store.pruneAuditLog(auditCutoff(deps.now()));
+      } catch (error) {
+        fail("audit cleanup failed", error);
       }
     }
     try {
@@ -497,7 +507,13 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     } catch (error) {
       console.error("run could not be recorded", describe(error));
     }
-    return json({ date: clock.date, due: slots, sent, ...(cleaned === undefined ? {} : { cleaned }) });
+    return json({
+      date: clock.date,
+      due: slots,
+      sent,
+      ...(cleaned === undefined ? {} : { cleaned }),
+      ...(prunedAudit === undefined ? {} : { prunedAudit }),
+    });
   } catch (error) {
     console.error("daily-digest failed", error instanceof Error ? error.message : "unknown error");
     return json({ error: "server error" }, 500);
@@ -879,6 +895,11 @@ async function createStore(): Promise<Store> {
     },
     async deleteOldSuggestions(before) {
       const { data, error } = await client.from("inbox_items").delete().lt("created_at", before).select("id");
+      fail(error);
+      return data?.length ?? 0;
+    },
+    async pruneAuditLog(before) {
+      const { data, error } = await client.from("audit_log").delete().lt("changed_at", before).select("id");
       fail(error);
       return data?.length ?? 0;
     },
