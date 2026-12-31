@@ -313,3 +313,22 @@ Deno.test("the number on the app icon is all open suggestions of the family, not
   assertEquals(sent.length, 1);
   assertEquals(sent[0].message.badge, 7);
 });
+
+Deno.test("the mailbox decides the family; a family named in the request is ignored", async () => {
+  // The token identifies mailbox mb1 of family fam1. Even if the request body claims another family, the
+  // suggestion must be saved for fam1: the family comes from the token, never from the request.
+  let savedForFamily: string | null = null;
+  const { store } = fakeStore({
+    saveItems: (mailbox: Mailbox, items: AnalyzedItem[]) => {
+      savedForFamily = mailbox.familyId;
+      return Promise.resolve(items.length);
+    },
+  });
+  const response = await handleRequest(
+    request({ action: "items", items: [validItem], familyId: "someone-elses", family_id: "someone-elses" }),
+    deps(store),
+  );
+  assertEquals(response.status, 200);
+  assertEquals((await response.json()).saved, 1);
+  assertEquals(savedForFamily, "fam1");
+});

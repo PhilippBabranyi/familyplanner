@@ -1052,3 +1052,24 @@ Deno.test("a quiet Sunday without suggestions, overdue tasks or finished tasks h
   assertEquals(body.includes("Familienrat"), false);
   assertEquals(body.includes("Diese Woche"), false);
 });
+
+Deno.test("two families are kept apart: no family's push reaches the other family's phones", async () => {
+  // The run handles every family in turn. Each family's phones must get that family's push and no other's,
+  // and each family's morning slot is reserved on its own, so one family can never block or reach the other.
+  const { deps, pushes, claimed } = setup({ now: TUESDAY_0705 });
+  deps.store.loadFamilyIds = () => Promise.resolve(["f1", "f2"]);
+  deps.store.loadDeviceTokens = (family: string) => Promise.resolve([`${family}-phone`]);
+  await call(deps);
+
+  assertEquals(pushes.filter((p) => p.tokens.includes("f1-phone")).length, 1, "family f1 gets exactly one push");
+  assertEquals(pushes.filter((p) => p.tokens.includes("f2-phone")).length, 1, "family f2 gets exactly one push");
+  for (const push of pushes) {
+    assertEquals(
+      push.tokens.includes("f1-phone") && push.tokens.includes("f2-phone"),
+      false,
+      "no single push mixes the phones of two families",
+    );
+  }
+  assertEquals(claimed.has("f1|2026-12-01|morning"), true, "f1's morning slot is reserved on its own");
+  assertEquals(claimed.has("f2|2026-12-01|morning"), true, "f2's morning slot is reserved on its own");
+});
