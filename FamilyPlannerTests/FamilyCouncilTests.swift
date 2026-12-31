@@ -93,6 +93,7 @@ final class FamilyCouncilTests: XCTestCase {
         XCTAssertTrue(result.isEmpty, "a birthday is nothing to decide")
     }
 
+    @MainActor
     func testTheDateOfAWayIsShortened() {
         XCTAssertEqual(WeekViewModel.shortDate("2026-01-04"), "4.1.")
         XCTAssertEqual(WeekViewModel.shortDate("2026-12-28"), "28.12.")
