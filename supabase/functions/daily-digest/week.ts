@@ -58,6 +58,7 @@ export function buildWeekDigest(
   absences: Absence[] = [],
   weather: string | null = null,
   occasionLines: string[] = [],
+  councilLines: string[] = [],
 ): { title: string; body: string; badge?: number } {
   const title = WEEK_TITLES[Math.floor(random() * WEEK_TITLES.length) % WEEK_TITLES.length];
   const open = plans.filter((plan) => plan.children.some((child) => child.pickup && !child.pickupDriver));
@@ -76,7 +77,11 @@ export function buildWeekDigest(
   }
   if (quiet.length > 0 && quiet.length < plans.length) lines.push(`Frei: ${quiet.join(", ")}`);
   const overdue = plans[0]?.overdue ?? 0;
-  if (overdue > 0) lines.push(count(overdue, "Aufgabe überfällig", "Aufgaben überfällig"));
+  // The family council line says it already.
+  if (overdue > 0 && !councilLines.some((line) => line.includes("überfällig"))) {
+    lines.push(count(overdue, "Aufgabe überfällig", "Aufgaben überfällig"));
+  }
   if (lines.length === (weather ? 1 : 0)) lines.push("Die Woche ist noch leer. Einen guten Start!");
+  lines.push(...councilLines);
   return { title, body: lines.join("\n"), ...(open.length > 0 ? { badge: 1 } : {}) };
 }
