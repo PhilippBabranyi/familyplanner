@@ -110,6 +110,8 @@ jobs:
 
       - name: Upload screenshots
         if: always()
+        # An extra for looking at the run: a full artifact storage must not turn a green test run red.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
@@ -118,6 +120,8 @@ jobs:
 
       - name: Upload test results
         if: always()
+        # An extra for looking at the run: a full artifact storage must not turn a green test run red.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: test-results

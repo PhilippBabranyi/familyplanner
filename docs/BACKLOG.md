@@ -145,7 +145,7 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 
 ## Erledigt
 
-- **68** Absagen und Verschiebungen erkennen: Steht in einer Mail, einem Text oder Foto, dass ein vorhandener Termin ausfällt
+- **71** Absagen und Verschiebungen erkennen: Steht in einer Mail, einem Text oder Foto, dass ein vorhandener Termin ausfällt
   oder verlegt ist, schlägt die Glocke „Fällt aus" bzw. „Verschieben" vor statt eines zweiten Eintrags. Bei einer Serie
   ändert sich nur der eine Tag. An die KI gehen dafür Tag, Uhrzeit und Titel der nächsten fünf Wochen. Kein SQL. Erst der
   neue TestFlight-Bau, dann `mail-intake` und `text-intake` deployen. Abholzeiten sind noch nicht dabei.
@@ -253,7 +253,7 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 - 54 Leise Pushes (31.12.: Erinnerungen wie Bibliothekstag oder Klavierbuch sollen jede Woche kommen, auch wenn nichts abweicht).
 - 52 Verfügbarkeit statt Arbeitskalender (die Arbeitskalender lassen sich nicht auslesen).
 - 53 „Vielleicht"-Status bei Terminen.
-- 69 KI im Sonntagsausblick (31.12.: den Ausblick gibt es schon, die KI würde ihn nur anders formulieren).
+- 72 KI im Sonntagsausblick (31.12.: den Ausblick gibt es schon, die KI würde ihn nur anders formulieren).
 
 ## Regeln für diese Datei
 
