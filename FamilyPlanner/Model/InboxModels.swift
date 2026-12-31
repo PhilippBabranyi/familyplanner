@@ -5,6 +5,25 @@ struct InboxSuggestion: Identifiable, Equatable {
     enum Kind: Equatable {
         case event
         case task
+        /// An existing appointment does not take place.
+        case cancel
+        /// An existing appointment is on another day or at another time; `date` and `time` are the new ones.
+        case move
+
+        var changesAnAppointment: Bool { self == .cancel || self == .move }
+    }
+
+    /// The existing appointment that a cancellation or a new time is about, as it was when the text was read.
+    struct Target: Equatable, Decodable {
+        let itemId: String
+        /// `yyyy-MM-dd`, the day that is cancelled or moved.
+        let onDate: String
+        let title: String
+        /// `HH:mm`
+        let time: String
+        let series: Bool
+
+        var whenText: String { "\(DueText.short(onDate)) um \(time)" }
     }
 
     let id: String
@@ -21,6 +40,8 @@ struct InboxSuggestion: Identifiable, Equatable {
     var sender: String
     var subject: String
     var link: URL?
+    /// Set for `.cancel` and `.move` only.
+    var target: Target?
 
     /// "5,00 €" or nil. Euro is the family's currency: a mail that names another currency is read as euros.
     var amountText: String? {
@@ -64,6 +85,7 @@ struct SuggestionPayload: Decodable {
     let amount: Double?
     let currency: String?
     let summary: String
+    var target: InboxSuggestion.Target?
 }
 
 extension InboxSuggestion {
@@ -72,7 +94,14 @@ extension InboxSuggestion {
         switch payload.kind {
         case "event": self.kind = .event
         case "task": self.kind = .task
+        case "cancel": self.kind = .cancel
+        case "move": self.kind = .move
         default: return nil
+        }
+        // A change without the appointment it is about cannot be applied.
+        if kind.changesAnAppointment {
+            guard let target = payload.target else { return nil }
+            self.target = target
         }
         self.id = id
         self.title = payload.title

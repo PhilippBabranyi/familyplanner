@@ -50,6 +50,10 @@ export function buildPushMessage(
 ): PushMessage {
   if (suggestions.length === 1) {
     const [one] = suggestions;
+    if (one.kind === "cancel" || one.kind === "move") {
+      const what = one.kind === "cancel" ? "Absage" : "Verschiebung";
+      return { title: `🔁 ${what} erkannt`, body: `${one.title}. Antippen, ansehen und bestätigen.`, badge: open };
+    }
     const title = pick(one.kind === "event" ? PLAYFUL_EVENT_TITLES : PLAYFUL_TASK_TITLES, random);
     return { title, body: `${one.title}. Antippen, ansehen, übernehmen oder wegwischen.`, badge: open };
   }

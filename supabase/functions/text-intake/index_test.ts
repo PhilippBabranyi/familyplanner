@@ -43,6 +43,7 @@ function setup(
     },
     countRecent: () => Promise.resolve(options.recent ?? 0),
     loadContext: () => Promise.resolve("Kim is in class 4B"),
+    loadAppointments: () => Promise.resolve([]),
     saveItems: (rows) => {
       saved.push(...rows);
       return Promise.resolve(rows.length);
@@ -320,4 +321,17 @@ Deno.test("the person who sent the photo is told that the suggestions are in the
   await call(deps, { image: photo });
   assertEquals(phonesAskedFor, ["u-alex"]);
   assertEquals(pushes.length, 1);
+});
+
+Deno.test("the coming appointments go to the analysis", async () => {
+  const { deps } = setup();
+  const lesson = { itemId: "ballet", date: "2026-12-08", time: "16:00", title: "Ballett", series: true };
+  let seen: unknown;
+  deps.store.loadAppointments = (familyId, today) => Promise.resolve(familyId === "f1" && today === "2026-12-04" ? [lesson] : []);
+  deps.analyze = (input) => {
+    seen = input.appointments;
+    return Promise.resolve([task]);
+  };
+  await call(deps, { text: "Ballet is off on Tuesday" });
+  assertEquals(seen, [lesson]);
 });

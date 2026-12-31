@@ -11,12 +11,14 @@ struct SuggestionsSheet: View {
     @Environment(\.openURL) private var openURL
     @State private var accepting: InboxSuggestion?
     @State private var members: [Member] = []
+    /// Why the last cancellation or new time could not be carried out.
+    @State private var changeError: String?
 
     var body: some View {
         NavigationStack {
             List {
                 VStack(spacing: 14) {
-                    if let message = inbox.errorMessage {
+                    if let message = inbox.errorMessage ?? changeError {
                         ErrorBanner(message: message)
                     }
                     ReadMessage(inbox: inbox)
@@ -45,7 +47,7 @@ struct SuggestionsSheet: View {
                 ForEach(inbox.suggestions) { suggestion in
                     SuggestionCard(
                         suggestion: suggestion,
-                        accept: { accepting = suggestion },
+                        accept: { accept(suggestion) },
                         dismiss: { Task { await inbox.decide(suggestion.id, .dismissed) } },
                         openMail: {
                             // Gmail's app cannot open one single mail from a link, so the subject is copied
@@ -80,9 +82,23 @@ struct SuggestionsSheet: View {
         }
     }
 
+    /// A new entry opens the filled form; a change to an existing appointment is done with this one tap.
+    private func accept(_ suggestion: InboxSuggestion) {
+        guard suggestion.kind.changesAnAppointment else {
+            accepting = suggestion
+            return
+        }
+        Task {
+            changeError = await week.apply(suggestion)
+            if changeError == nil { await inbox.decide(suggestion.id, .accepted) }
+        }
+    }
+
     @ViewBuilder
     private func acceptForm(for suggestion: InboxSuggestion) -> some View {
         switch suggestion.kind {
+        case .cancel, .move:
+            EmptyView()
         case .task:
             TaskFormView(
                 existing: nil,
@@ -135,6 +151,45 @@ enum SuggestionDrafts {
     }
 }
 
+extension InboxSuggestion.Kind {
+    var label: String {
+        switch self {
+        case .event: "Termin"
+        case .task: "Aufgabe"
+        case .cancel: "Absage"
+        case .move: "Verschiebung"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .event: "calendar"
+        case .task: "checkmark.square"
+        case .cancel: "calendar.badge.minus"
+        case .move: "calendar.badge.clock"
+        }
+    }
+
+    var acceptTitle: String {
+        switch self {
+        case .event, .task: "Übernehmen"
+        case .cancel: "Fällt aus"
+        case .move: "Verschieben"
+        }
+    }
+}
+
+extension InboxSuggestion {
+    /// The chips of the card. A change names the appointment as it is now, and a move also the new day and time.
+    var facts: [String] {
+        switch kind {
+        case .event, .task: [whenText, amountText].compactMap { $0 }
+        case .cancel: [target?.whenText].compactMap { $0 }
+        case .move: [target.map { "Bisher \($0.whenText)" }, whenText.map { "Neu \($0)" }].compactMap { $0 }
+        }
+    }
+}
+
 private struct SuggestionCard: View {
     let suggestion: InboxSuggestion
     let accept: () -> Void
@@ -144,9 +199,9 @@ private struct SuggestionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: suggestion.kind == .event ? "calendar" : "checkmark.square")
+                Image(systemName: suggestion.kind.symbol)
                     .foregroundStyle(Theme.accent)
-                Text(suggestion.kind == .event ? "Termin" : "Aufgabe")
+                Text(suggestion.kind.label)
                     .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
@@ -156,7 +211,10 @@ private struct SuggestionCard: View {
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if !facts.isEmpty {
-                HStack(spacing: 8) {
+                let row = suggestion.kind == .move
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                row {
                     ForEach(facts, id: \.self) { fact in
                         Text(fact)
                             .font(.app(.small, .semibold))
@@ -181,7 +239,7 @@ private struct SuggestionCard: View {
                 .lineLimit(2)
             HStack(spacing: 8) {
                 Button(action: accept) {
-                    Text("Übernehmen")
+                    Text(suggestion.kind.acceptTitle)
                         .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.surface)
                         .padding(.horizontal, 16)
@@ -221,7 +279,5 @@ private struct SuggestionCard: View {
     }
 
     /// Date, time and amount as small chips.
-    private var facts: [String] {
-        [suggestion.whenText, suggestion.amountText].compactMap { $0 }
-    }
+    private var facts: [String] { suggestion.facts }
 }

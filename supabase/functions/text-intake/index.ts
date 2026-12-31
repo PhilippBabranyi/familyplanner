@@ -9,6 +9,7 @@
 // the request. The text is only passed to the model; it is not stored. The key for the model is the Supabase
 // secret ANTHROPIC_API_KEY. Nothing secret is stored in this file.
 
+import { type Appointment, loadAppointments } from "../_shared/appointments.ts";
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
 import { createListSorter, type ListSorter, MAX_SORT_ITEMS, type SortItem } from "../_shared/listsort.ts";
 import { createRecipeReader, type RecipeReader } from "../_shared/recipe.ts";
@@ -38,6 +39,8 @@ export interface Store {
   /** How many suggestions from pasted text the family got since the given moment. */
   countRecent(familyId: string, since: Date): Promise<number>;
   loadContext(familyId: string): Promise<string>;
+  /** The coming appointments; empty if they cannot be read. */
+  loadAppointments(familyId: string, today: string): Promise<Appointment[]>;
   saveItems(rows: NewRow[]): Promise<number>;
   /** Push addresses of the phones of this one person. */
   loadDeviceTokens(userId: string): Promise<string[]>;
@@ -160,6 +163,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         body: image ? "" : (text as string),
         ...(image ? { image } : {}),
         context: await deps.store.loadContext(person.familyId),
+        appointments: await deps.store.loadAppointments(person.familyId, deps.today()),
         today: deps.today(),
       });
     } catch (error) {
@@ -206,6 +210,7 @@ async function createStore(): Promise<Store> {
       if (error) throw new Error(error.message);
       return count ?? 0;
     },
+    loadAppointments: (familyId, today) => loadAppointments(client, familyId, today),
     async loadContext(familyId) {
       const { data, error } = await client.from("mail_context").select("context").eq("family_id", familyId)
         .maybeSingle();

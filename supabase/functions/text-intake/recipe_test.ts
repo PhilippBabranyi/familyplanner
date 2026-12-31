@@ -19,6 +19,7 @@ function setup(options: { reader?: RecipeReader | null; person?: boolean } = {})
     authenticate: () => Promise.resolve(options.person === false ? null : { userId: "u1", familyId: "f1" }),
     countRecent: () => Promise.resolve(0),
     loadContext: () => Promise.resolve(""),
+    loadAppointments: () => Promise.resolve([]),
     saveItems: (rows) => {
       saved.push(...rows);
       return Promise.resolve(rows.length);
