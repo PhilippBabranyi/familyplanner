@@ -21,44 +21,53 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 ## Später / erst entscheiden
 
 **28 · Einkaufsliste mit Wiederholern (erst entscheiden, ob wir es brauchen)**
+In einem Satz: Die App merkt sich, was ihr regelmäßig kauft, und setzt es von selbst wieder auf die Einkaufsliste.
 Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
 Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, mit Überschriften), Wiederholer nicht. Der
 Eigentümer ist unsicher (31.12.): Einkäufe sind eher sporadisch, deshalb bleibt es im Backlog, bis es sich zeigt.
 
 **51 · Wochenrückblick (ruhig, ohne Rangliste)**
+In einem Satz: Am Sonntag sagt die App kurz „Danke, das habt ihr diese Woche geschafft“, ohne Vergleich zwischen den Personen.
 Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen, 9 Aufgaben erledigt“. Soll wie ein Dank
 wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
 Stand: nichts gebaut (Idee vom 27.12.).
 
 **54 · Leise Pushes (Backlog, später)**
+In einem Satz: Die Morgenmeldung kommt nur an Tagen, an denen etwas anders ist als sonst, damit sie nicht zur Gewohnheit wird, die man überliest.
 Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
 
 **55 · Familienrat-Karte am Sonntag (gefällt dem Eigentümer, Backlog)**
+In einem Satz: Eine Seite, auf der ihr zu zweit in zehn Minuten seht, was entschieden werden muss, was überfällig ist und was die Woche bringt.
 Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
 51. Stand: nur eine Idee.
 
 **56 · Verantwortungen mit festem Kümmerer (Backlog)**
+In einem Satz: Dinge, die niemand terminiert (Vorsorge, Größen, Geschenke), bekommen eine feste Person, die sich kümmert und daran erinnert wird.
 Dinge, die niemand terminiert (Vorsorgetermine, Kleider- und Schuhgrößen, Geschenke, Versicherungsfristen,
 Schulanmeldungen), bekommen eine Person, die sich kümmert. Die App erinnert genau diese Person und zeigt, was lange
 niemand angefasst hat. Erster Schritt dahin ist die Geschenk-Aufgabe bei den Anlässen (11, Schritt 2). Stand: Idee vom
 27.12., vom Eigentümer ins Backlog übernommen.
 
 **57 · Freiräume fair verteilen (Backlog)**
+In einem Satz: Die App weist leise darauf hin, wenn jemand schon lange keinen freien Abend mehr hatte.
 Wer hatte zuletzt einen freien Abend oder Zeit für sich? Kein Ranking und keine Kontrolle, sondern ein leiser Hinweis
 („seit drei Wochen kein freier Abend“). Hängt mit 32 (Fairness-Übersicht) zusammen. Stand: Idee vom 27.12.
 
 **66 · „Ganzer Tag" für Termine**
+In einem Satz: Termine wie ein Ausflug oder ein Brückentag brauchen keine Uhrzeit mehr und stehen oben im Tagesplan.
 Gemeint: Ein Termin ohne Uhrzeit (Ausflug, Brückentag). Er steht im Tagesplan über den Terminen mit Uhrzeit.
 Stand: nichts gebaut, beim Paket 5 (64) bewusst ausgelassen. Braucht eine neue Spalte (SQL, Freigabe des Eigentümers) und
 Anpassungen bei Erinnerung, Morgen- und Abend-Push.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
+In einem Satz: Ihr sprecht „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt“ oder drückt die Aktionstaste der Uhr, und es landet als Vorschlag in der Glocke.
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
 landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
 das Mikrofon-Problem (2).
 Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren schon.
 
 **39 · Mehrere Familien (Stufe A: Freunde und Verwandte, Stufe B: öffentlich)**
+In einem Satz: Auch andere Familien könnten die App nutzen, ohne dass jemand die Daten der anderen sieht.
 Gemeint: Fremde Familien, komplett voneinander getrennt, nutzen dieselbe App. Zuerst Stufe A (wenige bekannte Familien,
 kostenlos, per TestFlight-Einladung). Stufe B (App Store) wird dabei nicht verbaut.
 Stand: Bestandsaufnahme gemacht, siehe `docs/MEHRERE-FAMILIEN.md`. Die Trennung per RLS steht grundsätzlich; offen sind
@@ -66,50 +75,64 @@ vor allem Tests mit zwei Familien für die Server-Funktionen, ein Limit pro Fami
 und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheidung des Eigentümers vor dem Bauen.
 
 **10 · „Frag die Familie" (Family Brain)**
+In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
 Familiendaten. Offen: Was soll es genau können, welche Quellen, darf die KI selbst Einträge anlegen?
 Stand: nichts gebaut. Die Lupe neben der Glocke ist mit 60 entfernt und kommt mit der Funktion zurück. Entscheidung des
 Eigentümers nötig, vorher wird nichts gebaut. Die Suche über Einträge, Aufgaben und Vorschläge (früher 25) gehört dazu.
 
 **16 · „Losfahren"-Push mit Verkehr und Standort**
+In einem Satz: Die Erinnerung zum Losfahren richtet sich nach dem aktuellen Verkehr und nach dem Ort, an dem man gerade ist.
 Gemeint: Die Meldung „Zeit zum Losfahren" kommt abhängig vom Verkehr und davon, wo man gerade ist.
 Stand: Teilweise da: Erinnerung vor der Abholung zu einer festen Minutenzahl und der „Zeit zum Losfahren"-Hinweis
 laufen schon. Verkehr und Standort fehlen.
 
 **15 · Home-Assistant-Anbindung**
+In einem Satz: Dinge aus dem Haus (Pflanzen gießen, Müllabfuhr) erscheinen im Tagesplan der App.
 Gemeint: Pflanzen gießen, Müllabfuhr usw. aus Home Assistant im Tagesplan.
 Stand: nur Demo-Daten, keine echte Anbindung. Vom Eigentümer am 27.12. bewusst im Backlog gelassen (gefällt ihm,
 aber nicht jetzt). Eine tägliche Packliste ist nicht gewünscht.
 
 **14 · Google-Kalender-Anbindung** (könnte später von der App ersetzt werden). Stand: nichts gebaut.
+In einem Satz: Termine aus Google Kalender erscheinen auch in der App.
 
 **11 · Geburtstage und Anlässe, Schritt 2**
+In einem Satz: Anlässe bekommen noch Geschenk-Aufgaben, stehen in der Woche und lassen sich pro Person erinnern.
 Schritt 1 ist fertig (siehe „Erledigt"). Offen: Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro
 Anlass (wählbar), Erinnerung pro Person statt pro Anlass, Backup. Echte Namen und Geburtstage bleiben nur in Supabase,
 nie im Repository.
 
 **12 · Reisen, verknüpft mit Aufgaben**
+In einem Satz: Eine Reise ist ein eigener Eintrag mit Terminen, Packliste und Aufgaben.
 Stand: nichts. Abwesenheiten mit Packlisten-Angebot gibt es (siehe Erledigt), Reisen als eigene Sache nicht.
 
 **13 · Dokumente und Fristen als Bibliothek.** Stand: nichts gebaut.
+In einem Satz: Wichtige Dokumente und ihre Fristen liegen an einem Ort und erinnern rechtzeitig.
 
 **31 · Kontakte und Notfallseite** (Schule, Kinderarzt, Babysitter mit Nummer auf einen Blick). Daten nur in Supabase,
+In einem Satz: Die wichtigsten Nummern (Schule, Kinderarzt, Babysitter) stehen auf einer Seite, die man im Notfall sofort findet.
 nie im Repo. Stand: nichts.
 
 **32 · Fairness-Übersicht** (Abholungen und Aufgaben pro Person und Monat, eine ruhige Zahl, kein Ranking). Stand: nichts.
+In einem Satz: Eine ruhige Zahl zeigt, wer im Monat wie viel übernommen hat, ohne Ranking.
 
 **33 · Abholung vorschlagen** (die App schlägt vor, wer kann, weil beim anderen ein Termin ist; legt nie selbst fest).
+In einem Satz: Die App schlägt vor, wer abholen kann, weil beim anderen ein Termin liegt, und entscheidet nie selbst.
 Stand: nichts.
 
 **17 / 37 · Weitere Nutzer mit eingeschränkter Sicht und Einladungslink mit Rolle**
+In einem Satz: Weitere Personen (zum Beispiel Haushaltshilfe oder Verwandte) sehen nur den Teil der App, der für sie gedacht ist.
 Gemeint: z. B. Haushaltshilfe oder Verwandte sehen nur, was für sie gedacht ist. Berührt Zugriffsregeln: braucht
 Freigabe und eigene Tests. Stand: nichts gebaut.
 
 **6b · Backup direkt in iCloud Drive** (statt Dateien-App-Ordner). Braucht Einrichtung im Entwicklerportal.
+In einem Satz: Das Backup landet direkt in iCloud Drive statt im Ordner der Dateien-App.
 
 **24b · Push-Zeiten und Ruhezeiten pro Person.** Schalter pro Meldungsart gibt es; die Uhrzeiten sind für alle fest.
+In einem Satz: Jede Person kann einstellen, wann sie Meldungen bekommt und wann Ruhe ist.
 
 **3 · Uhr-Screenshots in der CI.** Braucht ein Test-Ziel für die Uhr; unklar, ob machbar.
+In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, damit man Fehler sieht, ohne die Uhr in der Hand zu haben.
 
 ## Prüfen und beobachten (kein Bauen)
 
