@@ -46,6 +46,8 @@ function setup(
     recap?: { finished: { assignee: string | null }[]; open: number };
     /** The occasions that come back every year (birthdays, ...). */
     occasions?: Occasion[];
+    /** How many mail suggestions wait in the bell. */
+    suggestions?: number;
     /** What people chose as "days before" for occasions (`userId` to days). */
     occasionDays?: Record<string, number>;
     /** Adding a task fails (the database is down). */
@@ -72,6 +74,7 @@ function setup(
     loadPlaces: () => Promise.resolve(options.places ?? []),
     loadOccasions: () => Promise.resolve(options.occasions ?? []),
     loadOccasionDays: () => Promise.resolve(options.occasionDays ?? {}),
+    countSuggestions: () => Promise.resolve(options.suggestions ?? 0),
     claimGiftTask: (id, year) => {
       const key = `${id}|${year}`;
       if (giftClaims.has(key)) return Promise.resolve(false);
@@ -976,4 +979,45 @@ Deno.test("the Sunday outlook names the occasions of the coming week", async () 
   await call(deps);
   const week = pushes.find((p) => p.message.body.includes("Anna Test"));
   assertEquals(week?.message.body.includes("🎂 Anna Test: Di"), true);
+});
+
+Deno.test("the Sunday push holds the family council and the look back at the week", async () => {
+  // 2026-12-06 is a Sunday.
+  const { deps, pushes } = setup({
+    now: "2026-12-06T18:02:00Z",
+    suggestions: 2,
+    recap: { finished: [{ assignee: "Sam" }, { assignee: null }, { assignee: "Alex" }], open: 4 },
+  });
+  await call(deps);
+  const body = pushes.map((p) => p.message.body).join("\n");
+  assertEquals(body.includes("🗒️ Familienrat: 2 Vorschläge offen"), true);
+  assertEquals(body.includes("🌼 Diese Woche: 3 Aufgaben erledigt. Danke euch!"), true);
+  assertEquals(body.includes("Sam"), false, "the look back names nobody");
+});
+
+Deno.test("an evening that is not Sunday has neither of the two lines", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-03T18:02:00Z", suggestions: 2, recap: { finished: [{ assignee: "Sam" }], open: 1 } });
+  await call(deps);
+  const body = pushes.map((p) => p.message.body).join("\n");
+  assertEquals(body.includes("Familienrat"), false);
+  assertEquals(body.includes("Diese Woche"), false);
+});
+
+Deno.test("the Sunday push still goes out when the extra data cannot be read", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-06T18:02:00Z" });
+  deps.store.countSuggestions = () => Promise.reject(new Error("db down"));
+  const original = deps.store.loadRecapData;
+  deps.store.loadRecapData = (family, month) =>
+    month.name === "Woche" ? Promise.reject(new Error("db down")) : original(family, month);
+  await call(deps);
+  assertEquals(pushes.length > 0, true);
+  assertEquals(pushes.some((p) => p.message.body.includes("Familienrat")), false);
+});
+
+Deno.test("a quiet Sunday without suggestions, overdue tasks or finished tasks has no extra lines", async () => {
+  const { deps, pushes } = setup({ now: "2026-12-06T18:02:00Z" });
+  await call(deps);
+  const body = pushes.map((p) => p.message.body).join("\n");
+  assertEquals(body.includes("Familienrat"), false);
+  assertEquals(body.includes("Diese Woche"), false);
 });
