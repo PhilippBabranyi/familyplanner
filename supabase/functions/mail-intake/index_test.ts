@@ -42,6 +42,7 @@ function fakeStore(overrides: Partial<Store> = {}) {
     loadFilters: (): Promise<Filters> => Promise.resolve({ senders: ["school.example"], keywords: ["Frist"] }),
     knownMessageIds: () => Promise.resolve(new Set<string>()),
     loadContext: () => Promise.resolve("Child Test goes to Example School."),
+    loadAppointments: () => Promise.resolve([]),
     loadDeviceTokens: () => Promise.resolve(["token-1", "token-2"]),
     countOpenSuggestions: () => Promise.resolve(1),
     deleteDeviceTokens: (tokens) => {

@@ -12,6 +12,7 @@
 // text is only passed to the model; the database stores the suggestion, sender, subject and a link.
 // The key for the model is the Supabase secret ANTHROPIC_API_KEY.
 
+import { type Appointment, loadAppointments } from "../_shared/appointments.ts";
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
 import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
 
@@ -44,6 +45,8 @@ export interface Store {
   /** Returns the ids of the given Gmail messages that are already saved for this mailbox. */
   knownMessageIds(mailboxId: string, ids: string[]): Promise<Set<string>>;
   loadContext(familyId: string): Promise<string>;
+  /** The coming appointments; empty if they cannot be read. */
+  loadAppointments(familyId: string, today: string): Promise<Appointment[]>;
   saveItems(mailbox: Mailbox, items: AnalyzedItem[]): Promise<number>;
   /** Push tokens of the family's phones. */
   loadDeviceTokens(familyId: string): Promise<string[]>;
@@ -181,6 +184,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       const fresh = items.filter((i) => !known.has(i.gmailMessageId));
       const context = fresh.length > 0 ? await store.loadContext(mailbox.familyId) : "";
       const today = deps.today();
+      const appointments = fresh.length > 0 ? await store.loadAppointments(mailbox.familyId, today) : [];
 
       // A failed analysis (API down, quota) leaves the mail out, so the script sends it again next time.
       const analyzed = await mapLimited(fresh, ANALYSIS_CONCURRENCY, async (item): Promise<AnalyzedItem[] | null> => {
@@ -192,6 +196,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
             body: item.body,
             context,
             today,
+            appointments,
           });
           // The text has served its purpose; it must not travel any further.
           return suggestions.map((suggestion, position) => ({ item: { ...item, body: "" }, suggestion, position }));
@@ -245,6 +250,7 @@ async function createStore(): Promise<Store> {
       if (error) throw new Error(error.message);
       return new Set((data ?? []).map((row) => row.gmail_message_id as string));
     },
+    loadAppointments: (familyId, today) => loadAppointments(client, familyId, today),
     async loadContext(familyId) {
       const { data, error } = await client.from("mail_context").select("context").eq("family_id", familyId)
         .maybeSingle();
