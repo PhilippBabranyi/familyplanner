@@ -45,26 +45,26 @@ struct FamilyCouncil: Equatable {
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
-    static func make(
-        suggestions: Int,
-        board: TaskBoard,
-        today: String,
-        openWays: [String],
-        occasions: [Occasion],
-        now: Date
-    ) -> FamilyCouncil {
+    /// What the council reads besides the tasks.
+    struct Sources {
+        var suggestions = 0
+        var openWays: [String] = []
+        var occasions: [Occasion] = []
+    }
+
+    static func make(_ sources: Sources, board: TaskBoard, today: String, now: Date) -> FamilyCouncil {
         let running = board.tasks(in: .open) + board.tasks(in: .doing)
         let late = running.filter { TaskDue($0, today: today).isOverdue }.sortedByDue().map {
             LateTask(id: $0.id, title: $0.title, since: TaskDue($0, today: today).text, person: $0.assignee)
         }
-        let near = OccasionPlan.upcoming(occasions, from: now, within: weekDays - 1).map {
+        let near = OccasionPlan.upcoming(sources.occasions, from: now, within: weekDays - 1).map {
             "\($0.name): \($0.dayText(from: now))"
         }
         return FamilyCouncil(
-            suggestions: suggestions,
+            suggestions: sources.suggestions,
             unassigned: board.tasks(in: .open).filter { $0.assignee == nil }.count,
             late: late,
-            openWays: openWays,
+            openWays: sources.openWays,
             occasions: near
         )
     }

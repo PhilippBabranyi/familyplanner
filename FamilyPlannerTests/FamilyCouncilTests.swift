@@ -19,8 +19,8 @@ final class FamilyCouncilTests: XCTestCase {
         suggestions: Int = 0, tasks: [TaskItem] = [], ways: [String] = [], occasions: [Occasion] = []
     ) -> FamilyCouncil {
         FamilyCouncil.make(
-            suggestions: suggestions, board: TaskBoard(tasks: tasks), today: today, openWays: ways,
-            occasions: occasions, now: now
+            .init(suggestions: suggestions, openWays: ways, occasions: occasions),
+            board: TaskBoard(tasks: tasks), today: today, now: now
         )
     }
 

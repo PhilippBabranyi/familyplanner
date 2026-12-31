@@ -12,8 +12,11 @@ struct FamilyCouncilView: View {
 
     private var council: FamilyCouncil {
         FamilyCouncil.make(
-            suggestions: suggestions, board: tasks.board, today: FormDates.iso(week.today),
-            openWays: week.openWayLines(at: week.currentTime), occasions: occasions.occasions, now: week.currentTime
+            .init(
+                suggestions: suggestions, openWays: week.openWayLines(at: week.currentTime),
+                occasions: occasions.occasions
+            ),
+            board: tasks.board, today: FormDates.iso(week.today), now: week.currentTime
         )
     }
 
