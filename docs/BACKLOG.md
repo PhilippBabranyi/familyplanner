@@ -53,6 +53,28 @@ Stand: Bestandsaufnahme gemacht, siehe `docs/MEHRERE-FAMILIEN.md`. Die Trennung 
 vor allem Tests mit zwei Familien für die Server-Funktionen, ein Limit pro Familie, Einladung und Löschung/Export,
 und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheidung des Eigentümers vor dem Bauen.
 
+**68 · Security-Check: GitHub-Actions auf feste Commits festnageln (M2)**
+Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M2).
+Die Abläufe nutzen veränderliche Marken (`@v4` usw.). Auf feste Commit-Stände pinnen, damit kein fremder
+Action-Code ungefragt in die CI kommt. Kleiner PR, keine Verhaltensänderung. Stand: offen.
+
+**69 · Security-Check: Mail-Eingang pro Familie begrenzen (M3)**
+Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M3).
+Der Text-Eingang hat ein Stundenlimit (30/h), der Mail-Eingang nicht. Bei mehreren Familien treibt ein außer
+Kontrolle geratenes Postfach sonst KI-Kosten. Pro Familie ein Stundenlimit auch beim Mail-Eingang. Optional dazu:
+Mailbox-Token und Digest-Secret wechselbar machen (Rotation/Ablauf). Das Limit ist der wichtige Teil – Code plus
+kleiner Test. Nötig vor mehreren Familien (Stufe A). Stand: offen.
+
+**70 · Security-Check: Status-Zeile pro Familie (M4)**
+Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M4).
+`digest_status` ist eine einzige globale Zeile, die jede angemeldete Person jeder Familie lesen kann (inklusive
+technischem Fehlertext). Pro Familie führen oder nur für Admins sichtbar, und sicherstellen, dass im Fehlertext
+nie Inhalte landen, nur technische Angaben. Migration plus kleine Funktionsänderung. Stand: offen.
+
+> Aus demselben Security-Check (31.12.2026) sind bereits erledigt: H2 (Repo privat), H3 (Trennungstests, PR #179),
+> H1 (Protokoll 90 Tage + Löschen mit der Familie, PR #180) und M1 (Login gehärtet). Offen bleibt außerdem M5
+> (Supabase Pro, Konto-Löschung und Datenexport, leaked-password-Schutz), das zum Thema „mehrere Familien" (39) gehört.
+
 **10 · „Frag die Familie" (Family Brain)**
 In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
