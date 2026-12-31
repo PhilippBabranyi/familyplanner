@@ -30,15 +30,6 @@ Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen,
 wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
 Stand: nichts gebaut (Idee vom 27.12.).
 
-**52 · Verfügbarkeit statt Arbeitskalender (verworfen am 27.12.)**
-Die Arbeitskalender lassen sich nicht auslesen. Statt dessen setzt jede Person pro Tag einen groben Stempel (Büro,
-Homeoffice, Reise), als Wochenmuster mit Ausnahmen. Daraus schlägt die App die Abholung vor (siehe 33) und zeigt Engpässe.
-Stand: vom Eigentümer verworfen.
-
-**53 · „Vielleicht“-Status bei Terminen (verworfen am 27.12.)**
-Ein Termin kann „offen“ sein (z. B. Verabredung, die andere Familie hat noch nicht zugesagt) mit einer Erinnerung zum
-Nachfragen. Stand: vom Eigentümer verworfen.
-
 **54 · Leise Pushes (Backlog, später)**
 Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
 
@@ -78,9 +69,7 @@ und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheid
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
 Familiendaten. Offen: Was soll es genau können, welche Quellen, darf die KI selbst Einträge anlegen?
 Stand: nichts gebaut. Die Lupe neben der Glocke ist mit 60 entfernt und kommt mit der Funktion zurück. Entscheidung des
-Eigentümers nötig, vorher wird nichts gebaut.
-
-**25 · Suche** über Einträge, Aufgaben und Vorschläge. Stand: nichts. Hängt mit 10 zusammen (die Lupe, zurzeit ausgeblendet).
+Eigentümers nötig, vorher wird nichts gebaut. Die Suche über Einträge, Aufgaben und Vorschläge (früher 25) gehört dazu.
 
 **16 · „Losfahren"-Push mit Verkehr und Standort**
 Gemeint: Die Meldung „Zeit zum Losfahren" kommt abhängig vom Verkehr und davon, wo man gerade ist.
@@ -223,9 +212,11 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
   Rückgängig nach Löschen, Alarm-Hinweise, Texte für leere Ansichten, Status-Seite und Backup, Aufgabenfilter und
   Archiv, Monatsrückblick, Alarm „zur Uhrzeit", Text-Eingang für WhatsApp, Diktat von der Uhr als Vorschlag
 
-## Gestrichen
+## Verworfen (nicht mehr darüber nachdenken)
 
 - Dunkelmodus und große Schrift.
+- 52 Verfügbarkeit statt Arbeitskalender (die Arbeitskalender lassen sich nicht auslesen).
+- 53 „Vielleicht"-Status bei Terminen.
 
 ## Regeln für diese Datei
 
