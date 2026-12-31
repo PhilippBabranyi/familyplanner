@@ -12,101 +12,41 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Nichts. Die sieben Design-Pakete (60 bis 65 und 67) sind fertig, siehe „Erledigt".
+- Drei Pull Requests warten auf das Zusammenführen: #174 (51), #175 (55), #177 (49b). Danach ein Deploy von `daily-digest`.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**30 · Wetter in Morgen- und Abend-Push**
-Gemeint: „Regen ab 14 Uhr, Regenjacke mitgeben" in der Morgenmeldung, das Wetter für morgen in der Abendmeldung
-(sonntags für die Woche). Passt zu „Was mitbringen". Orte stehen nur in Supabase (Tabelle `family_places`, Name
-„Zuhause" und „Schule"), nie im Repository. Wetterdaten von einem kostenlosen Dienst ohne Schlüssel (Open-Meteo).
-Stand: Morgen- und Abend-Push haben die Wetterzeile für „Zuhause" (#151). Die Sonntagabend-Push nennt die Tage mit
-Regen, Frost oder Hitze („🌦️ Regen: Di, Mi · 🥶 Frost: Do", #154). In der App steht die Wetterzeile auf der Startseite
-(heute) und in der Woche (für den gewählten Tag); Termine mit Ort zeigen dort das Wetter am Ort („☔ Regen zur
-Terminzeit"). Die App fragt Open-Meteo selbst ab, die Orte kommen aus `family_places`. Die App-Zeile ist ohne den Rat
-„Regenjacke mitgeben" (der gehört nur in die Push). Offen: Feinschliff nach dem Test auf dem Gerät.
-
-**48b · Erinnerungszeit pro Termin einstellbar (wie bei Google Kalender oder Outlook)**
-Gemeint: Im Termin wählen, wie lange vorher die Push kommt: keine, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 Tag.
-Voreinstellung bleibt 1 Stunde.
-Stand: gebaut (PR offen). Braucht SQL (`20261223170000_event_remind_minutes.sql`, neue Spalte am Termin) und ein Deploy
-von `daily-digest`. Offen: eigene Zeit frei wählen und mehrere Erinnerungen pro Termin (noch nicht entschieden).
-
-**50 · Schnelles Starten ohne Ruckeln (gebaut)**
-Beim Start zeigen Woche, Aufgaben und Wetter sofort das, was das Handy vom letzten Mal behalten hat; danach lädt die App
-nach und nur Änderungen rutschen hinein. Das Datum in der Woche hat eine feste Größe (kein Zucken), die Startseite
-zeigt das Jahr und bis zu sechs Zeilen. Offen: Listen und Posteingang werden noch beim Öffnen geladen.
-
-**49 · Erinnerung für Aufgaben (einen Tag vor Fälligkeit)**
-Gemeint: Eine eigene Meldung am Abend (18:00) vor dem Tag, an dem eine Aufgabe fällig ist. Aufgabe für eine Person: nur
-diese Person; für alle (oder ein Kind ohne Konto): die ganze Familie. Eigener Schalter „Aufgabenerinnerung".
-Stand: gebaut und deployt (#156). Braucht das SQL `20261223090000_task_reminder.sql`.
-Offen: Erinnerungszeit einstellbar machen und überfällige Aufgaben (noch nicht entschieden).
-
-**28 · Einkaufsliste mit Wiederholern**
-Gemeint: Artikel wie Milch oder Windeln kommen regelmäßig wieder; optional Erinnerung am Supermarkt.
-Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, mit Überschriften), Wiederholer nicht.
+- Nichts offen.
 
 ## Später / erst entscheiden
 
-**51 · Wochenrückblick (ruhig, ohne Rangliste)**
-Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen, 9 Aufgaben erledigt“. Soll wie ein Dank
-wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
-Stand: gebaut (Sonntagsmeldung um 19:00): eine Zeile „🌼 Diese Woche: 9 Aufgaben erledigt, 4× abgeholt, 5× weggebracht. Danke
-euch!“, nur Zahlen, keine Namen, keine Vergleiche; ohne etwas zum Zurückblicken keine Zeile. Kein SQL, nur Deploy von
-`daily-digest`.
-
-**52 · Verfügbarkeit statt Arbeitskalender (verworfen am 27.12.)**
-Die Arbeitskalender lassen sich nicht auslesen. Statt dessen setzt jede Person pro Tag einen groben Stempel (Büro,
-Homeoffice, Reise), als Wochenmuster mit Ausnahmen. Daraus schlägt die App die Abholung vor (siehe 33) und zeigt Engpässe.
-Stand: vom Eigentümer verworfen.
-
-**53 · „Vielleicht“-Status bei Terminen (verworfen am 27.12.)**
-Ein Termin kann „offen“ sein (z. B. Verabredung, die andere Familie hat noch nicht zugesagt) mit einer Erinnerung zum
-Nachfragen. Stand: vom Eigentümer verworfen.
-
-**54 · Leise Pushes (Backlog, später)**
-Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
-
-**55 · Familienrat-Karte am Sonntag (gefällt dem Eigentümer, Backlog)**
-Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
-51. Stand: Teil 1 gebaut (Sonntagsmeldung): Zeile „🗒️ Familienrat: 2 Vorschläge offen, 3 Aufgaben überfällig“ (die Zeile
-„überfällig“ steht dann nur einmal). Die Karte in der App ist noch offen.
-
 **56 · Verantwortungen mit festem Kümmerer (Backlog)**
+In einem Satz: Dinge, die niemand terminiert (Vorsorge, Größen, Geschenke), bekommen eine feste Person, die sich kümmert und daran erinnert wird.
 Dinge, die niemand terminiert (Vorsorgetermine, Kleider- und Schuhgrößen, Geschenke, Versicherungsfristen,
 Schulanmeldungen), bekommen eine Person, die sich kümmert. Die App erinnert genau diese Person und zeigt, was lange
 niemand angefasst hat. Erster Schritt dahin ist die Geschenk-Aufgabe bei den Anlässen (11, Schritt 2). Stand: Idee vom
 27.12., vom Eigentümer ins Backlog übernommen.
 
 **57 · Freiräume fair verteilen (Backlog)**
+In einem Satz: Die App weist leise darauf hin, wenn jemand schon lange keinen freien Abend mehr hatte.
 Wer hatte zuletzt einen freien Abend oder Zeit für sich? Kein Ranking und keine Kontrolle, sondern ein leiser Hinweis
 („seit drei Wochen kein freier Abend“). Hängt mit 32 (Fairness-Übersicht) zusammen. Stand: Idee vom 27.12.
 
-**58 · Wegbringen am Morgen (Drop-off), gleiche Funktionen wie die Abholung**
-Entscheidung des Eigentümers (27.12.): Das Wegbringen soll genauso funktionieren wie die Abholung, damit man es
-gewohnt ist: Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag („brauche Unterstützung“, „nicht da“), Erinnerung
-zum Losfahren, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten, Hinweis wenn der Fahrer nicht kann. Echte Orte,
-Zeiten und Namen stehen nur in Supabase, nie hier. Berührt die Datenbank (Migration): braucht deine Freigabe und Tests.
-Stand: gebaut (28.12., Pull Request „Wegbringen"), braucht das SQL `20261228120000_dropoff.sql` und danach „Deploy"
-von daily-digest. Entscheidungen: Standardzeit 8:30 an Wochentagen (kann ab 8 Uhr gebracht werden, spätestens 8:30
-da), Erinnerung 30 Minuten vorher, ein Standardfahrer pro Kind (zählt, wenn für einen Tag niemand eingetragen ist),
-Ausnahmen pro Tag, Ferien und Abwesenheiten wie bei der Abholung. Der Schalter „Abholung" der Mitteilungen gilt auch
-für das Wegbringen. Noch nicht dabei (später, falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget für das
-Wegbringen.
-
 **66 · „Ganzer Tag" für Termine**
+In einem Satz: Termine wie ein Ausflug oder ein Brückentag brauchen keine Uhrzeit mehr und stehen oben im Tagesplan.
 Gemeint: Ein Termin ohne Uhrzeit (Ausflug, Brückentag). Er steht im Tagesplan über den Terminen mit Uhrzeit.
 Stand: nichts gebaut, beim Paket 5 (64) bewusst ausgelassen. Braucht eine neue Spalte (SQL, Freigabe des Eigentümers) und
 Anpassungen bei Erinnerung, Morgen- und Abend-Push.
 
 **22 · Siri und Kurzbefehle, Aktionstaste der Ultra**
+In einem Satz: Ihr sprecht „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt“ oder drückt die Aktionstaste der Uhr, und es landet als Vorschlag in der Glocke.
 Gemeint: „Hey Siri, trag ein: Freitag 15 Uhr Zahnarzt" geht durch denselben Text-Eingang wie das WhatsApp-Teilen und
 landet als Vorschlag in der Glocke. Die Aktionstaste der Uhr öffnet mit einem Druck direkt das Diktat. Löst nebenbei
 das Mikrofon-Problem (2).
 Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren schon.
 
 **39 · Mehrere Familien (Stufe A: Freunde und Verwandte, Stufe B: öffentlich)**
+In einem Satz: Auch andere Familien könnten die App nutzen, ohne dass jemand die Daten der anderen sieht.
 Gemeint: Fremde Familien, komplett voneinander getrennt, nutzen dieselbe App. Zuerst Stufe A (wenige bekannte Familien,
 kostenlos, per TestFlight-Einladung). Stufe B (App Store) wird dabei nicht verbaut.
 Stand: Bestandsaufnahme gemacht, siehe `docs/MEHRERE-FAMILIEN.md`. Die Trennung per RLS steht grundsätzlich; offen sind
@@ -114,61 +54,64 @@ vor allem Tests mit zwei Familien für die Server-Funktionen, ein Limit pro Fami
 und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheidung des Eigentümers vor dem Bauen.
 
 **10 · „Frag die Familie" (Family Brain)**
+In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.
 Gemeint: Fragen in normalen Worten („Wann ist das Schwimmen?", „Wer holt Donnerstag ab?") und eine Antwort aus den
 Familiendaten. Offen: Was soll es genau können, welche Quellen, darf die KI selbst Einträge anlegen?
 Stand: nichts gebaut. Die Lupe neben der Glocke ist mit 60 entfernt und kommt mit der Funktion zurück. Entscheidung des
-Eigentümers nötig, vorher wird nichts gebaut.
-
-**25 · Suche** über Einträge, Aufgaben und Vorschläge. Stand: nichts. Hängt mit 10 zusammen (die Lupe, zurzeit ausgeblendet).
+Eigentümers nötig, vorher wird nichts gebaut. Die Suche über Einträge, Aufgaben und Vorschläge (früher 25) gehört dazu.
 
 **16 · „Losfahren"-Push mit Verkehr und Standort**
+In einem Satz: Die Erinnerung zum Losfahren richtet sich nach dem aktuellen Verkehr und nach dem Ort, an dem man gerade ist.
 Gemeint: Die Meldung „Zeit zum Losfahren" kommt abhängig vom Verkehr und davon, wo man gerade ist.
 Stand: Teilweise da: Erinnerung vor der Abholung zu einer festen Minutenzahl und der „Zeit zum Losfahren"-Hinweis
 laufen schon. Verkehr und Standort fehlen.
 
 **15 · Home-Assistant-Anbindung**
+In einem Satz: Dinge aus dem Haus (Pflanzen gießen, Müllabfuhr) erscheinen im Tagesplan der App.
 Gemeint: Pflanzen gießen, Müllabfuhr usw. aus Home Assistant im Tagesplan.
 Stand: nur Demo-Daten, keine echte Anbindung. Vom Eigentümer am 27.12. bewusst im Backlog gelassen (gefällt ihm,
 aber nicht jetzt). Eine tägliche Packliste ist nicht gewünscht.
 
 **14 · Google-Kalender-Anbindung** (könnte später von der App ersetzt werden). Stand: nichts gebaut.
+In einem Satz: Termine aus Google Kalender erscheinen auch in der App.
 
-**11 · Geburtstage und Anlässe (jährlich wiederkehrend, mit Symbol und Erinnerung)**
-Stand: Schritt 1 gebaut (PR offen). Braucht SQL (`20261227230000_occasions.sql`: Tabelle `family_occasions`, Schalter
-`occasions` bei den Push-Einstellungen) und ein Deploy von `daily-digest`. Gebaut: Anlässe mit Art (Geburtstag 🎂,
-Todestag 🕯️, Jahrestag 💐, sonstiges 📅), Tag und Monat, freiwilligem Jahr („wird 46“), Erinnerung „n Tage vorher“ (pro
-Anlass, Standard 7) und immer am Tag selbst um 8:30 Uhr; Todestage ruhig formuliert („Heute denken wir an dich“); der
-29. Februar wird in anderen Jahren am 28. gefeiert. In der App: Mehr > Anlässe (Liste, nächster zuerst, Plus,
-Bearbeiten, Wischen zum Löschen) und eine Zeile auf der Startseite für heute und die nächsten zwei Tage. Schalter
-„Anlässe“ bei den Benachrichtigungen.
-Kontakte-Import: „Alle wählen“ / „Keine“ (gelten für die gefundenen Kontakte), Suchfeld und Zähler (bei vielen Kontakten).
-Liste der Anlässe: Suchfeld (Name, ohne Groß/Klein und Umlaute) und Umschalter „Nächste zuerst“ / „A bis Z“ (bleibt gemerkt).
-Offen (Schritt 2): Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro Anlass (wählbar),
-Erinnerung pro Person statt pro Anlass, Import aus der Kontakte-App, Backup. Echte Namen und Geburtstage bleiben nur in
-Supabase, nie im Repository.
+**11 · Geburtstage und Anlässe, Schritt 2**
+In einem Satz: Anlässe bekommen noch Geschenk-Aufgaben, stehen in der Woche und lassen sich pro Person erinnern.
+Schritt 1 ist fertig (siehe „Erledigt"). Offen: Anlässe in der Wochenansicht und im Sonntagsausblick, Geschenk-Aufgabe pro
+Anlass (wählbar), Erinnerung pro Person statt pro Anlass, Backup. Echte Namen und Geburtstage bleiben nur in Supabase,
+nie im Repository.
 
 **12 · Reisen, verknüpft mit Aufgaben**
+In einem Satz: Eine Reise ist ein eigener Eintrag mit Terminen, Packliste und Aufgaben.
 Stand: nichts. Abwesenheiten mit Packlisten-Angebot gibt es (siehe Erledigt), Reisen als eigene Sache nicht.
 
 **13 · Dokumente und Fristen als Bibliothek.** Stand: nichts gebaut.
+In einem Satz: Wichtige Dokumente und ihre Fristen liegen an einem Ort und erinnern rechtzeitig.
 
 **31 · Kontakte und Notfallseite** (Schule, Kinderarzt, Babysitter mit Nummer auf einen Blick). Daten nur in Supabase,
+In einem Satz: Die wichtigsten Nummern (Schule, Kinderarzt, Babysitter) stehen auf einer Seite, die man im Notfall sofort findet.
 nie im Repo. Stand: nichts.
 
 **32 · Fairness-Übersicht** (Abholungen und Aufgaben pro Person und Monat, eine ruhige Zahl, kein Ranking). Stand: nichts.
+In einem Satz: Eine ruhige Zahl zeigt, wer im Monat wie viel übernommen hat, ohne Ranking.
 
 **33 · Abholung vorschlagen** (die App schlägt vor, wer kann, weil beim anderen ein Termin ist; legt nie selbst fest).
+In einem Satz: Die App schlägt vor, wer abholen kann, weil beim anderen ein Termin liegt, und entscheidet nie selbst.
 Stand: nichts.
 
 **17 / 37 · Weitere Nutzer mit eingeschränkter Sicht und Einladungslink mit Rolle**
+In einem Satz: Weitere Personen (zum Beispiel Haushaltshilfe oder Verwandte) sehen nur den Teil der App, der für sie gedacht ist.
 Gemeint: z. B. Haushaltshilfe oder Verwandte sehen nur, was für sie gedacht ist. Berührt Zugriffsregeln: braucht
 Freigabe und eigene Tests. Stand: nichts gebaut.
 
 **6b · Backup direkt in iCloud Drive** (statt Dateien-App-Ordner). Braucht Einrichtung im Entwicklerportal.
+In einem Satz: Das Backup landet direkt in iCloud Drive statt im Ordner der Dateien-App.
 
 **24b · Push-Zeiten und Ruhezeiten pro Person.** Schalter pro Meldungsart gibt es; die Uhrzeiten sind für alle fest.
+In einem Satz: Jede Person kann einstellen, wann sie Meldungen bekommt und wann Ruhe ist.
 
 **3 · Uhr-Screenshots in der CI.** Braucht ein Test-Ziel für die Uhr; unklar, ob machbar.
+In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, damit man Fehler sieht, ohne die Uhr in der Hand zu haben.
 
 ## Prüfen und beobachten (kein Bauen)
 
@@ -179,6 +122,28 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
 - Auf dem Gerät: Offline-Modus im Flugmodus, Push-Schalter, Backup-Ordner in der Dateien-App, zweites Telefon.
 
 ## Erledigt
+
+- **51** Wochenrückblick (#174): Die Sonntagsmeldung bekommt eine Dankeszeile mit Zahlen („Diese Woche: 9 Aufgaben erledigt, 4× abgeholt,
+  5× weggebracht. Danke euch!"), ohne Namen und ohne Vergleich. Braucht kein SQL, nur ein Deploy von `daily-digest`.
+- **55** Familienrat (#175): Seite „Familienrat" unter Mehr: offene Vorschläge, überfällige Aufgaben, Tage ohne eingetragenen Fahrer
+  und Anlässe der Woche auf einer Seite, jeder Block führt dorthin, wo man es erledigt. Die Sonntagsmeldung nennt „Familienrat:
+  2 Vorschläge offen, 3 Aufgaben überfällig" (#174).
+
+- **58** Wegbringen am Morgen: gleiche Funktionen wie die Abholung (Zeit pro Wochentag, Standardfahrer, Ausnahmen pro Tag,
+  Erinnerung 30 Minuten vorher, Hinweis in der Morgenmeldung, Ferien und Abwesenheiten). SQL `20261228120000_dropoff.sql`
+  und `daily-digest` sind eingespielt. Noch nicht dabei (nur falls gewünscht): „Mitnehmen"-Notizen, Wecker und Uhr/Widget.
+- **11 (Schritt 1)** Geburtstage und Anlässe: Art (Geburtstag, Todestag, Jahrestag, sonstiges), Tag und Monat, freiwilliges
+  Jahr, Erinnerung „n Tage vorher" und am Tag selbst um 8:30, Liste mit Suche und Reihenfolge („Nächste zuerst" / „A bis Z"),
+  Import aus der Kontakte-App mit „Alle / Keine" und Suche, Zeile auf der Startseite. SQL und Deploy sind gelaufen.
+- **50** Schneller Start ohne Ruckeln: Woche, Aufgaben und Wetter zeigen sofort den Stand vom letzten Mal, feste Größe für
+  das Datum. Im Alltag geprüft (31.12.). Listen und Posteingang laden weiter beim Öffnen, das ist ein Wunsch, kein Fehler.
+- **49 / 49b** Erinnerung für Aufgaben: einen Tag vor Fälligkeit und, wenn sie überfällig sind, an den ersten drei Tagen
+  danach („Seit gestern überfällig"), jeweils abends ab 18:00, nur an die zuständige Person (oder die Familie), nicht bei
+  Abwesenheit (#156, #177). Braucht kein SQL, nur ein Deploy von `daily-digest`. Eine einstellbare Zeit ist nicht nötig.
+- **48b** Erinnerung pro Termin einstellbar (keine, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 Tag; Voreinstellung 1 Stunde).
+  Eigene Zeit und mehrere Erinnerungen pro Termin sind nicht nötig (Entscheidung 31.12.).
+- **30** Wetter in Morgen- und Abend-Push (#151), Sonntagsmeldung mit Regen-, Frost- und Hitzetagen (#154), Wetterzeile in der
+  App auf Startseite und Woche, Termine mit Ort zeigen das Wetter am Ort. Die Orte stehen nur in Supabase (`family_places`).
 
 - **67** Design-Paket 7, Feinschliff (#173): Das Aufgaben-Formular ist so kurz wie das Termin-Formular (Was, Bis wann, Wer macht
   das, der Rest je eine Zeile unter „Mehr, nur wenn nötig"), auch die anderen Formulare nutzen dieselben Bausteine. Eine
@@ -255,9 +220,13 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
   Rückgängig nach Löschen, Alarm-Hinweise, Texte für leere Ansichten, Status-Seite und Backup, Aufgabenfilter und
   Archiv, Monatsrückblick, Alarm „zur Uhrzeit", Text-Eingang für WhatsApp, Diktat von der Uhr als Vorschlag
 
-## Gestrichen
+## Verworfen (nicht mehr darüber nachdenken)
 
 - Dunkelmodus und große Schrift.
+- 28 Einkaufsliste mit Wiederholern (31.12.: Einkäufe sind nur gelegentlich, nicht gebraucht).
+- 54 Leise Pushes (31.12.: Erinnerungen wie Bibliothekstag oder Klavierbuch sollen jede Woche kommen, auch wenn nichts abweicht).
+- 52 Verfügbarkeit statt Arbeitskalender (die Arbeitskalender lassen sich nicht auslesen).
+- 53 „Vielleicht"-Status bei Terminen.
 
 ## Regeln für diese Datei
 
