@@ -13,6 +13,8 @@ struct MoreView: View {
                 .listCard()
             moreButton("Anlässe", systemImage: "gift", id: "open-occasions") { open(.occasions) }
                 .listCard()
+            moreButton("Familienrat", systemImage: "person.2", id: "open-council") { open(.council) }
+                .listCard()
             moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }
                 .listCard()
             moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }

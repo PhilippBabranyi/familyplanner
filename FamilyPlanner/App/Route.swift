@@ -7,12 +7,13 @@ enum Route: String, CaseIterable, Identifiable {
     case diagnosis
     case notifications
     case occasions
+    case council
     case more
 
     var id: String { rawValue }
 
     /// The tab that is highlighted while this destination is shown (Diagnose and Benachrichtigungen live under "Mehr").
-    var tab: Route { self == .diagnosis || self == .notifications || self == .occasions ? .more : self }
+    var tab: Route { [.diagnosis, .notifications, .occasions, .council].contains(self) ? .more : self }
 
     /// Destinations shown in the floating tab bar. The start screen (the dandelion) is always the first one.
     static let tabs: [Route] = [.start, .week, .tasks, .lists, .more]
@@ -26,6 +27,7 @@ enum Route: String, CaseIterable, Identifiable {
         case .diagnosis: return "Diagnose"
         case .notifications: return "Benachrichtigungen"
         case .occasions: return "Anlässe"
+        case .council: return "Familienrat"
         case .more: return "Mehr"
         }
     }
@@ -39,6 +41,7 @@ enum Route: String, CaseIterable, Identifiable {
         case .diagnosis: return "stethoscope"
         case .notifications: return "bell"
         case .occasions: return "gift"
+        case .council: return "person.2"
         case .more: return "ellipsis"
         }
     }

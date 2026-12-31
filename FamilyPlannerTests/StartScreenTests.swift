@@ -81,7 +81,7 @@ final class HomeTabTests: XCTestCase {
     }
 
     func testAPageUnderMoreHighlightsMore() {
-        for page in [Route.diagnosis, .notifications, .occasions] {
+        for page in [Route.diagnosis, .notifications, .occasions, .council] {
             XCTAssertEqual(Route.tabs.filter { FloatingTabBar.isSelected($0, selection: page) }, [.more])
         }
     }
