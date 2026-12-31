@@ -16,11 +16,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-**49b · Erinnerung für überfällige Aufgaben**
-Gemeint: Aufgaben mit Fälligkeitsdatum, die überfällig sind, bekommen eine eigene Erinnerung (nicht nur die Zahl).
-Stand: Die Morgenmeldung nennt die Zahl („2 Aufgaben überfällig") und die Sonntagsmeldung ebenfalls; eine eigene Push
-pro überfälliger Aufgabe gibt es nicht. Die Erinnerung einen Tag vorher (49) ist erledigt. Eine einstellbare Zeit ist
-nicht nötig (Entscheidung 31.12.).
+- Nichts offen. 49b ist gebaut und wartet auf dein Zusammenführen (siehe „Erledigt").
 
 ## Später / erst entscheiden
 
@@ -144,7 +140,9 @@ Freigabe und eigene Tests. Stand: nichts gebaut.
   Import aus der Kontakte-App mit „Alle / Keine" und Suche, Zeile auf der Startseite. SQL und Deploy sind gelaufen.
 - **50** Schneller Start ohne Ruckeln: Woche, Aufgaben und Wetter zeigen sofort den Stand vom letzten Mal, feste Größe für
   das Datum. Im Alltag geprüft (31.12.). Listen und Posteingang laden weiter beim Öffnen, das ist ein Wunsch, kein Fehler.
-- **49** Erinnerung für Aufgaben einen Tag vor Fälligkeit (18:00, eigener Schalter), siehe 49b für überfällige Aufgaben (#156).
+- **49 / 49b** Erinnerung für Aufgaben: einen Tag vor Fälligkeit und, wenn sie überfällig sind, an den ersten drei Tagen
+  danach („Seit gestern überfällig"), jeweils abends ab 18:00, nur an die zuständige Person (oder die Familie), nicht bei
+  Abwesenheit (#156, #177). Braucht kein SQL, nur ein Deploy von `daily-digest`. Eine einstellbare Zeit ist nicht nötig.
 - **48b** Erinnerung pro Termin einstellbar (keine, 15 oder 30 Minuten, 1 oder 2 Stunden, 1 Tag; Voreinstellung 1 Stunde).
   Eigene Zeit und mehrere Erinnerungen pro Termin sind nicht nötig (Entscheidung 31.12.).
 - **30** Wetter in Morgen- und Abend-Push (#151), Sonntagsmeldung mit Regen-, Frost- und Hitzetagen (#154), Wetterzeile in der
