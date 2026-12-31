@@ -194,6 +194,8 @@ export const CATCH_UP_MINUTES = 90;
 
 /** Mail suggestions older than this many days are deleted, decided or not. */
 export const SUGGESTION_KEEP_DAYS = 30;
+/** The change log (audit_log) keeps entries this many days; older ones are pruned nightly. */
+export const AUDIT_KEEP_DAYS = 90;
 
 /** The cleanup runs in the night, from 3:00 for an hour. It is safe to run it more than once. */
 export function cleanupDue(clock: Clock): boolean {
@@ -203,6 +205,11 @@ export function cleanupDue(clock: Clock): boolean {
 /** Suggestions created before this moment are deleted. */
 export function suggestionCutoff(moment: Date): string {
   return new Date(moment.getTime() - SUGGESTION_KEEP_DAYS * 24 * 3600 * 1000).toISOString();
+}
+
+/** Change-log rows older than this moment are pruned. */
+export function auditCutoff(moment: Date): string {
+  return new Date(moment.getTime() - AUDIT_KEEP_DAYS * 24 * 3600 * 1000).toISOString();
 }
 
 /** The slots that are due right now (usually none or one). */
