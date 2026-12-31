@@ -41,6 +41,7 @@ import {
   occasionReminders,
   weekOccasionLines,
 } from "./occasions.ts";
+import { councilLine, lookbackLine, lookbackRange, weekBehind } from "./lookback.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { buildWeekDigest, dayName, weekAhead } from "./week.ts";
 import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
@@ -91,6 +92,8 @@ export interface Store {
   loadMembers(familyId: string): Promise<Member[]>;
   /** The tasks finished in a month and how many tasks are open now, for the monthly recap. */
   loadRecapData(familyId: string, month: Month): Promise<{ finished: FinishedTask[]; open: number }>;
+  /** How many mail suggestions are waiting in the bell. An extra: missing in older fakes. */
+  countSuggestions?(familyId: string): Promise<number>;
   /** Notes that a run finished, for the diagnosis page: how many pushes went out and the first error, if any. */
   recordRun(sent: number, error: string | null): Promise<void>;
 }
@@ -170,8 +173,10 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
         })))
         : [];
       const occasions = await deps.store.loadOccasions?.(familyId).catch(() => []) ?? [];
+      const council = await weekCouncilLines(familyId, clock.date, data, plans[0]?.overdue ?? 0, deps);
       content = buildWeekDigest(
         plans, deps.random, data.absences ?? [], weekWeatherLine(forecast), weekOccasionLines(occasions, plans),
+        council,
       );
     } else {
       const places = await deps.store.loadPlaces(familyId).catch(() => []);
@@ -187,6 +192,29 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
   } catch (error) {
     await deps.store.releaseSlot(familyId, clock.date, slot);
     throw error;
+  }
+}
+
+/**
+ * The two extra lines of the Sunday push: the family council (what waits for a decision) and the look back at the
+ * week that is over. An extra: if anything fails, the push goes out without it.
+ */
+async function weekCouncilLines(
+  familyId: string,
+  today: string,
+  data: FamilyData,
+  overdue: number,
+  deps: Dependencies,
+): Promise<string[]> {
+  try {
+    const suggestions = await deps.store.countSuggestions?.(familyId).catch(() => 0) ?? 0;
+    const done = await deps.store.loadRecapData(familyId, lookbackRange(today)).then((r) => r.finished.length)
+      .catch(() => 0);
+    const behind = weekBehind(data, today);
+    return [councilLine(suggestions, overdue), lookbackLine({ tasksDone: done, ...behind })]
+      .filter((line): line is string => line !== null);
+  } catch {
+    return [];
   }
 }
 
@@ -481,6 +509,11 @@ function yesterday(): string {
   return new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
+/** Pickups and drop-offs are read a week back, for the look back of the Sunday push. */
+function weekAgo(): string {
+  return new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 /** The drop-off fields of a child from the rows of the four drop-off tables. */
 export function loadDropoff(
   times: Record<string, unknown>[],
@@ -527,9 +560,9 @@ async function createStore(): Promise<Store> {
       client.from("pickup_times").select("weekday,pickup_time,remind_minutes")
         .eq("family_id", familyId).eq("person_id", id),
       client.from("pickup_drivers").select("day,driver")
-        .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
+        .eq("family_id", familyId).eq("person_id", id).gte("day", weekAgo()),
       client.from("pickup_overrides").select("day,pickup_time")
-        .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
+        .eq("family_id", familyId).eq("person_id", id).gte("day", weekAgo()),
       client.from("pickup_notes").select("weekday,valid_from,note").eq("family_id", familyId).eq("person_id", id),
       client.from("pickup_note_overrides").select("day,note")
         .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
@@ -554,9 +587,9 @@ async function createStore(): Promise<Store> {
     const [dropTimes, dropDrivers, dropOverrides, dropSettings] = await Promise.all([
       client.from("dropoff_times").select("weekday,dropoff_time").eq("family_id", familyId).eq("person_id", id),
       client.from("dropoff_drivers").select("day,driver")
-        .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
+        .eq("family_id", familyId).eq("person_id", id).gte("day", weekAgo()),
       client.from("dropoff_overrides").select("day,dropoff_time")
-        .eq("family_id", familyId).eq("person_id", id).gte("day", yesterday()),
+        .eq("family_id", familyId).eq("person_id", id).gte("day", weekAgo()),
       client.from("dropoff_settings").select("default_driver,remind_minutes")
         .eq("family_id", familyId).eq("person_id", id),
     ]);
@@ -837,6 +870,12 @@ async function createStore(): Promise<Store> {
         assignee: names.get((row.assignee ?? row.assignee_person) as string) ?? null,
       }));
       return { finished, open: open.count ?? 0 };
+    },
+    async countSuggestions(familyId) {
+      const { count, error } = await client.from("inbox_items").select("id", { count: "exact", head: true })
+        .eq("family_id", familyId);
+      fail(error);
+      return count ?? 0;
     },
     async deleteOldSuggestions(before) {
       const { data, error } = await client.from("inbox_items").delete().lt("created_at", before).select("id");

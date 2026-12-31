@@ -52,7 +52,9 @@ Stand: Einkaufslisten gibt es als Liste vom Typ „Einkauf" (auch auf der Uhr, m
 **51 · Wochenrückblick (ruhig, ohne Rangliste)**
 Am Sonntag eine kurze Zusammenfassung, zum Beispiel „Diese Woche 4 Abholungen, 9 Aufgaben erledigt“. Soll wie ein Dank
 wirken und nicht wie Kontrolle; keine Vergleiche zwischen den Personen. Passt zur Sonntagsmeldung und zum Monatsrückblick.
-Stand: nichts gebaut (Idee vom 27.12.).
+Stand: gebaut (Sonntagsmeldung um 19:00): eine Zeile „🌼 Diese Woche: 9 Aufgaben erledigt, 4× abgeholt, 5× weggebracht. Danke
+euch!“, nur Zahlen, keine Namen, keine Vergleiche; ohne etwas zum Zurückblicken keine Zeile. Kein SQL, nur Deploy von
+`daily-digest`.
 
 **52 · Verfügbarkeit statt Arbeitskalender (verworfen am 27.12.)**
 Die Arbeitskalender lassen sich nicht auslesen. Statt dessen setzt jede Person pro Tag einen groben Stempel (Büro,
@@ -68,7 +70,8 @@ Morgenmeldung nur, wenn etwas vom Normalfall abweicht. Stand: nur eine Idee.
 
 **55 · Familienrat-Karte am Sonntag (gefällt dem Eigentümer, Backlog)**
 Offene Entscheidungen, überfällige Aufgaben und der Blick auf die Woche auf einer Karte für 10 Minuten zu zweit. Passt zu
-51. Stand: nur eine Idee.
+51. Stand: Teil 1 gebaut (Sonntagsmeldung): Zeile „🗒️ Familienrat: 2 Vorschläge offen, 3 Aufgaben überfällig“ (die Zeile
+„überfällig“ steht dann nur einmal). Die Karte in der App ist noch offen.
 
 **56 · Verantwortungen mit festem Kümmerer (Backlog)**
 Dinge, die niemand terminiert (Vorsorgetermine, Kleider- und Schuhgrößen, Geschenke, Versicherungsfristen,
