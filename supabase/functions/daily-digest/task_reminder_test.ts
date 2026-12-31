@@ -42,10 +42,10 @@ Deno.test("a task with a time says it", () => {
   assertEquals(due[0].message.body, "Morgen um 09:30 Uhr fällig");
 });
 
-Deno.test("only tasks due tomorrow count: not today, not overdue, not the day after", () => {
+Deno.test("only tasks due tomorrow count: not today, not long overdue, not the day after", () => {
   const tasks = [
     task({ id: "a", dueOn: "2026-12-01" }),
-    task({ id: "b", dueOn: "2026-11-28" }),
+    task({ id: "b", dueOn: "2026-11-20" }),
     task({ id: "c", dueOn: "2026-12-03" }),
     task({ id: "d", dueOn: "2026-12-02" }),
   ];
@@ -78,4 +78,52 @@ Deno.test("a task without an id gets no reminder", () => {
 Deno.test("two tasks give two reminders", () => {
   const tasks = [task(), task({ id: "t-2", title: "Müll", assigneeId: null, assignee: null })];
   assertEquals(taskReminders(family(tasks), at(18, 30)).length, 2);
+});
+
+// "If a task is overdue, I get a reminder too" (31 Dec 2026). Overdue ones come in the same evening window, for the
+// first three days after the due date, so a forgotten task does not nag for weeks.
+Deno.test("a task that was due yesterday is reminded as overdue, to its person only", () => {
+  const due = taskReminders(family([task({ dueOn: "2026-11-30" })]), at(18, 0));
+  assertEquals(due.length, 1);
+  assertEquals(due[0].userId, "u-sam");
+  assertEquals(due[0].message.title, "⚠️ Steuer abgeben");
+  assertEquals(due[0].message.body, "Seit gestern überfällig");
+  assertEquals(due[0].day, "2026-12-01");
+});
+
+Deno.test("an overdue task says how many days it is late", () => {
+  assertEquals(taskReminders(family([task({ dueOn: "2026-11-29" })]), at(18, 0))[0].message.body, "Seit 2 Tagen überfällig");
+  assertEquals(taskReminders(family([task({ dueOn: "2026-11-28" })]), at(18, 0))[0].message.body, "Seit 3 Tagen überfällig");
+});
+
+Deno.test("after three days it is left alone, and a task due today is not overdue yet", () => {
+  assertEquals(taskReminders(family([task({ dueOn: "2026-11-27" })]), at(18, 0)), []);
+  assertEquals(taskReminders(family([task({ dueOn: "2026-12-01" })]), at(18, 0)), []);
+});
+
+Deno.test("an overdue task is reminded only in the evening window", () => {
+  const late = family([task({ dueOn: "2026-11-30" })]);
+  assertEquals(taskReminders(late, at(17, 59)), []);
+  assertEquals(taskReminders(late, at(19, 30)), []);
+  assertEquals(taskReminders(late, at(19, 29)).length, 1);
+});
+
+Deno.test("an overdue task for everybody goes to the whole family", () => {
+  const due = taskReminders(family([task({ dueOn: "2026-11-30", assignee: null, assigneeId: null })]), at(18, 0));
+  assertEquals(due[0].userId, null);
+});
+
+Deno.test("a person who is away today is not reminded of an overdue task", () => {
+  const away = { startsOn: "2026-11-30", endsOn: "2026-12-05", people: ["u-sam"], names: ["Sam"] };
+  assertEquals(taskReminders(family([task({ dueOn: "2026-11-30" })], { absences: [away] }), at(18, 0)), []);
+});
+
+Deno.test("the day before and overdue tasks come together, one reminder each", () => {
+  const tasks = [task({ id: "a", dueOn: "2026-12-02" }), task({ id: "b", dueOn: "2026-11-30" })];
+  assertEquals(taskReminders(family(tasks), at(18, 0)).map((r) => r.taskId), ["a", "b"]);
+});
+
+Deno.test("the overdue reminder across a month change counts the days correctly", () => {
+  const due = taskReminders(family([task({ dueOn: "2026-12-30" })]), at(18, 0, "2027-01-01"));
+  assertEquals(due[0].message.body, "Seit 2 Tagen überfällig");
 });
