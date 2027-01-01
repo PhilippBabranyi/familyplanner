@@ -3,9 +3,9 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { PushMessage } from "../_shared/push.ts";
 import { type Dependencies, handleRequest, type Person, type Store } from "./index.ts";
 
-const marina: Person = { userId: "u-marina", familyId: "f1" };
+const alex: Person = { userId: "u-alex", familyId: "f1" };
 
-/** "When Marina answers suggestions, my icon shows the new number without opening the app." */
+/** "When Alex answers suggestions, my icon shows the new number without opening the app." */
 function setup(
   options: { person?: Person | null; phones?: string[]; open?: number; invalid?: string[]; failPush?: boolean } = {},
 ) {
@@ -13,10 +13,10 @@ function setup(
   const asked: string[] = [];
   const deleted: string[] = [];
   const store: Store = {
-    authenticate: () => Promise.resolve(options.person === undefined ? marina : options.person),
+    authenticate: () => Promise.resolve(options.person === undefined ? alex : options.person),
     loadDeviceTokens: (familyId) => {
       asked.push(familyId);
-      return Promise.resolve(options.phones ?? ["phone-marina", "phone-phil"]);
+      return Promise.resolve(options.phones ?? ["phone-alex", "phone-sam"]);
     },
     deleteDeviceTokens: (tokens) => {
       deleted.push(...tokens);
@@ -42,7 +42,7 @@ Deno.test("all phones of the family get the number of open suggestions, without 
   assertEquals(response.status, 200);
   assertEquals(await response.json(), { open: 4, sent: 2 });
   assertEquals(pushes.length, 1);
-  assertEquals(pushes[0].tokens, ["phone-marina", "phone-phil"], "also the phone of the other person");
+  assertEquals(pushes[0].tokens, ["phone-alex", "phone-sam"], "also the phone of the other person");
   assertEquals(pushes[0].message.silent, true);
   assertEquals(pushes[0].message.badge, 4);
   assertEquals(asked, ["f1"], "the family comes from the login, not from the request");
@@ -81,9 +81,9 @@ Deno.test("a family without phones sends nothing and is still fine", async () =>
 });
 
 Deno.test("phones that Apple no longer accepts are removed and not counted", async () => {
-  const { deps, deleted } = setup({ invalid: ["phone-marina"] });
+  const { deps, deleted } = setup({ invalid: ["phone-alex"] });
   const response = await call(deps);
-  assertEquals(deleted, ["phone-marina"]);
+  assertEquals(deleted, ["phone-alex"]);
   assertEquals((await response.json()).sent, 1);
 });
 
