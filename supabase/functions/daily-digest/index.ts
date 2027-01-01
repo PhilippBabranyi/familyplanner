@@ -431,7 +431,10 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     const fail = (what: string, error: unknown) => {
       const message = describe(error);
       console.error(what, message);
-      firstError ??= `${what}: ${message}`;
+      // Only the category is kept in digest_status, never the raw message: that one row is readable by every
+      // family member, so it must not carry content (e.g. a fragment of another family's data) out of an error.
+      // The full message still goes to the logs above for debugging.
+      firstError ??= what;
     };
     for (const familyId of await deps.store.loadFamilyIds()) {
       for (const slot of slots) {
