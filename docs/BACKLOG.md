@@ -56,20 +56,23 @@ und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheid
 **68 · Security-Check: GitHub-Actions auf feste Commits festnageln (M2)**
 Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M2).
 Die Abläufe nutzen veränderliche Marken (`@v4` usw.). Auf feste Commit-Stände pinnen, damit kein fremder
-Action-Code ungefragt in die CI kommt. Kleiner PR, keine Verhaltensänderung. Stand: offen.
+Action-Code ungefragt in die CI kommt. Kleiner PR, keine Verhaltensänderung. Stand: erledigt mit PR #187.
 
 **69 · Security-Check: Mail-Eingang pro Familie begrenzen (M3)**
 Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M3).
 Der Text-Eingang hat ein Stundenlimit (30/h), der Mail-Eingang nicht. Bei mehreren Familien treibt ein außer
 Kontrolle geratenes Postfach sonst KI-Kosten. Pro Familie ein Stundenlimit auch beim Mail-Eingang. Optional dazu:
 Mailbox-Token und Digest-Secret wechselbar machen (Rotation/Ablauf). Das Limit ist der wichtige Teil – Code plus
-kleiner Test. Nötig vor mehreren Familien (Stufe A). Stand: offen.
+kleiner Test. Nötig vor mehreren Familien (Stufe A). Stand: erledigt mit PR #188 (deployt 01.01.2027); das
+Stundenlimit beim Mail-Eingang steht. Die optionale Token-/Secret-Rotation bleibt offen.
 
 **70 · Security-Check: Status-Zeile pro Familie (M4)**
 Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M4).
 `digest_status` ist eine einzige globale Zeile, die jede angemeldete Person jeder Familie lesen kann (inklusive
 technischem Fehlertext). Pro Familie führen oder nur für Admins sichtbar, und sicherstellen, dass im Fehlertext
-nie Inhalte landen, nur technische Angaben. Migration plus kleine Funktionsänderung. Stand: offen.
+nie Inhalte landen, nur technische Angaben. Migration plus kleine Funktionsänderung. Stand: erledigt mit PR #189
+(deployt 01.01.2027): Der Fehlertext enthält nur noch eine technische Kategorie, nie Inhalte. Die Zeile bleibt
+gemeinsam (die App zeigt nur Zeitpunkte, keinen Text), daher wurde sie nicht pro Familie aufgeteilt.
 
 > Aus demselben Security-Check (31.12.2026) sind bereits erledigt: H2 (Repo privat), H3 (Trennungstests, PR #179),
 > H1 (Protokoll 90 Tage + Löschen mit der Familie, PR #180) und M1 (Login gehärtet). Offen bleibt außerdem M5
