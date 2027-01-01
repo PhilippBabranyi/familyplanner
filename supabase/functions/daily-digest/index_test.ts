@@ -422,7 +422,8 @@ Deno.test("a stuck database call becomes an error and the run goes on", async ()
   assertEquals((await call(limited)).status, 200);
   assertEquals(runs.length, 1);
   assertEquals(runs[0].sent, 0);
-  assertEquals(runs[0].error, "digest failed: loadFamilyData timed out after 20 ms");
+  // Only the category is stored, never the raw message (here the timeout detail).
+  assertEquals(runs[0].error, "digest failed");
 });
 
 // Entries are announced at any time of day, so these use a time outside every slot.
