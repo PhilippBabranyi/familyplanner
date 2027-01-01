@@ -87,7 +87,7 @@ extension WeekView {
     }
 
     private func tense(of day: Weekday) -> DayTense {
-        DayTense(day: dayText(day), today: FormDates.isoString(model.today))
+        DayTense(day: dayText(day), today: WeekBuilder.isoString(model.today, calendar: model.calendar))
     }
 
     /// Something that counts for the whole day has a symbol in the place of the time.
