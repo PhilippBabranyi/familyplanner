@@ -61,6 +61,12 @@ struct StartView: View {
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: day)
             }
         }
+        // Top left, mirroring the bell at the top right: switch the app language here.
+        .overlay(alignment: .topLeading) {
+            LanguageToggle()
+                .padding(.leading, BottomBar.margin)
+                .padding(.top, PageFrame.bellTop(onSubpage: false))
+        }
         .onAppear {
             // The first time the app loads everything itself. Later something may have been ticked off meanwhile.
             if wasOpened { Task { await lists.loadNews() } }

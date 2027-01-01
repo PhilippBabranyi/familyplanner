@@ -15,6 +15,8 @@ struct RootView: View {
     @StateObject private var weather: WeatherModel
     @StateObject private var occasions: OccasionsModel
     @StateObject private var digest: DigestWatch
+    /// The chosen language (per device). Changing it rebuilds the signed-in UI so every text switches at once.
+    @ObservedObject private var language = LanguageManager.shared
     @State private var navigation = AppNavigation()
     @State private var showSuggestions = false
     @State private var taskEditor: TaskEditorTarget?
@@ -138,6 +140,9 @@ struct RootView: View {
         .sheet(isPresented: $showSuggestions) {
             SuggestionsSheet(inbox: inbox, tasks: tasks, week: week)
         }
+        // Switching the language forces a full rebuild, so every text switches at once. (Date and number
+        // formatting stays on the device locale for now; following the app language comes in a later PR.)
+        .id(language.language)
     }
 
     @ViewBuilder

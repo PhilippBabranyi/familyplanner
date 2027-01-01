@@ -16,6 +16,10 @@ identifier_name:
     - id
     - x
     - y
+    # Language codes and the translation helper tr(de, en) — short by design.
+    - de
+    - en
+    - tr
 
 # One voice for the whole app: the sizes, the corners and the font are named in one place.
 custom_rules:
