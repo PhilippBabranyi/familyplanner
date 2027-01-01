@@ -17,7 +17,9 @@ struct DayWay: Hashable, Identifiable {
     var title: String { direction == .pickup ? child?.label ?? "Abholung" : DropoffPlan.label(of: child) }
 
     /// What the week asks while nobody takes it.
-    var question: String { direction == .pickup ? "Wer holt ab?" : "Wer bringt weg?" }
+    var question: String {
+        direction == .pickup ? tr("Wer holt ab?", "Who picks up?") : tr("Wer bringt weg?", "Who drops off?")
+    }
 
     /// What a button with a name means, for VoiceOver: "Alex holt ab".
     func answer(by name: String) -> String { direction == .pickup ? "\(name) holt ab" : "\(name) bringt weg" }
@@ -114,8 +116,8 @@ extension DayEntry {
 
 /// The words for an entry that does not take place on a day, the same in the swipe, the menu and the line.
 enum EntryWords {
-    static let cancelled = "Fällt aus"
-    static let takesPlace = "Findet statt"
+    static var cancelled: String { tr("Fällt aus", "Cancelled") }
+    static var takesPlace: String { tr("Findet statt", "Takes place") }
 }
 
 /// Formats cents as euros, e.g. 4000 -> "40 €".

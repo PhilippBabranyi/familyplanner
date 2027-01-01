@@ -27,7 +27,7 @@ struct WeekCashCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Bargeld diese Woche")
+                Text(tr("Bargeld diese Woche", "Cash this week"))
                     .font(.app(.small, .semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
@@ -45,11 +45,14 @@ struct WeekCashCard: View {
                 .buttonStyle(.plain)
                 // The card stays as slim as it was; only the reach of the arrow is bigger.
                 .padding(-6)
-                .accessibilityLabel(disclosure.isExpanded ? "Einzelpositionen ausblenden" : "Einzelpositionen anzeigen")
+                .accessibilityLabel(disclosure.isExpanded
+                    ? tr("Einzelpositionen ausblenden", "Hide items") : tr("Einzelpositionen anzeigen", "Show items"))
                 .accessibilityIdentifier("week-cash-toggle")
             }
             if disclosure.isExpanded {
-                Text(missing == 0 ? "Alles besorgt" : "Noch zu besorgen: \(formattedEuros(cents: missing))")
+                Text(missing == 0
+                    ? tr("Alles besorgt", "All ready")
+                    : "\(tr("Noch zu besorgen", "Still to get")): \(formattedEuros(cents: missing))")
                     .font(.app(.small))
                     .foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("week-cash-missing")
@@ -78,7 +81,8 @@ struct WeekCashCard: View {
             .buttonStyle(.plain)
             .padding(.leading, -12)
             .disabled(entry.sourceId == nil)
-            .accessibilityLabel(entry.isReady ? "Als nicht besorgt markieren" : "Als besorgt markieren")
+            .accessibilityLabel(entry.isReady
+                ? tr("Als nicht besorgt markieren", "Mark as not ready") : tr("Als besorgt markieren", "Mark as ready"))
             .accessibilityIdentifier("cash-ready-\(entry.id)")
             Text("\(entry.day.shortName) · \(entry.title)")
                 .font(.app(.detail))

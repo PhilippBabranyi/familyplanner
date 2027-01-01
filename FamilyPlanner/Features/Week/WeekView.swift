@@ -217,8 +217,8 @@ enum WeekDeletion {
     }
 
     var question: String {
-        if case .absence = self { return "Abwesenheit löschen?" }
-        return "Ganze Serie löschen?"
+        if case .absence = self { return tr("Abwesenheit löschen?", "Delete absence?") }
+        return tr("Ganze Serie löschen?", "Delete whole series?")
     }
 
     var name: String {

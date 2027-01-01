@@ -39,24 +39,26 @@ struct WeekHeader: View {
 
     private var weekTitle: String {
         switch model.shownWeekOffset {
-        case 0: return "Diese Woche"
-        case 1: return "Nächste Woche"
-        case -1: return "Letzte Woche"
-        default: return "Woche \(model.calendar.component(.weekOfYear, from: model.shownWeekStart))"
+        case 0: return tr("Diese Woche", "This week")
+        case 1: return tr("Nächste Woche", "Next week")
+        case -1: return tr("Letzte Woche", "Last week")
+        default: return "\(tr("Woche", "Week")) \(model.calendar.component(.weekOfYear, from: model.shownWeekStart))"
         }
     }
 
     /// The times that are the same every week, and the holidays: they are changed rarely.
     private var rareMenu: some View {
         Menu {
-            Button("Abholung und Ferien", systemImage: "clock") { openSheet(.pickupRules) }
-                .accessibilityIdentifier("open-pickups")
-            Button("Wegbringen", systemImage: "figure.walk") { openSheet(.dropoffRules) }
+            Button(tr("Abholung und Ferien", "Pickup and holidays"), systemImage: "clock") {
+                openSheet(.pickupRules)
+            }
+            .accessibilityIdentifier("open-pickups")
+            Button(tr("Wegbringen", "Drop-off"), systemImage: "figure.walk") { openSheet(.dropoffRules) }
                 .accessibilityIdentifier("open-dropoffs")
         } label: {
             RoundIcon(systemName: "ellipsis")
         }
-        .accessibilityLabel("Regelzeiten und Ferien")
+        .accessibilityLabel(tr("Regelzeiten und Ferien", "Regular times and holidays"))
         .accessibilityIdentifier("week-more")
     }
 
@@ -75,11 +77,11 @@ struct WeekHeader: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Zu einem Datum springen")
+            .accessibilityHint(tr("Zu einem Datum springen", "Jump to a date"))
             .accessibilityIdentifier("week-jump")
             if !model.isShowingCurrentWeek {
                 Button { model.goToToday() } label: {
-                    Text("Heute")
+                    Text(tr("Heute", "Today"))
                         .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 14)
@@ -92,11 +94,11 @@ struct WeekHeader: View {
             }
             Button { turn(-1) } label: { RoundIcon(systemName: "chevron.left") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Vorherige Woche")
+                .accessibilityLabel(tr("Vorherige Woche", "Previous week"))
                 .accessibilityIdentifier("week-previous")
             Button { turn(1) } label: { RoundIcon(systemName: "chevron.right") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Nächste Woche")
+                .accessibilityLabel(tr("Nächste Woche", "Next week"))
                 .accessibilityIdentifier("week-next")
         }
     }
@@ -173,7 +175,7 @@ struct WeekDateSheet: View {
     let choose: (Date) -> Void
 
     var body: some View {
-        DatePicker("Zu Datum springen", selection: $day, displayedComponents: .date)
+        DatePicker(tr("Zu Datum springen", "Jump to a date"), selection: $day, displayedComponents: .date)
             .datePickerStyle(.graphical)
             .labelsHidden()
             .tint(Theme.accent)
