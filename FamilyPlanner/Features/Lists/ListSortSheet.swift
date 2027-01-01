@@ -8,7 +8,9 @@ struct ListSortSheet: View {
     let cancel: () -> Void
 
     private var mergeText: String {
-        mergeCount == 1 ? "1 Doppeltes wird zusammengefasst" : "\(mergeCount) Doppelte werden zusammengefasst"
+        mergeCount == 1
+            ? tr("1 Doppeltes wird zusammengefasst", "1 duplicate will be merged")
+            : "\(mergeCount) \(tr("Doppelte werden zusammengefasst", "duplicates will be merged"))"
     }
 
     var body: some View {
@@ -28,14 +30,14 @@ struct ListSortSheet: View {
             }
             .accessibilityIdentifier("screen-list-sort")
             .softFormStyle()
-            .navigationTitle("Vorschlag")
+            .navigationTitle(tr("Vorschlag", "Proposal"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", action: cancel).accessibilityIdentifier("sort-cancel")
+                    Button(tr("Abbrechen", "Cancel"), action: cancel).accessibilityIdentifier("sort-cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Übernehmen", action: apply).accessibilityIdentifier("sort-apply")
+                    Button(tr("Übernehmen", "Apply"), action: apply).accessibilityIdentifier("sort-apply")
                 }
             }
         }

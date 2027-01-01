@@ -184,7 +184,7 @@ enum OccasionOrder: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String { self == .nextFirst ? "Nächste zuerst" : "A bis Z" }
+    var title: String { self == .nextFirst ? tr("Nächste zuerst", "Next first") : tr("A bis Z", "A to Z") }
 }
 
 /// Sorting and picking of the occasions for the lists.

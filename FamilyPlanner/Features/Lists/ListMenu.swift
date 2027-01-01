@@ -13,7 +13,7 @@ struct ListMenu: View {
     var body: some View {
         if editMode == .active {
             Button { withAnimation { editMode = .inactive } } label: {
-                Text("Fertig")
+                Text(tr("Fertig", "Done"))
                     .font(.app(.detail, .semibold))
                     .foregroundStyle(Theme.surface)
                     .padding(.horizontal, 16)
@@ -25,26 +25,30 @@ struct ListMenu: View {
         } else {
             Menu {
                 if model.content.items.count > 1 {
-                    Button("Sortieren", systemImage: "sparkles") { Task { await model.proposeSort(for: list) } }
-                    Button("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") {
+                    Button(tr("Sortieren", "Sort"), systemImage: "sparkles") {
+                        Task { await model.proposeSort(for: list) }
+                    }
+                    Button(tr("Reihenfolge ändern", "Reorder"), systemImage: "arrow.up.arrow.down") {
                         withAnimation { editMode = .active }
                     }
                 }
                 if !model.content.openTaskDrafts.isEmpty {
-                    Button("Als Aufgaben übernehmen", systemImage: "checklist") { askToMakeTasks = true }
+                    Button(tr("Als Aufgaben übernehmen", "Turn into tasks"), systemImage: "checklist") {
+                        askToMakeTasks = true
+                    }
                 }
                 Section {
-                    Button("Umbenennen", systemImage: "pencil") { change = ListChange(.rename, list) }
-                    Button("Kopieren", systemImage: "doc.on.doc") { change = ListChange(.copy, list) }
+                    Button(tr("Umbenennen", "Rename"), systemImage: "pencil") { change = ListChange(.rename, list) }
+                    Button(tr("Kopieren", "Copy"), systemImage: "doc.on.doc") { change = ListChange(.copy, list) }
                     Button(
-                        list.isArchived ? "Wieder öffnen" : "Archivieren",
+                        list.isArchived ? tr("Wieder öffnen", "Reopen") : tr("Archivieren", "Archive"),
                         systemImage: list.isArchived ? "tray.and.arrow.up" : "archivebox"
                     ) {
                         // Decided before saving: afterwards the list already counts as archived.
                         let archiving = !list.isArchived
                         Task { if await model.setArchived(list, archiving), archiving { close() } }
                     }
-                    Button("Liste löschen", systemImage: "trash", role: .destructive) {
+                    Button(tr("Liste löschen", "Delete list"), systemImage: "trash", role: .destructive) {
                         change = ListChange(.delete, list)
                     }
                 }
@@ -52,7 +56,7 @@ struct ListMenu: View {
                 RoundIcon(systemName: "ellipsis")
             }
             .disabled(model.isSorting)
-            .accessibilityLabel("Mehr zu dieser Liste")
+            .accessibilityLabel(tr("Mehr zu dieser Liste", "More for this list"))
             .accessibilityIdentifier("list-more")
         }
     }

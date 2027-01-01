@@ -38,7 +38,7 @@ struct ListsView: View {
     private var lists: some View {
         List {
             VStack(alignment: .leading, spacing: 14) {
-                PageTitle("Listen")
+                PageTitle(tr("Listen", "Lists"))
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
@@ -47,7 +47,8 @@ struct ListsView: View {
             .listCard()
             .id(Self.top)
             if model.lists.isEmpty {
-                Text("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.")
+                Text(tr("Noch keine Liste. Lege oben die erste an, zum Beispiel eine Einkaufsliste.",
+                        "No list yet. Add the first one at the top, for example a shopping list."))
                     .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -85,7 +86,7 @@ struct ListsView: View {
             }
             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                 Button { Task { await model.setArchived(list, !list.isArchived) } } label: {
-                    Label(list.isArchived ? "Wieder öffnen" : "Archivieren",
+                    Label(list.isArchived ? tr("Wieder öffnen", "Reopen") : tr("Archivieren", "Archive"),
                           systemImage: list.isArchived ? "tray.and.arrow.up" : "archivebox")
                 }
                 .tint(Theme.accent)
@@ -95,7 +96,7 @@ struct ListsView: View {
     private var addRow: some View {
         HStack(spacing: 10) {
             kindMenu
-            TextField("Neue Liste", text: $draft)
+            TextField(tr("Neue Liste", "New list"), text: $draft)
                 .font(.app(.detail))
                 .submitLabel(.done)
                 .focused($isNaming)
@@ -112,7 +113,7 @@ struct ListsView: View {
                     .background(Theme.accent, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Liste anlegen")
+            .accessibilityLabel(tr("Liste anlegen", "Add list"))
             .accessibilityIdentifier("lists-add")
         }
     }
@@ -135,7 +136,7 @@ struct ListsView: View {
                 .frame(width: 52, height: 52)
                 .background(Theme.surface, in: Circle())
         }
-        .accessibilityLabel("Art der Liste: \(newKind.title)")
+        .accessibilityLabel("\(tr("Art der Liste", "List type")): \(newKind.title)")
         .accessibilityIdentifier("lists-kind")
     }
 
@@ -162,13 +163,15 @@ struct ListsView: View {
         .onTapGesture { open(list) }
         .accessibilityAddTraits(.isButton)
         .contextMenu {
-            Button("Umbenennen", systemImage: "pencil") { change = ListChange(.rename, list) }
-            Button("Kopieren", systemImage: "doc.on.doc") { change = ListChange(.copy, list) }
+            Button(tr("Umbenennen", "Rename"), systemImage: "pencil") { change = ListChange(.rename, list) }
+            Button(tr("Kopieren", "Copy"), systemImage: "doc.on.doc") { change = ListChange(.copy, list) }
             Button(
-                list.isArchived ? "Wieder öffnen" : "Archivieren",
+                list.isArchived ? tr("Wieder öffnen", "Reopen") : tr("Archivieren", "Archive"),
                 systemImage: list.isArchived ? "tray.and.arrow.up" : "archivebox"
             ) { Task { await model.setArchived(list, !list.isArchived) } }
-            Button("Löschen", systemImage: "trash", role: .destructive) { change = ListChange(.delete, list) }
+            Button(tr("Löschen", "Delete"), systemImage: "trash", role: .destructive) {
+                change = ListChange(.delete, list)
+            }
         }
         .accessibilityIdentifier("list-\(list.id)")
     }

@@ -15,10 +15,10 @@ enum CustomListKind: CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .shopping: "Einkauf"
-        case .packing: "Packliste"
-        case .tasks: "Aufgaben"
-        case .general: "Sonstiges"
+        case .shopping: tr("Einkauf", "Shopping")
+        case .packing: tr("Packliste", "Packing")
+        case .tasks: tr("Aufgaben", "Tasks")
+        case .general: tr("Sonstiges", "Other")
         }
     }
 
