@@ -140,8 +140,8 @@ struct RootView: View {
         .sheet(isPresented: $showSuggestions) {
             SuggestionsSheet(inbox: inbox, tasks: tasks, week: week)
         }
-        // Dates and numbers follow the chosen language; the id forces a full rebuild so all texts switch at once.
-        .environment(\.locale, language.language.locale)
+        // Switching the language forces a full rebuild, so every text switches at once. (Date and number
+        // formatting stays on the device locale for now; following the app language comes in a later PR.)
         .id(language.language)
     }
 
