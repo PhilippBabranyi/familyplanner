@@ -15,13 +15,17 @@ struct PhotoSuggestButton: View {
     var body: some View {
         Menu {
             if cameraAvailable {
-                Button { showCamera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }
+                Button { showCamera = true } label: {
+                    Label(tr("Foto aufnehmen", "Take photo"), systemImage: "camera")
+                }
                     .accessibilityIdentifier("photo-camera")
             }
-            Button { showPicker = true } label: { Label("Aus Fotos wählen", systemImage: "photo.on.rectangle") }
+            Button { showPicker = true } label: {
+                Label(tr("Aus Fotos wählen", "Choose from photos"), systemImage: "photo.on.rectangle")
+            }
                 .accessibilityIdentifier("photo-library")
         } label: {
-            NewTile(title: "Foto", systemImage: "camera", isBusy: inbox.isReadingText)
+            NewTile(title: tr("Foto", "Photo"), systemImage: "camera", isBusy: inbox.isReadingText)
         }
         .disabled(inbox.isReadingText)
         .accessibilityIdentifier("photo-suggest")

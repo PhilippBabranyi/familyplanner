@@ -42,39 +42,44 @@ struct TaskSeriesFormView: View {
         NavigationStack {
             Form {
                 Section {
-                    FormTitleField(prompt: "Was ist zu tun?", text: $title, identifier: "series-title")
+                    FormTitleField(prompt: tr("Was ist zu tun?", "What needs doing?"), text: $title,
+                                   identifier: "series-title")
                 }
-                Section("Wiederholung") {
-                    DatePicker("Ab", selection: $startsOn, displayedComponents: .date)
+                Section(tr("Wiederholung", "Repetition")) {
+                    DatePicker(tr("Ab", "From"), selection: $startsOn, displayedComponents: .date)
                     RhythmFields(settings: $rhythm, startsOn: startsOn)
                 }
-                Section("Wer macht das?") {
-                    PersonChips(noneTitle: "Niemand", members: members, selection: $assigneeId, identifier: "series")
+                Section(tr("Wer macht das?", "Who will do it?")) {
+                    PersonChips(noneTitle: tr("Niemand", "Nobody"), members: members, selection: $assigneeId,
+                                identifier: "series")
                 }
-                Section("Mehr, nur wenn nötig") {
-                    Toggle(isOn: $hasTime) { FormLineLabel(title: "Uhrzeit", systemImage: "clock") }
+                Section(tr("Mehr, nur wenn nötig", "More, only if needed")) {
+                    Toggle(isOn: $hasTime) { FormLineLabel(title: tr("Uhrzeit", "Time"), systemImage: "clock") }
                     if hasTime {
-                        DatePicker("Um", selection: $time, displayedComponents: .hourAndMinute)
+                        DatePicker(tr("Um", "At"), selection: $time, displayedComponents: .hourAndMinute)
                     }
-                    FormLine(title: "Bargeld", systemImage: "eurosign", empty: "keins", text: $cash, unit: "€")
+                    FormLine(title: tr("Bargeld", "Cash"), systemImage: "eurosign", empty: tr("keins", "none"),
+                             text: $cash, unit: "€")
                         .keyboardType(.decimalPad)
                 }
                 Section {
-                    Text("Beim Sichern werden die noch offenen, künftigen Aufgaben dieser Wiederholung neu angelegt. "
-                        + "Erledigte bleiben, wie sie sind.")
+                    Text(tr("Beim Sichern werden die noch offenen, künftigen Aufgaben dieser Wiederholung neu "
+                              + "angelegt. Erledigte bleiben, wie sie sind.",
+                            "On saving, the still-open future tasks of this repetition are recreated. Done ones "
+                              + "stay as they are."))
                         .font(.app(.small))
                         .foregroundStyle(Theme.muted)
                 }
             }
             .softFormStyle()
-            .navigationTitle("Wiederholung")
+            .navigationTitle(tr("Wiederholung", "Repetition"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
+                    Button(tr("Sichern", "Save"), action: save)
                         .disabled(!draft.isValid || isSaving)
                         .accessibilityIdentifier("series-save")
                 }

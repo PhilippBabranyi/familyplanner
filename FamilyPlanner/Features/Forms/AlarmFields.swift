@@ -9,8 +9,10 @@ struct AlarmFields: View {
     let available: Bool
     let unavailableHint: String
 
-    static let settingsHint = "Wecker sind für die App ausgeschaltet. Schalte sie in den iOS-Einstellungen unter "
-        + "„Familienplaner“ ein."
+    static var settingsHint: String {
+        tr("Wecker sind für die App ausgeschaltet. Schalte sie in den iOS-Einstellungen unter „Familienplaner“ ein.",
+           "Alarms are off for the app. Turn them on in iOS Settings under „Familienplaner“.")
+    }
     static let defaultMinutes = 60
     /// 0 means: rings at the time itself.
     static let range = 0...1440
@@ -25,24 +27,25 @@ struct AlarmFields: View {
             AlarmRows(minutes: $minutes, available: available)
         } footer: {
             Text(available
-                 ? "Der Wecker klingelt auf dem Handy der Person, auch lautlos."
+                 ? tr("Der Wecker klingelt auf dem Handy der Person, auch lautlos.",
+                      "The alarm rings on that person's phone, even on silent.")
                  : unavailableHint)
         }
     }
 
     /// "Zur Uhrzeit" or "15 Minuten vorher".
     static func label(minutes: Int) -> String {
-        minutes == 0 ? "Zur Uhrzeit" : "\(text(minutes: minutes)) vorher"
+        minutes == 0 ? tr("Zur Uhrzeit", "At the time") : "\(text(minutes: minutes)) \(tr("vorher", "before"))"
     }
 
     /// "60 Minuten", "2 Stunden", "1 Stunde 30 Minuten".
     static func text(minutes: Int) -> String {
         let hours = minutes / 60
         let rest = minutes % 60
-        let hourText = hours == 1 ? "1 Stunde" : "\(hours) Stunden"
-        if hours == 0 { return "\(rest) Minuten" }
-        if rest == 0 { return minutes == 60 ? "60 Minuten" : hourText }
-        return "\(hourText) \(rest) Minuten"
+        let hourText = hours == 1 ? tr("1 Stunde", "1 hour") : "\(hours) \(tr("Stunden", "hours"))"
+        if hours == 0 { return "\(rest) \(tr("Minuten", "minutes"))" }
+        if rest == 0 { return minutes == 60 ? tr("60 Minuten", "60 minutes") : hourText }
+        return "\(hourText) \(rest) \(tr("Minuten", "minutes"))"
     }
 }
 
@@ -72,7 +75,7 @@ struct AlarmRows: View {
                 Text(AlarmFields.settingsHint)
                     .font(.app(.detail))
                     .foregroundStyle(Theme.pickupOpen)
-                Button("iOS-Einstellungen öffnen") {
+                Button(tr("iOS-Einstellungen öffnen", "Open iOS Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
                 .accessibilityIdentifier("alarm-open-settings")
@@ -81,9 +84,9 @@ struct AlarmRows: View {
         }
         Toggle(isOn: isOn) {
             if let systemImage {
-                FormLineLabel(title: "Wecker", systemImage: systemImage, hint: hint)
+                FormLineLabel(title: tr("Wecker", "Alarm"), systemImage: systemImage, hint: hint)
             } else {
-                Text("Wecker")
+                Text(tr("Wecker", "Alarm"))
             }
         }
         .disabled(!available)

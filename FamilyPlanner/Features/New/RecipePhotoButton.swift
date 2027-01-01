@@ -15,13 +15,17 @@ struct RecipePhotoButton: View {
     var body: some View {
         Menu {
             if cameraAvailable {
-                Button { showCamera = true } label: { Label("Foto aufnehmen", systemImage: "camera") }
-                    .accessibilityIdentifier("recipe-camera")
+                Button { showCamera = true } label: {
+                    Label(tr("Foto aufnehmen", "Take photo"), systemImage: "camera")
+                }
+                .accessibilityIdentifier("recipe-camera")
             }
-            Button { showPicker = true } label: { Label("Aus Fotos wählen", systemImage: "photo.on.rectangle") }
-                .accessibilityIdentifier("recipe-library")
+            Button { showPicker = true } label: {
+                Label(tr("Aus Fotos wählen", "Choose from photos"), systemImage: "photo.on.rectangle")
+            }
+            .accessibilityIdentifier("recipe-library")
         } label: {
-            NewTile(title: "Rezept", systemImage: "fork.knife", isBusy: model.isReading)
+            NewTile(title: tr("Rezept", "Recipe"), systemImage: "fork.knife", isBusy: model.isReading)
         }
         .disabled(model.isReading)
         .accessibilityIdentifier("recipe-suggest")
@@ -60,30 +64,35 @@ struct RecipeSheet: View {
                         value: Binding(get: { model.people }, set: { model.setPeople($0) }),
                         in: Recipe.peopleRange
                     ) {
-                        Text(model.people == 1 ? "Für 1 Person" : "Für \(model.people) Personen")
+                        Text(model.people == 1 ? tr("Für 1 Person", "For 1 person")
+                            : tr("Für \(model.people) Personen", "For \(model.people) people"))
                     }
                     .accessibilityIdentifier("recipe-people")
                 } header: {
-                    Text(model.recipe?.title ?? "Rezept")
+                    Text(model.recipe?.title ?? tr("Rezept", "Recipe"))
                 } footer: {
                     if let servings = model.recipe?.servings {
-                        Text("Das Rezept ist für \(servings) \(servings == 1 ? "Person" : "Personen") geschrieben.")
+                        Text(tr("Das Rezept ist für \(servings) \(servings == 1 ? "Person" : "Personen") "
+                                  + "geschrieben.",
+                                "The recipe is written for \(servings) \(servings == 1 ? "person" : "people")."))
                     } else {
-                        Text("Im Rezept steht keine Personenzahl. Die Mengen sind so übernommen, wie sie dort stehen.")
+                        Text(tr("Im Rezept steht keine Personenzahl. Die Mengen sind so übernommen, wie sie dort "
+                                  + "stehen.",
+                                "The recipe gives no number of people. The amounts are taken as they are."))
                     }
                 }
-                Section("Auf welche Liste?") {
-                    Picker("Einkaufsliste", selection: $model.target) {
+                Section(tr("Auf welche Liste?", "Onto which list?")) {
+                    Picker(tr("Einkaufsliste", "Shopping list"), selection: $model.target) {
                         ForEach(model.shoppingLists) { Text($0.name).tag(RecipeTarget.list($0)) }
-                        Text("Neue Einkaufsliste").tag(RecipeTarget.new)
+                        Text(tr("Neue Einkaufsliste", "New shopping list")).tag(RecipeTarget.new)
                     }
                     .accessibilityIdentifier("recipe-list")
                     if model.target == .new {
-                        TextField("Name der neuen Liste", text: $model.newListName)
+                        TextField(tr("Name der neuen Liste", "Name of the new list"), text: $model.newListName)
                             .accessibilityIdentifier("recipe-new-name")
                     }
                 }
-                Section("Zutaten") {
+                Section(tr("Zutaten", "Ingredients")) {
                     ForEach(model.items) { item in
                         Button { model.toggle(item.id) } label: {
                             HStack {
@@ -105,12 +114,12 @@ struct RecipeSheet: View {
                 }
             }
             .onChange(of: model.target) { _, _ in Task { await model.refreshExisting() } }
-            .navigationTitle("Rezept")
+            .navigationTitle(tr("Rezept", "Recipe"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Abbrechen", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Auf die Liste") {
+                    Button(tr("Auf die Liste", "Add to list")) {
                         Task { if await model.addToList() != nil { dismiss() } }
                     }
                     .disabled(!model.canAdd)

@@ -47,14 +47,14 @@ struct CalendarItemFormView: View {
                     }
             }
             .softFormStyle()
-            .navigationTitle(existing == nil ? "Neuer Termin" : "Termin")
+            .navigationTitle(existing == nil ? tr("Neuer Termin", "New appointment") : tr("Termin", "Appointment"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
+                    Button(tr("Sichern", "Save"), action: save)
                         .disabled(!form.canSave || isSaving)
                         .accessibilityIdentifier("item-save")
                 }
@@ -69,12 +69,13 @@ struct CalendarItemFormView: View {
     private var fields: some View {
         Form {
             Section {
-                FormTitleField(prompt: "Was steht an?", text: $form.title, identifier: "item-title")
+                FormTitleField(prompt: tr("Was steht an?", "What's on?"), text: $form.title, identifier: "item-title")
                     .focused($isNaming)
             }
             whenSection
-            Section("Für wen") {
-                PersonChips(noneTitle: "Alle", members: members, selection: $form.assigneeId, identifier: "item")
+            Section(tr("Für wen", "For whom")) {
+                PersonChips(noneTitle: tr("Alle", "All"), members: members, selection: $form.assigneeId,
+                            identifier: "item")
             }
             moreSection
             if let source {
@@ -83,9 +84,11 @@ struct CalendarItemFormView: View {
             if let existing {
                 Section {
                     DestructiveRow(
-                        title: existing.isSeries ? "Ganze Serie löschen" : "Termin löschen",
+                        title: existing.isSeries ? tr("Ganze Serie löschen", "Delete whole series")
+                            : tr("Termin löschen", "Delete appointment"),
                         identifier: "item-delete",
-                        confirmation: existing.isSeries ? "Die ganze Serie löschen?" : nil
+                        confirmation: existing.isSeries ? tr("Die ganze Serie löschen?", "Delete the whole series?")
+                            : nil
                     ) {
                         if await onDelete(existing.id) { dismiss() }
                     }
@@ -95,7 +98,7 @@ struct CalendarItemFormView: View {
     }
 
     private var whenSection: some View {
-        Section(form.isSeries ? "Ab wann" : "Wann") {
+        Section(form.isSeries ? tr("Ab wann", "From when") : tr("Wann", "When")) {
             HStack(spacing: 8) {
                 ForEach(ItemForm.quickDays(today: today)) { day in
                     ChoiceChip(title: day.title, isOn: form.isOn(day), identifier: "item-day-\(day.title)") {
@@ -103,39 +106,44 @@ struct CalendarItemFormView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                DatePicker("Tag", selection: $form.date, displayedComponents: .date)
+                DatePicker(tr("Tag", "Day"), selection: $form.date, displayedComponents: .date)
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityIdentifier("item-date")
             }
-            DatePicker("Uhrzeit", selection: $form.time, displayedComponents: .hourAndMinute)
+            DatePicker(tr("Uhrzeit", "Time"), selection: $form.time, displayedComponents: .hourAndMinute)
                 .accessibilityIdentifier("item-time")
         }
     }
 
     private var moreSection: some View {
-        Section("Mehr, nur wenn nötig") {
-            FormLine(title: "Ort", systemImage: "mappin.and.ellipse", empty: "kein", text: $form.place)
+        Section(tr("Mehr, nur wenn nötig", "More, only if needed")) {
+            FormLine(title: tr("Ort", "Place"), systemImage: "mappin.and.ellipse", empty: tr("kein", "none"),
+                     text: $form.place)
                 .accessibilityIdentifier("item-place")
-            FormLine(title: "Notiz", systemImage: "text.alignleft", empty: "keine", text: $form.note, wraps: true)
+            FormLine(title: tr("Notiz", "Note"), systemImage: "text.alignleft", empty: tr("keine", "none"),
+                     text: $form.note, wraps: true)
                 .accessibilityIdentifier("item-note")
-            FormLine(title: "Bargeld", systemImage: "eurosign", empty: "keins", text: $form.cash, unit: "€")
+            FormLine(title: tr("Bargeld", "Cash"), systemImage: "eurosign", empty: tr("keins", "none"),
+                     text: $form.cash, unit: "€")
                 .keyboardType(.decimalPad)
                 .accessibilityIdentifier("item-cash")
             Picker(selection: $form.remindMinutes) {
                 ForEach(ReminderChoice.all, id: \.self) { Text(ReminderChoice.title($0)).tag($0) }
             } label: {
-                FormLineLabel(title: "Erinnerung", systemImage: "bell")
+                FormLineLabel(title: tr("Erinnerung", "Reminder"), systemImage: "bell")
             }
             .accessibilityIdentifier("item-reminder")
             Toggle(isOn: $form.isSeries) {
-                FormLineLabel(title: "Wiederholen", systemImage: "repeat")
+                FormLineLabel(title: tr("Wiederholen", "Repeat"), systemImage: "repeat")
             }
             .accessibilityIdentifier("item-series")
             if form.isSeries { ItemSeriesRows(form: $form, id: Self.weekdays) }
             AlarmRows(
                 minutes: $form.alarmMinutes, available: form.canRing,
-                hint: form.canRing ? nil : "Dafür oben eine Person mit Handy wählen", systemImage: "alarm"
+                hint: form.canRing ? nil
+                    : tr("Dafür oben eine Person mit Handy wählen", "Pick a person with a phone above first"),
+                systemImage: "alarm"
             )
         }
     }
@@ -162,10 +170,11 @@ private struct ItemSeriesRows: View {
     var body: some View {
         WeekdayChips(selection: $form.weekdays, identifier: "weekday")
             .id(id)
-        Toggle("Endet am", isOn: $form.hasEnd)
+        Toggle(tr("Endet am", "Ends on"), isOn: $form.hasEnd)
         if form.hasEnd {
-            DatePicker("Letzter Tag", selection: $form.endDate, in: form.date..., displayedComponents: .date)
+            DatePicker(tr("Letzter Tag", "Last day"), selection: $form.endDate, in: form.date...,
+                       displayedComponents: .date)
         }
-        Toggle("Nicht in den Ferien", isOn: $form.skipHolidays)
+        Toggle(tr("Nicht in den Ferien", "Not during holidays"), isOn: $form.skipHolidays)
     }
 }

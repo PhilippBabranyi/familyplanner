@@ -8,21 +8,21 @@ enum NewChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .appointment: return "Termin"
-        case .task: return "Aufgabe"
-        case .list: return "Einkauf oder Liste"
-        case .absence: return "Urlaub oder Abwesenheit"
-        case .occasion: return "Geburtstag oder Anlass"
+        case .appointment: return tr("Termin", "Appointment")
+        case .task: return tr("Aufgabe", "Task")
+        case .list: return tr("Einkauf oder Liste", "Shopping or list")
+        case .absence: return tr("Urlaub oder Abwesenheit", "Trip or time away")
+        case .occasion: return tr("Geburtstag oder Anlass", "Birthday or occasion")
         }
     }
 
     var detail: String {
         switch self {
-        case .appointment: return "mit Uhrzeit, für einen oder alle"
-        case .task: return "etwas, das jemand erledigt"
-        case .list: return "mehrere Einträge am Stück"
-        case .absence: return "mit Packliste, wenn du willst"
-        case .occasion: return "kommt jedes Jahr wieder"
+        case .appointment: return tr("mit Uhrzeit, für einen oder alle", "with a time, for one or all")
+        case .task: return tr("etwas, das jemand erledigt", "something someone does")
+        case .list: return tr("mehrere Einträge am Stück", "several entries at once")
+        case .absence: return tr("mit Packliste, wenn du willst", "with a packing list if you like")
+        case .occasion: return tr("kommt jedes Jahr wieder", "comes back every year")
         }
     }
 
@@ -61,7 +61,7 @@ struct NewSheet: View {
                 }
                 // The system greys the rows of a sheet that is not at full height.
                 .listRowBackground(Theme.surface)
-                Section("Aus einem Bild oder Text übernehmen") {
+                Section(tr("Aus einem Bild oder Text übernehmen", "Take from a picture or text")) {
                     HStack(spacing: 8) {
                         PhotoSuggestButton(inbox: inbox, done: showSuggestions)
                         PasteTextButton(inbox: inbox, done: showSuggestions)
@@ -79,11 +79,11 @@ struct NewSheet: View {
             }
             .softFormStyle()
             .contentMargins(.top, 8, for: .scrollContent)
-            .navigationTitle("Neu")
+            .navigationTitle(tr("Neu", "New"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
             }
         }
@@ -139,7 +139,7 @@ struct NewTile: View {
                     .foregroundStyle(Theme.accent)
                     .frame(height: 24)
             }
-            Text(isBusy ? "Ich lese …" : title)
+            Text(isBusy ? tr("Ich lese …", "Reading …") : title)
                 .font(.app(.detail, .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
