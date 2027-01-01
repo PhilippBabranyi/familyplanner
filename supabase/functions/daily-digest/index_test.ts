@@ -392,7 +392,9 @@ Deno.test("every run is recorded, with the first error if there was one", async 
   assertEquals((await call(failing.deps)).status, 200);
   assertEquals(failing.runs.length, 1);
   assertEquals(failing.runs[0].sent, 0);
-  assertEquals(failing.runs[0].error, "digest failed: db down");
+  assertEquals(failing.runs[0].error, "digest failed");
+  // The raw error message is never stored in the shared status row, only the category.
+  assertEquals(failing.runs[0].error?.includes("db down"), false);
 });
 
 Deno.test("a run is still answered when recording it fails", async () => {
@@ -420,7 +422,8 @@ Deno.test("a stuck database call becomes an error and the run goes on", async ()
   assertEquals((await call(limited)).status, 200);
   assertEquals(runs.length, 1);
   assertEquals(runs[0].sent, 0);
-  assertEquals(runs[0].error, "digest failed: loadFamilyData timed out after 20 ms");
+  // Only the category is stored, never the raw message (here the timeout detail).
+  assertEquals(runs[0].error, "digest failed");
 });
 
 // Entries are announced at any time of day, so these use a time outside every slot.
