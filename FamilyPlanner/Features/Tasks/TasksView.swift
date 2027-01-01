@@ -17,7 +17,7 @@ struct TasksView: View {
     var body: some View {
         List {
             VStack(alignment: .leading, spacing: 20) {
-                PageTitle("Aufgaben")
+                PageTitle(tr("Aufgaben", "Tasks"))
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
@@ -54,12 +54,12 @@ struct TasksView: View {
         let tasks = model.board.newTasks
         if !tasks.isEmpty {
             HStack(alignment: .firstTextBaseline) {
-                Text("Wer macht das?")
+                Text(tr("Wer macht das?", "Who will do it?"))
                     .font(.app(.heading, .semibold))
                     .foregroundStyle(Theme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("\(tasks.count) neu")
+                Text("\(tasks.count) \(tr("neu", "new"))")
                     .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
             }
@@ -95,6 +95,7 @@ struct TasksView: View {
     @ViewBuilder
     private func section(of lane: PersonLane) -> some View {
         let isFolded = folding.isCollapsed(lane.name)
+        let foldHint = isFolded ? tr("ausklappen", "expand") : tr("einklappen", "collapse")
         Button { folding.toggle(lane.name) } label: {
             HStack(spacing: 8) {
                 AssigneeBadge(assignee: lane.name)
@@ -102,10 +103,10 @@ struct TasksView: View {
                     .font(.app(.heading, .semibold))
                     .foregroundStyle(Theme.text)
                 if lane.name == model.myName {
-                    Text("(du)").font(.app(.detail)).foregroundStyle(Theme.muted)
+                    Text(tr("(du)", "(you)")).font(.app(.detail)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Text("\(lane.tasks.count) offen").font(.app(.detail)).foregroundStyle(Theme.muted)
+                Text("\(lane.tasks.count) \(tr("offen", "open"))").font(.app(.detail)).foregroundStyle(Theme.muted)
                 Image(systemName: isFolded ? "chevron.right" : "chevron.down")
                     .font(.app(.small, .bold))
                     .foregroundStyle(Theme.muted)
@@ -115,7 +116,7 @@ struct TasksView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(lane.name), \(lane.tasks.count) offen, \(isFolded ? "ausklappen" : "einklappen")")
+        .accessibilityLabel("\(lane.name), \(lane.tasks.count) \(tr("offen", "open")), \(foldHint)")
         .accessibilityIdentifier("lane-\(lane.name)")
         .listCard()
         if !isFolded {
@@ -132,7 +133,9 @@ struct TasksView: View {
     @ViewBuilder
     private var doneSection: some View {
         let done = model.board.tasks(in: .done)
-        FoldHeader(title: "Fertig", id: "status-Fertig", count: done.count, folded: !showsDone) { showsDone.toggle() }
+        FoldHeader(title: tr("Fertig", "Done"), id: "status-Fertig", count: done.count, folded: !showsDone) {
+            showsDone.toggle()
+        }
             .listCard(top: Space.belowHeading)
         if showsDone {
             ForEach(done) { task in
@@ -142,10 +145,12 @@ struct TasksView: View {
             }
             HStack {
                 if !done.isEmpty {
-                    quietButton("Alle archivieren", id: "archive-all") { Task { await model.archiveDone() } }
+                    quietButton(tr("Alle archivieren", "Archive all"), id: "archive-all") {
+                        Task { await model.archiveDone() }
+                    }
                 }
                 if !model.board.archivedTasks.isEmpty {
-                    quietButton("Archiv (\(model.board.archivedTasks.count))", id: "open-archive") {
+                    quietButton("\(tr("Archiv", "Archive")) (\(model.board.archivedTasks.count))", id: "open-archive") {
                         showsArchive = true
                     }
                 }
@@ -185,8 +190,8 @@ struct TasksView: View {
             SwipeDeleteAction { delete(task) }
         }
         .contextMenu {
-            Button("Bearbeiten", systemImage: "pencil") { editor = TaskEditorTarget(task: task) }
-            Button("Löschen", systemImage: "trash", role: .destructive) { delete(task) }
+            Button(tr("Bearbeiten", "Edit"), systemImage: "pencil") { editor = TaskEditorTarget(task: task) }
+            Button(tr("Löschen", "Delete"), systemImage: "trash", role: .destructive) { delete(task) }
         }
     }
 
@@ -214,7 +219,7 @@ struct TaskPeopleButtons: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(member.name) macht das")
+                    .accessibilityLabel("\(member.name) \(tr("macht das", "does it"))")
                     .accessibilityIdentifier("assign-\(taskId)-\(member.name)")
                 }
                 if !people.others.isEmpty { othersMenu }
@@ -236,7 +241,7 @@ struct TaskPeopleButtons: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
-        .accessibilityLabel("Jemand anderes")
+        .accessibilityLabel(tr("Jemand anderes", "Someone else"))
         .accessibilityIdentifier("assign-\(taskId)-others")
     }
 }

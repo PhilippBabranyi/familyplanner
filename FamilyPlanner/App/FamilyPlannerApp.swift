@@ -14,6 +14,8 @@ struct FamilyPlannerApp: App {
             dataSource = DemoDataSource()
             // UI tests run on the demo week: Tuesday, 24 November 2026.
             now = WeekBuilder.date(fromISO: "2026-11-24", calendar: WeekBuilder.calendar()) ?? Date()
+            // Every UI test starts in German, so a test that switches the language cannot leak into the next.
+            LanguageManager.shared.language = .de
         } else {
             CrashReporting.start()
             let client = SupabaseClient(
