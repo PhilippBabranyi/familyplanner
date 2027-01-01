@@ -84,7 +84,7 @@ insert into public.absences (family_id, starts_on, ends_on) values
 insert into public.task_series (family_id, title, rhythm, starts_on, repeat_until) values
   ('00000000-0000-0000-0000-0000000000f1', 'Water the plants', 'daily', '2020-01-01', '2020-01-02');
 insert into public.family_places (family_id, name, search) values
-  ('00000000-0000-0000-0000-0000000000f1', 'Zuhause', 'Ratingen');
+  ('00000000-0000-0000-0000-0000000000f1', 'Zuhause', 'Musterstadt');
 insert into public.family_occasions (family_id, name, month, day) values
   ('00000000-0000-0000-0000-0000000000f1', 'Grandma Test', 6, 15);
 

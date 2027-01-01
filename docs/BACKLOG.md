@@ -74,8 +74,9 @@ nie Inhalte landen, nur technische Angaben. Migration plus kleine Funktionsände
 (deployt 01.01.2027): Der Fehlertext enthält nur noch eine technische Kategorie, nie Inhalte. Die Zeile bleibt
 gemeinsam (die App zeigt nur Zeitpunkte, keinen Text), daher wurde sie nicht pro Familie aufgeteilt.
 
-> Aus demselben Security-Check (31.12.2026) sind bereits erledigt: H2 (Repo privat), H3 (Trennungstests, PR #179),
-> H1 (Protokoll 90 Tage + Löschen mit der Familie, PR #180) und M1 (Login gehärtet). Offen bleibt außerdem M5
+> Aus demselben Security-Check (31.12.2026) sind bereits erledigt: H3 (Trennungstests, PR #179),
+> H1 (Protokoll 90 Tage + Löschen mit der Familie, PR #180) und M1 (Login gehärtet). H2 (Repo privat) ist
+> zurückgestellt: Seit 01.01.2027 ist das Repo wegen der Actions-Minuten wieder öffentlich. Offen bleibt außerdem M5
 > (Supabase Pro, Konto-Löschung und Datenexport, leaked-password-Schutz), das zum Thema „mehrere Familien" (39) gehört.
 
 **10 · „Frag die Familie" (Family Brain)**
