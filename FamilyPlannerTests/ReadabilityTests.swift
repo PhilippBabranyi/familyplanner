@@ -58,6 +58,11 @@ final class ReadabilityTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(Theme.surface, Theme.badge), smallest, "the question mark at the day")
     }
 
+    func testTheFieldOfTodayAndThePastDaysCanBeRead() {
+        XCTAssertGreaterThanOrEqual(contrast(Theme.text, Theme.butter), smallest, "date and weather of today")
+        XCTAssertGreaterThanOrEqual(contrast(Theme.muted, Theme.background), smallest, "heading of a past day")
+    }
+
     func testTheNamesInTheMenuCanBeRead() {
         XCTAssertGreaterThanOrEqual(contrast(Theme.accent, Theme.sageLight), smallest, "the open page")
         XCTAssertGreaterThanOrEqual(contrast(Theme.muted, Theme.surface), smallest, "the other pages")

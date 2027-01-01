@@ -12,6 +12,10 @@ enum Space {
     static let aboveDay: CGFloat = 28
     /// Between the heading of a group and its card.
     static let belowHeading: CGFloat = 8
+    /// How far the field behind a whole day reaches around its cards.
+    static let fieldEdge: CGFloat = 8
+    /// Above the date inside that field.
+    static let inField: CGFloat = 12
 }
 
 extension View {

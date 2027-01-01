@@ -12,10 +12,12 @@ extension View {
 
     /// A row that is a piece of a card together with its neighbours: round corners only at the first and the last one,
     /// a fine line in between.
-    func cardPiece(isFirst: Bool, isLast: Bool, lineInset: CGFloat = EntryRowSize.leading) -> some View {
+    func cardPiece(
+        isFirst: Bool, isLast: Bool, lineInset: CGFloat = EntryRowSize.leading, fill: Color = Theme.surface
+    ) -> some View {
         let top = isFirst ? Theme.cornerRadius : 0, bottom = isLast ? Theme.cornerRadius : 0
         return padding(.horizontal, 16)
-            .background(Theme.surface, in: UnevenRoundedRectangle(
+            .background(fill, in: UnevenRoundedRectangle(
                 topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
                 topTrailingRadius: top, style: .continuous
             ))
@@ -25,6 +27,25 @@ extension View {
                         .padding(.leading, 16 + lineInset).padding(.trailing, 16)
                 }
             }
+    }
+
+    /// A piece of the coloured field that holds a whole day (today in the week): heading and card stand on it.
+    /// The field is a little wider than the cards, so that these stay as wide as on all other days.
+    @ViewBuilder
+    func fieldPiece(_ isShown: Bool, isTop: Bool, isBottom: Bool) -> some View {
+        if isShown {
+            let top = isTop ? Theme.cornerRadius : 0, bottom = isBottom ? Theme.cornerRadius : 0
+            background {
+                UnevenRoundedRectangle(
+                    topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
+                    topTrailingRadius: top, style: .continuous
+                )
+                .fill(Theme.butter)
+                .padding(.horizontal, -Space.fieldEdge)
+            }
+        } else {
+            self
+        }
     }
 
     /// Every screen scrolls through the system's own list, so that scrolling, pulling to refresh and swiping an
