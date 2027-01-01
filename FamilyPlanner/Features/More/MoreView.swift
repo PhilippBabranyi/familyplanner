@@ -9,18 +9,24 @@ struct MoreView: View {
 
     var body: some View {
         List {
-            PageTitle("Mehr")
+            PageTitle(tr("Mehr", "More"))
                 .listCard()
-            moreButton("Anlässe", systemImage: "gift", id: "open-occasions") { open(.occasions) }
+            moreButton(tr("Anlässe", "Occasions"), systemImage: "gift", id: "open-occasions") { open(.occasions) }
                 .listCard()
-            moreButton("Familienrat", systemImage: "person.2", id: "open-council") { open(.council) }
-                .listCard()
-            moreButton("Benachrichtigungen", systemImage: "bell", id: "open-notifications") { open(.notifications) }
-                .listCard()
-            moreButton("Diagnose", systemImage: "stethoscope", id: "open-diagnosis") { open(.diagnosis) }
-                .listCard()
+            moreButton(tr("Familienrat", "Family council"), systemImage: "person.2", id: "open-council") {
+                open(.council)
+            }
+            .listCard()
+            moreButton(tr("Benachrichtigungen", "Notifications"), systemImage: "bell", id: "open-notifications") {
+                open(.notifications)
+            }
+            .listCard()
+            moreButton(tr("Diagnose", "Diagnostics"), systemImage: "stethoscope", id: "open-diagnosis") {
+                open(.diagnosis)
+            }
+            .listCard()
             BackupButton(source: source).listCard()
-            moreButton("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out") {
+            moreButton(tr("Abmelden", "Sign out"), systemImage: "rectangle.portrait.and.arrow.right", id: "sign-out") {
                 asksToSignOut = true
             }
             .listCard()
@@ -29,11 +35,12 @@ struct MoreView: View {
         .screenList(spacing: 14)
         .accessibilityIdentifier("screen-more")
         // The button looks like the others and sits right below them: one wrong tap must not sign anybody out.
-        .alert("Abmelden?", isPresented: $asksToSignOut) {
-            Button("Abmelden", role: .destructive, action: signOut)
-            Button("Abbrechen", role: .cancel) {}
+        .alert(tr("Abmelden?", "Sign out?"), isPresented: $asksToSignOut) {
+            Button(tr("Abmelden", "Sign out"), role: .destructive, action: signOut)
+            Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
         } message: {
-            Text("Zum Anmelden brauchst du wieder E-Mail und Passwort.")
+            Text(tr("Zum Anmelden brauchst du wieder E-Mail und Passwort.",
+                    "To sign in again you need your email and password."))
         }
     }
 
