@@ -20,15 +20,15 @@ enum Route: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .start: return "Home"
-        case .week: return "Woche"
-        case .tasks: return "Aufgaben"
-        case .lists: return "Listen"
-        case .diagnosis: return "Diagnose"
-        case .notifications: return "Benachrichtigungen"
-        case .occasions: return "Anlässe"
-        case .council: return "Familienrat"
-        case .more: return "Mehr"
+        case .start: return tr("Home", "Home")
+        case .week: return tr("Woche", "Week")
+        case .tasks: return tr("Aufgaben", "Tasks")
+        case .lists: return tr("Listen", "Lists")
+        case .diagnosis: return tr("Diagnose", "Diagnostics")
+        case .notifications: return tr("Benachrichtigungen", "Notifications")
+        case .occasions: return tr("Anlässe", "Occasions")
+        case .council: return tr("Familienrat", "Family council")
+        case .more: return tr("Mehr", "More")
         }
     }
 
