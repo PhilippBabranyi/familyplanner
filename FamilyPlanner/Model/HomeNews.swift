@@ -9,14 +9,16 @@ enum HomeNews {
     static let longestName = 8
 
     /// "4 heute"
-    static func week(_ day: HomeDay) -> String? { day.count == 0 ? nil : "\(day.count) heute" }
+    static func week(_ day: HomeDay) -> String? {
+        day.count == 0 ? nil : "\(day.count) \(tr("heute", "today"))"
+    }
 
     /// "4 offen" are the tasks of the signed-in person. Without any, "2 neu" are the ones nobody has yet.
     static func tasks(_ board: TaskBoard, me name: String?) -> String? {
         let mine = board.runningLanes(me: name).first { $0.name == name }?.tasks.count ?? 0
-        if mine > 0 { return "\(mine) offen" }
+        if mine > 0 { return "\(mine) \(tr("offen", "open"))" }
         let new = board.newTasks.count
-        return new > 0 ? "\(new) neu" : nil
+        return new > 0 ? "\(new) \(tr("neu", "new"))" : nil
     }
 
     /// "Oma in 4 Tagen", "2 heute" if there are several on that day.
@@ -25,9 +27,9 @@ enum HomeNews {
               days <= occasionDays else { return nil }
         let when: String
         switch days {
-        case 0: when = "heute"
-        case 1: when = "morgen"
-        default: when = "in \(days) Tagen"
+        case 0: when = tr("heute", "today")
+        case 1: when = tr("morgen", "tomorrow")
+        default: when = tr("in \(days) Tagen", "in \(days) days")
         }
         let sameDay = occasions.filter { $0.daysUntil(from: today) == days }.count
         if sameDay > 1 { return "\(sameDay) \(when)" }
@@ -49,7 +51,7 @@ struct HomeListSeed: Equatable {
         let shopping = waiting.filter { $0.kind == .shopping }
         let counted = shopping.isEmpty ? waiting : shopping
         let open = counted.reduce(0) { $0 + (openCounts[$1.id] ?? 0) }
-        if open > 0 { news = "\(open) offen" }
+        if open > 0 { news = "\(open) \(tr("offen", "open"))" }
         guard !shopping.isEmpty else { return }
         title = CustomListKind.shopping.title
         list = shopping.count == 1 ? shopping.first : nil

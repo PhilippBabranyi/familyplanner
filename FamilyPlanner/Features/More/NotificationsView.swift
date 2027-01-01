@@ -10,8 +10,9 @@ struct NotificationsView: View {
 
     var body: some View {
         List {
-            SubpageHead(title: "Benachrichtigungen") {
-                Text("Das gilt nur für dich. Die Uhrzeiten sind für alle gleich.")
+            SubpageHead(title: tr("Benachrichtigungen", "Notifications")) {
+                Text(tr("Das gilt nur für dich. Die Uhrzeiten sind für alle gleich.",
+                        "This is just for you. The times are the same for everyone."))
                     .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                 if let message = model.errorMessage {
@@ -37,16 +38,18 @@ struct NotificationsView: View {
     private var occasionDaysRow: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Anlässe: wie früh").font(.app(.body, .semibold)).foregroundStyle(Theme.text)
-                Text("Gilt für dich. Am Tag selbst kommt immer eine Erinnerung.")
+                Text(tr("Anlässe: wie früh", "Occasions: how early"))
+                    .font(.app(.body, .semibold)).foregroundStyle(Theme.text)
+                Text(tr("Gilt für dich. Am Tag selbst kommt immer eine Erinnerung.",
+                        "Applies to you. A reminder always comes on the day itself."))
                     .font(.app(.small)).foregroundStyle(Theme.muted)
             }
             Spacer()
-            Picker("Anlässe: wie früh", selection: Binding(
+            Picker(tr("Anlässe: wie früh", "Occasions: how early"), selection: Binding(
                 get: { model.occasionDays },
                 set: { value in Task { await model.setOccasionDays(value) } }
             )) {
-                Text("Wie beim Anlass").tag(Int?.none)
+                Text(tr("Wie beim Anlass", "As set on the occasion")).tag(Int?.none)
                 ForEach(OccasionFormSheet.remindChoices, id: \.self) { days in
                     Text(OccasionFormSheet.remindTitle(days)).tag(Int?.some(days))
                 }

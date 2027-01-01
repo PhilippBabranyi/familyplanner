@@ -23,8 +23,9 @@ struct FamilyCouncilView: View {
     var body: some View {
         let council = council
         List {
-            SubpageHead(title: "Familienrat") {
-                Text("Zehn Minuten zu zweit: was auf eine Entscheidung wartet.")
+            SubpageHead(title: tr("Familienrat", "Family council")) {
+                Text(tr("Zehn Minuten zu zweit: was auf eine Entscheidung wartet.",
+                        "Ten minutes together: what is waiting for a decision."))
                     .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
             }
@@ -32,18 +33,22 @@ struct FamilyCouncilView: View {
                 card(EmptyTexts.councilNothing, id: "council-empty")
             }
             if let text = council.decisionsText {
-                block("Wartet auf euch", lines: [text], id: "council-decisions")
+                block(tr("Wartet auf euch", "Waiting for you"), lines: [text], id: "council-decisions")
             }
             if !council.late.isEmpty {
-                block("Überfällig", lines: lateLines(council), id: "council-late", warns: true) { open(.tasks) }
+                block(tr("Überfällig", "Overdue"), lines: lateLines(council), id: "council-late", warns: true) {
+                    open(.tasks)
+                }
             }
             if !council.openWays.isEmpty {
-                block("Noch niemand eingetragen", lines: council.openWays, id: "council-ways", warns: true) {
+                block(tr("Noch niemand eingetragen", "Nobody set yet"), lines: council.openWays,
+                      id: "council-ways", warns: true) {
                     open(.week)
                 }
             }
             if !council.occasions.isEmpty {
-                block("Anlässe dieser Woche", lines: council.occasions, id: "council-occasions") {
+                block(tr("Anlässe dieser Woche", "Occasions this week"), lines: council.occasions,
+                      id: "council-occasions") {
                     open(.occasions)
                 }
             }
@@ -59,7 +64,9 @@ struct FamilyCouncilView: View {
         var lines = council.late.prefix(FamilyCouncil.shownLate).map { task in
             ["\(task.title) (\(task.since))", task.person.map { "– \($0)" }].compactMap { $0 }.joined(separator: " ")
         }
-        if council.moreLate > 0 { lines.append("… und \(council.moreLate) weitere") }
+        if council.moreLate > 0 {
+            lines.append("… \(tr("und", "and")) \(council.moreLate) \(tr("weitere", "more"))")
+        }
         return lines
     }
 
