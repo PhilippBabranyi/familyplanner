@@ -121,7 +121,24 @@ Deno.test("an earlier reminder moves the gift task earlier", () => {
 Deno.test("no gift task without the wish, for a day of remembrance, or outside the time window", () => {
   assertEquals(giftTasks([occasion()], at(8, 30, "2026-12-03")), []);
   assertEquals(giftTasks([occasion({ giftTask: true, kind: "deathday" })], at(8, 30, "2026-12-03")), []);
-  assertEquals(giftTasks([occasion({ giftTask: true })], at(8, 29, "2026-12-03")), []);
+  assertEquals(giftTasks([occasion({ giftTask: true })], at(8, 29, "2026-12-01")), []); // the day it is due
+});
+
+// "If I switch it on when the birthday is already closer than a week, the task is there at once."
+Deno.test("closer than the lead time, the gift task does not wait for the morning", () => {
+  const gift = occasion({ giftTask: true });
+  for (const [hour, minute] of [[10, 20], [0, 5], [23, 55]]) {
+    assertEquals(giftTasks([gift], at(hour, minute, "2026-12-02")).length, 1); // 6 days before
+  }
+  assertEquals(giftTasks([gift], at(23, 55, "2026-12-08")).length, 1); // switched on on the day itself
+  assertEquals(giftTasks([{ ...gift, giftTaskYear: 2026 }], at(10, 20, "2026-12-02")), []); // still only once
+});
+
+Deno.test("on the first day of the lead time the gift task comes from 8:30 on, not in the night", () => {
+  const gift = occasion({ giftTask: true });
+  assertEquals(giftTasks([gift], at(0, 5, "2026-12-01")), []);
+  assertEquals(giftTasks([gift], at(10, 20, "2026-12-01")).length, 1);
+  assertEquals(giftTasks([gift], at(10, 20, "2026-11-30")), []);
 });
 
 Deno.test("the week outlook names the days of the occasions", () => {
