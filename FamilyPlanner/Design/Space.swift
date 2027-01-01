@@ -8,15 +8,17 @@ enum Space {
     static let belowTitle: CGFloat = 8
     /// Above the heading of a group (a day, a person).
     static let aboveHeading: CGFloat = 18
+    /// Above a day of the week: a little more, the week is the fullest page.
+    static let aboveDay: CGFloat = 28
     /// Between the heading of a group and its card.
     static let belowHeading: CGFloat = 8
 }
 
 extension View {
     /// The place of a heading of a group: closer to its own card than to the group before it.
-    func groupHeading() -> some View {
+    func groupHeading(above: CGFloat = Space.aboveHeading) -> some View {
         padding(.horizontal, 4)
-            .padding(.top, Space.aboveHeading)
+            .padding(.top, above)
             .padding(.bottom, Space.belowHeading)
     }
 }

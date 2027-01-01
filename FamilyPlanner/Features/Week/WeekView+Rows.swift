@@ -3,31 +3,37 @@ import SwiftUI
 // How the rows of the week look and what they offer.
 
 extension WeekView {
-    /// "Heute  Di 24." or "Mittwoch  25.", with the weather of the day.
+    /// The date in its own small line, below it "Heute" or the day with the weather, which so gets the whole width.
+    /// Today's name stands in a filled capsule, like today in the strip of days, so that it is found at a glance.
     func heading(_ day: Weekday) -> some View {
         let date = model.shownDate(of: day)
         let isToday = model.calendar.isDate(date, inSameDayAs: model.today)
-        let number = model.shownDayNumber(day)
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(isToday ? "Heute" : day.longName)
-                .font(.app(.heading, .semibold))
-                .foregroundStyle(Theme.text)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("heading-\(day.shortName)")
-            Text(isToday ? "\(day.shortName) \(number)." : "\(number).")
-                .font(.app(.detail))
-                .foregroundStyle(Theme.muted)
-            Spacer(minLength: 0)
-            if let forecast = weather.weather(on: dayText(day)) {
-                Text(forecast.appLine)
-                    .font(.app(.small))
-                    .foregroundStyle(Theme.muted)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityIdentifier("weather-line")
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(DayHeading.date(dayText(day)))
+                .font(.app(.small, isToday ? .semibold : .regular))
+                .foregroundStyle(isToday ? Theme.accent : Theme.muted)
+                .accessibilityIdentifier("date-\(day.shortName)")
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(isToday ? "Heute" : day.longName)
+                    .font(.app(.heading, .semibold))
+                    .foregroundStyle(isToday ? Theme.surface : Theme.text)
+                    .padding(.horizontal, isToday ? 12 : 0)
+                    .padding(.vertical, isToday ? 3 : 0)
+                    .background(isToday ? Theme.accent : .clear, in: Capsule())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("heading-\(day.shortName)")
+                Spacer(minLength: 0)
+                if let forecast = weather.weather(on: dayText(day)) {
+                    Text(forecast.appLine)
+                        .font(.app(.small))
+                        .foregroundStyle(Theme.muted)
+                        .minimumScaleFactor(0.8)
+                        .accessibilityIdentifier("weather-line")
+                }
             }
         }
         .lineLimit(1)
-        .groupHeading()
+        .groupHeading(above: Space.aboveDay)
     }
 
     @ViewBuilder
