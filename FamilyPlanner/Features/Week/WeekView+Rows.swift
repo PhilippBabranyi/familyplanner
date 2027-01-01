@@ -4,36 +4,40 @@ import SwiftUI
 
 extension WeekView {
     /// The date in its own small line, below it "Heute" or the day with the weather, which so gets the whole width.
-    /// Today's name stands in a filled capsule, like today in the strip of days, so that it is found at a glance.
+    /// Today stands with its entries on one field in the colour of today in the strip; past days step back.
     func heading(_ day: Weekday) -> some View {
-        let date = model.shownDate(of: day)
-        let isToday = model.calendar.isDate(date, inSameDayAs: model.today)
+        let tense = tense(of: day)
+        let isToday = tense == .today
+        // Grey on the field of today would be too faint to read.
+        let quiet = isToday ? Theme.text : Theme.muted
         return VStack(alignment: .leading, spacing: 2) {
             Text(DayHeading.date(dayText(day)))
                 .font(.app(.small, isToday ? .semibold : .regular))
-                .foregroundStyle(isToday ? Theme.accent : Theme.muted)
+                .foregroundStyle(quiet)
                 .accessibilityIdentifier("date-\(day.shortName)")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(isToday ? "Heute" : day.longName)
                     .font(.app(.heading, .semibold))
-                    .foregroundStyle(isToday ? Theme.surface : Theme.text)
-                    .padding(.horizontal, isToday ? 12 : 0)
-                    .padding(.vertical, isToday ? 3 : 0)
-                    .background(isToday ? Theme.accent : .clear, in: Capsule())
+                    .foregroundStyle(tense.isFaded ? Theme.muted : Theme.text)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("heading-\(day.shortName)")
                 Spacer(minLength: 0)
                 if let forecast = weather.weather(on: dayText(day)) {
                     Text(forecast.appLine)
                         .font(.app(.small))
-                        .foregroundStyle(Theme.muted)
+                        .foregroundStyle(quiet)
+                        .grayscale(tense.hasColourfulWeather ? 0 : 1)
                         .minimumScaleFactor(0.8)
                         .accessibilityIdentifier("weather-line")
                 }
             }
         }
         .lineLimit(1)
-        .groupHeading(above: Space.aboveDay)
+        .padding(.horizontal, 4)
+        .padding(.top, isToday ? Space.inField : 0)
+        .padding(.bottom, Space.belowHeading)
+        .fieldPiece(isToday, isTop: true, isBottom: false)
+        .padding(.top, Space.aboveDay - (isToday ? Space.inField : 0))
     }
 
     @ViewBuilder
@@ -47,43 +51,52 @@ extension WeekView {
         case .heading:
             heading(row.day)
         case .empty:
+            let isToday = tense(of: row.day) == .today
             Text(EmptyTexts.emptyDay)
                 .font(.app(.detail))
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(isToday ? Theme.text : Theme.muted)
                 .padding(.horizontal, 4)
-                .padding(.bottom, 6)
+                .padding(.bottom, isToday ? Space.inField : 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .fieldPiece(isToday, isTop: false, isBottom: true)
         case let .holiday(name):
-            allDayRow(name, "Ferien, keine Abholung", symbol: "sun.max", id: "holiday") { waySheet = .pickupRules }
-                .cardPiece(isFirst: row.isFirst, isLast: row.isLast)
+            allDayRow(name, "Ferien, keine Abholung", symbol: "sun.max", id: "holiday", on: row.day) {
+                waySheet = .pickupRules
+            }
+            .dayPiece(row, tense(of: row.day))
         case let .occasion(occasion):
             allDayRow(
                 occasion.name, occasion.label(on: model.shownDate(of: row.day)), symbol: occasion.kind.systemImage,
-                id: "occasion", open: openOccasions
+                id: "occasion", on: row.day, open: openOccasions
             )
-            .cardPiece(isFirst: row.isFirst, isLast: row.isLast)
+            .dayPiece(row, tense(of: row.day))
         case let .absence(absence):
-            allDayRow(absence.title, names(of: absence), symbol: "airplane", id: "absence") { editedAbsence = absence }
-                .cardPiece(isFirst: row.isFirst, isLast: row.isLast)
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    SwipeDeleteAction { askOrDelete(.absence(absence)) }
-                }
+            allDayRow(absence.title, names(of: absence), symbol: "airplane", id: "absence", on: row.day) {
+                editedAbsence = absence
+            }
+            .dayPiece(row, tense(of: row.day))
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                SwipeDeleteAction { askOrDelete(.absence(absence)) }
+            }
         case let .entry(entry):
             entryRow(entry, on: row.day)
-                .cardPiece(isFirst: row.isFirst, isLast: row.isLast)
+                .dayPiece(row, tense(of: row.day))
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) { swipeActions(for: entry, on: row.day) }
                 .contextMenu { shortcuts(for: entry, on: row.day) }
         }
     }
 
+    private func tense(of day: Weekday) -> DayTense {
+        DayTense(day: dayText(day), today: FormDates.isoString(model.today))
+    }
+
     /// Something that counts for the whole day has a symbol in the place of the time.
     private func allDayRow(
-        _ title: String, _ detail: String, symbol: String, id: String, open: @escaping () -> Void
+        _ title: String, _ detail: String, symbol: String, id: String, on day: Weekday, open: @escaping () -> Void
     ) -> some View {
-        EntryRow(
-            look: EntryLook(title: title, detail: detail, symbol: symbol, showsPerson: false, wraps: true),
-            identifier: id, open: open
-        )
+        var look = EntryLook(title: title, detail: detail, symbol: symbol, showsPerson: false, wraps: true)
+        look.isFaded = tense(of: day).isFaded
+        return EntryRow(look: look, identifier: id, open: open)
     }
 
     private func entryRow(_ entry: DayEntry, on day: Weekday) -> some View {
@@ -102,6 +115,7 @@ extension WeekView {
     private func look(of entry: DayEntry, on day: Weekday) -> EntryLook {
         var look = EntryLook(entry)
         look.wraps = true
+        if tense(of: day).isFaded { look.isFaded = true }
         // The circle fills at once, the answer of the server comes later.
         if case let .task(id) = entry.kind, ticking.contains(id) { look.isTicked.toggle() }
         if let time = entry.time, entry.isAhead,
@@ -212,5 +226,14 @@ struct AskMenu: View {
         }
         .fixedSize()
         .accessibilityIdentifier("ask-\(way.id)")
+    }
+}
+
+private extension View {
+    /// A piece of a day's card: paler on a past day, on the coloured field today.
+    func dayPiece(_ row: WeekRow, _ tense: DayTense) -> some View {
+        cardPiece(isFirst: row.isFirst, isLast: row.isLast, fill: Theme.surface.opacity(tense.isFaded ? 0.5 : 1))
+            .padding(.bottom, tense == .today && row.isLast ? Space.fieldEdge : 0)
+            .fieldPiece(tense == .today, isTop: false, isBottom: row.isLast)
     }
 }
