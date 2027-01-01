@@ -60,20 +60,23 @@ extension WeekView {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fieldPiece(isToday, isTop: false, isBottom: true)
         case let .holiday(name):
-            allDayRow(name, "Ferien, keine Abholung", symbol: "sun.max", id: "holiday", on: row.day) {
-                waySheet = .pickupRules
-            }
+            EntryRow(
+                look: allDayLook(name, "Ferien, keine Abholung", symbol: "sun.max", on: row.day),
+                identifier: "holiday", open: { waySheet = .pickupRules }
+            )
             .dayPiece(row, tense(of: row.day))
         case let .occasion(occasion):
-            allDayRow(
-                occasion.name, occasion.label(on: model.shownDate(of: row.day)), symbol: occasion.kind.systemImage,
-                id: "occasion", on: row.day, open: openOccasions
+            let label = occasion.label(on: model.shownDate(of: row.day))
+            EntryRow(
+                look: allDayLook(occasion.name, label, symbol: occasion.kind.systemImage, on: row.day),
+                identifier: "occasion", open: openOccasions
             )
             .dayPiece(row, tense(of: row.day))
         case let .absence(absence):
-            allDayRow(absence.title, names(of: absence), symbol: "airplane", id: "absence", on: row.day) {
-                editedAbsence = absence
-            }
+            EntryRow(
+                look: allDayLook(absence.title, names(of: absence), symbol: "airplane", on: row.day),
+                identifier: "absence", open: { editedAbsence = absence }
+            )
             .dayPiece(row, tense(of: row.day))
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 SwipeDeleteAction { askOrDelete(.absence(absence)) }
@@ -91,12 +94,10 @@ extension WeekView {
     }
 
     /// Something that counts for the whole day has a symbol in the place of the time.
-    private func allDayRow(
-        _ title: String, _ detail: String, symbol: String, id: String, on day: Weekday, open: @escaping () -> Void
-    ) -> some View {
+    private func allDayLook(_ title: String, _ detail: String, symbol: String, on day: Weekday) -> EntryLook {
         var look = EntryLook(title: title, detail: detail, symbol: symbol, showsPerson: false, wraps: true)
         look.isFaded = tense(of: day).isFaded
-        return EntryRow(look: look, identifier: id, open: open)
+        return look
     }
 
     private func entryRow(_ entry: DayEntry, on day: Weekday) -> some View {
