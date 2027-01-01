@@ -48,14 +48,14 @@ struct TaskFormView: View {
                     }
             }
             .softFormStyle()
-            .navigationTitle(existing == nil ? "Neue Aufgabe" : "Aufgabe")
+            .navigationTitle(existing == nil ? tr("Neue Aufgabe", "New task") : tr("Aufgabe", "Task"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
+                    Button(tr("Sichern", "Save"), action: save)
                         .disabled(!form.canSave || isSaving)
                         .accessibilityIdentifier("task-save")
                 }
@@ -70,13 +70,15 @@ struct TaskFormView: View {
     private var fields: some View {
         Form {
             Section {
-                FormTitleField(prompt: "Was ist zu tun?", text: $form.title, identifier: "task-title")
+                FormTitleField(prompt: tr("Was ist zu tun?", "What needs doing?"),
+                               text: $form.title, identifier: "task-title")
                     .focused($isNaming)
             }
             whenSection
-            Section("Wer macht das?") {
+            Section(tr("Wer macht das?", "Who will do it?")) {
                 PersonChips(
-                    noneTitle: "Niemand", members: members, selection: $form.assigneeId, identifier: "task"
+                    noneTitle: tr("Niemand", "Nobody"), members: members, selection: $form.assigneeId,
+                    identifier: "task"
                 )
             }
             moreSection
@@ -88,7 +90,8 @@ struct TaskFormView: View {
             }
             if let existing {
                 Section {
-                    DestructiveRow(title: "Aufgabe löschen", identifier: "task-delete", confirmation: nil) {
+                    DestructiveRow(title: tr("Aufgabe löschen", "Delete task"), identifier: "task-delete",
+                                   confirmation: nil) {
                         if await onDelete(existing.id) { dismiss() }
                     }
                 }
@@ -97,10 +100,11 @@ struct TaskFormView: View {
     }
 
     private var whenSection: some View {
-        Section(form.repeats ? "Ab wann" : "Bis wann") {
+        Section(form.repeats ? tr("Ab wann", "From when") : tr("Bis wann", "By when")) {
             FlowLayout {
                 if !form.repeats {
-                    ChoiceChip(title: "Ohne Datum", isOn: form.due == nil, identifier: "task-day-none") {
+                    ChoiceChip(title: tr("Ohne Datum", "No date"), isOn: form.due == nil,
+                               identifier: "task-day-none") {
                         form.due = nil
                     }
                 }
@@ -109,13 +113,15 @@ struct TaskFormView: View {
                         form.due = day.date
                     }
                 }
-                ChoiceChip(title: "Anderer Tag", isOn: form.isOnAnotherDay, identifier: "task-day-other") {
+                ChoiceChip(title: tr("Anderer Tag", "Another day"), isOn: form.isOnAnotherDay,
+                           identifier: "task-day-other") {
                     form.chooseAnotherDay()
                 }
             }
             if let due = form.due, form.isOnAnotherDay {
                 DatePicker(
-                    "Tag", selection: Binding(get: { due }, set: { form.due = $0 }), displayedComponents: .date
+                    tr("Tag", "Day"), selection: Binding(get: { due }, set: { form.due = $0 }),
+                    displayedComponents: .date
                 )
                 .accessibilityIdentifier("task-date")
             }
@@ -123,30 +129,35 @@ struct TaskFormView: View {
     }
 
     private var moreSection: some View {
-        Section("Mehr, nur wenn nötig") {
+        Section(tr("Mehr, nur wenn nötig", "More, only if needed")) {
             Toggle(isOn: Binding(get: { form.hasTime && form.due != nil }, set: { form.hasTime = $0 })) {
                 FormLineLabel(
-                    title: "Uhrzeit", systemImage: "clock", hint: form.due == nil ? "Dafür oben einen Tag wählen" : nil
+                    title: tr("Uhrzeit", "Time"), systemImage: "clock",
+                    hint: form.due == nil ? tr("Dafür oben einen Tag wählen", "Pick a day above first") : nil
                 )
             }
             .disabled(form.due == nil)
             .accessibilityIdentifier("task-has-time")
             if form.hasTime, form.due != nil {
-                DatePicker("Um", selection: $form.time, displayedComponents: .hourAndMinute)
+                DatePicker(tr("Um", "At"), selection: $form.time, displayedComponents: .hourAndMinute)
                     .accessibilityIdentifier("task-time")
                     .id(Self.timeRow)
             }
             // A task that repeats has no note of its own.
             if !form.repeats {
-                FormLine(title: "Notiz", systemImage: "text.alignleft", empty: "keine", text: $form.note, wraps: true)
+                FormLine(title: tr("Notiz", "Note"), systemImage: "text.alignleft", empty: tr("keine", "none"),
+                         text: $form.note, wraps: true)
                     .accessibilityIdentifier("task-note")
             }
-            FormLine(title: "Bargeld", systemImage: "eurosign", empty: "keins", text: $form.cash, unit: "€")
+            FormLine(title: tr("Bargeld", "Cash"), systemImage: "eurosign", empty: tr("keins", "none"),
+                     text: $form.cash, unit: "€")
                 .keyboardType(.decimalPad)
                 .accessibilityIdentifier("task-cash")
             if existing == nil && series != nil {
-                Toggle(isOn: $form.repeats) { FormLineLabel(title: "Wiederholen", systemImage: "repeat") }
-                    .accessibilityIdentifier("task-repeat")
+                Toggle(isOn: $form.repeats) {
+                    FormLineLabel(title: tr("Wiederholen", "Repeat"), systemImage: "repeat")
+                }
+                .accessibilityIdentifier("task-repeat")
                 if form.repeats {
                     RhythmFields(settings: $form.rhythm, startsOn: form.due ?? form.today)
                 }
@@ -154,7 +165,9 @@ struct TaskFormView: View {
             if !form.repeats {
                 AlarmRows(
                     minutes: $form.alarmMinutes, available: form.canRing,
-                    hint: form.canRing ? nil : "Braucht eine Person mit Handy, einen Tag und eine Uhrzeit",
+                    hint: form.canRing ? nil
+                        : tr("Braucht eine Person mit Handy, einen Tag und eine Uhrzeit",
+                             "Needs a person with a phone, a day and a time"),
                     systemImage: "alarm"
                 )
             }
@@ -163,15 +176,17 @@ struct TaskFormView: View {
 
     /// A task that belongs to a series: change the rhythm of all of them, or end it.
     private func seriesSection(seriesId: String, actions: TaskSeriesActions) -> some View {
-        Section("Wiederkehrend") {
-            Button("Wiederholung bearbeiten") {
+        Section(tr("Wiederkehrend", "Recurring")) {
+            Button(tr("Wiederholung bearbeiten", "Edit repetition")) {
                 Task { editingSeries = await actions.load(seriesId) }
             }
             .accessibilityIdentifier("task-edit-series")
             DestructiveRow(
-                title: "Wiederholung beenden",
+                title: tr("Wiederholung beenden", "End repetition"),
                 identifier: "task-end-series",
-                confirmation: "Diese Aufgabe kommt dann nicht mehr wieder. Offene künftige Aufgaben werden gelöscht."
+                confirmation: tr("Diese Aufgabe kommt dann nicht mehr wieder. "
+                                    + "Offene künftige Aufgaben werden gelöscht.",
+                                 "This task then stops recurring. Open future tasks are deleted.")
             ) {
                 if await actions.end(seriesId) { dismiss() }
             }

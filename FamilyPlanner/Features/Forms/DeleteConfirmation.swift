@@ -14,8 +14,8 @@ extension View {
             titleVisibility: .visible,
             presenting: item.wrappedValue
         ) { entry in
-            Button("Löschen", role: .destructive) { onDelete(entry) }
-            Button("Abbrechen", role: .cancel) {}
+            Button(tr("Löschen", "Delete"), role: .destructive) { onDelete(entry) }
+            Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
         } message: { entry in
             Text(name(entry))
         }

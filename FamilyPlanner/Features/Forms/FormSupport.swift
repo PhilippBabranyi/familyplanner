@@ -48,7 +48,7 @@ extension View {
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Fertig") {
+                    Button(tr("Fertig", "Done")) {
                         UIApplication.shared.sendAction(
                             #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
                         )
@@ -74,7 +74,7 @@ struct DestructiveRow: View {
             .accessibilityIdentifier(identifier)
             .confirmationDialog(confirmation ?? "", isPresented: $asking, titleVisibility: .visible) {
                 Button(title, role: .destructive) { Task { await action() } }
-                Button("Abbrechen", role: .cancel) {}
+                Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
             }
     }
 }

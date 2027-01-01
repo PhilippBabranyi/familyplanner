@@ -6,15 +6,15 @@ struct MailSourceSection: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Section("Aus einer Mail") {
+        Section(tr("Aus einer Mail", "From an email")) {
             VStack(alignment: .leading, spacing: 4) {
                 if !source.sender.isEmpty {
-                    Text("Von \(source.sender)")
+                    Text("\(tr("Von", "From")) \(source.sender)")
                         .font(.app(.detail))
                         .foregroundStyle(Theme.text)
                 }
                 if !source.subject.isEmpty {
-                    Text("Betreff: \(source.subject)")
+                    Text("\(tr("Betreff", "Subject")): \(source.subject)")
                         .font(.app(.detail))
                         .foregroundStyle(Theme.muted)
                 }
@@ -27,7 +27,8 @@ struct MailSourceSection: View {
                     UIPasteboard.general.string = source.subject
                     openURL(link)
                 } label: {
-                    Label("Betreff kopieren und Gmail öffnen", systemImage: "envelope")
+                    Label(tr("Betreff kopieren und Gmail öffnen", "Copy subject and open Gmail"),
+                          systemImage: "envelope")
                 }
                 .accessibilityIdentifier("mail-source-open")
             }

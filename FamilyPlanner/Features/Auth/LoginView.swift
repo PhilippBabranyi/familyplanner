@@ -17,14 +17,14 @@ struct LoginView: View {
                     .foregroundStyle(Theme.text)
 
                 VStack(spacing: 12) {
-                    TextField("E-Mail", text: $email)
+                    TextField(tr("E-Mail", "Email"), text: $email)
                         .textContentType(.username)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .modifier(FieldStyle())
                         .accessibilityIdentifier("login-email")
-                    SecureField("Passwort", text: $password)
+                    SecureField(tr("Passwort", "Password"), text: $password)
                         .textContentType(.password)
                         .modifier(FieldStyle())
                         .accessibilityIdentifier("login-password")
@@ -47,7 +47,7 @@ struct LoginView: View {
                         if auth.isBusy {
                             ProgressView().tint(Theme.surface)
                         } else {
-                            Text("Anmelden")
+                            Text(tr("Anmelden", "Sign in"))
                                 .font(.app(.body, .semibold))
                         }
                     }

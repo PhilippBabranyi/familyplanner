@@ -38,7 +38,7 @@ struct RhythmFields: View {
     static let firstRow = "rhythm-row"
 
     var body: some View {
-        Picker("Wie oft", selection: $settings.rhythm) {
+        Picker(tr("Wie oft", "How often"), selection: $settings.rhythm) {
             ForEach(Rhythm.allCases) { Text($0.title).tag($0) }
         }
         .pickerStyle(.segmented)
@@ -50,17 +50,20 @@ struct RhythmFields: View {
         case .weekly:
             WeekdayChips(selection: $settings.weekdays, identifier: "rhythm-weekday")
         case .monthly:
-            Stepper("Am \(settings.dayOfMonth). des Monats", value: $settings.dayOfMonth, in: 1...31)
+            Stepper(tr("Am \(settings.dayOfMonth). des Monats", "On day \(settings.dayOfMonth) of the month"),
+                    value: $settings.dayOfMonth, in: 1...31)
                 .accessibilityIdentifier("rhythm-day-of-month")
             if settings.dayOfMonth > 28 {
-                Text("In kürzeren Monaten am letzten Tag des Monats.")
+                Text(tr("In kürzeren Monaten am letzten Tag des Monats.",
+                        "In shorter months on the last day of the month."))
                     .font(.app(.small))
                     .foregroundStyle(Theme.muted)
             }
         }
-        Toggle("Endet am", isOn: $settings.hasEnd)
+        Toggle(tr("Endet am", "Ends on"), isOn: $settings.hasEnd)
         if settings.hasEnd {
-            DatePicker("Letzter Tag", selection: $settings.endDate, in: startsOn..., displayedComponents: .date)
+            DatePicker(tr("Letzter Tag", "Last day"), selection: $settings.endDate, in: startsOn...,
+                       displayedComponents: .date)
         }
     }
 }

@@ -27,7 +27,7 @@ struct AbsenceFormSheet: View {
         isNew = existing == nil
         let day = FormDates.iso(defaultDate)
         _draft = State(initialValue: existing.map(AbsenceDraft.init)
-            ?? AbsenceDraft(label: "Urlaub", startsOn: day, endsOn: day))
+            ?? AbsenceDraft(label: tr("Urlaub", "Trip"), startsOn: day, endsOn: day))
         _wholeFamily = State(initialValue: existing?.people.isEmpty ?? true)
     }
 
@@ -47,28 +47,29 @@ struct AbsenceFormSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(affected == nil ? "Abbrechen" : "Zurück") {
+                    Button(affected == nil ? tr("Abbrechen", "Cancel") : tr("Zurück", "Back")) {
                         if affected == nil { dismiss() } else { affected = nil }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(affected == nil ? "Weiter" : "Sichern") { next() }
+                    Button(affected == nil ? tr("Weiter", "Next") : tr("Sichern", "Save")) { next() }
                         .disabled(!canContinue || isSaving)
                         .accessibilityIdentifier("absence-save")
                 }
             }
         }
         .task { members = await model.members() }
-        .confirmationDialog("Packliste anlegen?", isPresented: $offerPacking, titleVisibility: .visible) {
-            Button("Neue Packliste") { makePackingList(copying: nil) }
+        .confirmationDialog(tr("Packliste anlegen?", "Create a packing list?"),
+                            isPresented: $offerPacking, titleVisibility: .visible) {
+            Button(tr("Neue Packliste", "New packing list")) { makePackingList(copying: nil) }
                 .accessibilityIdentifier("packing-new")
             ForEach(templates) { list in
-                Button("Kopie von \(list.name)") { makePackingList(copying: list) }
+                Button("\(tr("Kopie von", "Copy of")) \(list.name)") { makePackingList(copying: list) }
             }
-            Button("Nein, danke", role: .cancel) { dismiss() }
+            Button(tr("Nein, danke", "No, thanks"), role: .cancel) { dismiss() }
                 .accessibilityIdentifier("packing-no")
         } message: {
-            Text("Es wird „\(PackingList.name(forTrip: draft.label))“ angelegt.")
+            Text("\(tr("Es wird angelegt:", "This creates:")) „\(PackingList.name(forTrip: draft.label))“")
         }
     }
 
@@ -81,8 +82,8 @@ struct AbsenceFormSheet: View {
     }
 
     private var title: String {
-        if affected != nil { return "Was passiert mit den Terminen?" }
-        return draft.id == nil ? "Abwesenheit" : "Abwesenheit bearbeiten"
+        if affected != nil { return tr("Was passiert mit den Terminen?", "What happens to the appointments?") }
+        return draft.id == nil ? tr("Abwesenheit", "Time away") : tr("Abwesenheit bearbeiten", "Edit time away")
     }
 
     private var canContinue: Bool {
@@ -92,9 +93,10 @@ struct AbsenceFormSheet: View {
     private var form: some View {
         Form {
             Section {
-                FormTitleField(prompt: "Wofür (z. B. Urlaub)", text: $draft.label, identifier: "absence-label")
-                DatePicker("Von", selection: binding(\.startsOn), displayedComponents: .date)
-                DatePicker("Bis", selection: binding(\.endsOn), in: firstDay..., displayedComponents: .date)
+                FormTitleField(prompt: tr("Wofür (z. B. Urlaub)", "What for (e.g. trip)"),
+                               text: $draft.label, identifier: "absence-label")
+                DatePicker(tr("Von", "From"), selection: binding(\.startsOn), displayedComponents: .date)
+                DatePicker(tr("Bis", "To"), selection: binding(\.endsOn), in: firstDay..., displayedComponents: .date)
             }
             if let hint = model.holidayHint(for: draft) {
                 Section {
@@ -104,8 +106,8 @@ struct AbsenceFormSheet: View {
                         .accessibilityIdentifier("absence-holiday-hint")
                 }
             }
-            Section("Wer ist weg?") {
-                Toggle("Ganze Familie", isOn: $wholeFamily)
+            Section(tr("Wer ist weg?", "Who is away?")) {
+                Toggle(tr("Ganze Familie", "Whole family"), isOn: $wholeFamily)
                     .onChange(of: wholeFamily) { _, whole in if whole { draft.people = [] } }
                 if !wholeFamily {
                     ForEach(members) { member in
@@ -126,8 +128,8 @@ struct AbsenceFormSheet: View {
             if let id = draft.id {
                 Section {
                     DestructiveRow(
-                        title: "Abwesenheit löschen", identifier: "absence-delete",
-                        confirmation: "Diese Abwesenheit löschen?"
+                        title: tr("Abwesenheit löschen", "Delete time away"), identifier: "absence-delete",
+                        confirmation: tr("Diese Abwesenheit löschen?", "Delete this time away?")
                     ) {
                         if await model.deleteAbsence(id: id) { dismiss() }
                     }
@@ -198,13 +200,14 @@ private struct AffectedAppointmentsList: View {
     var body: some View {
         Form {
             Section {
-                Text("Diese Termine und Aufgaben liegen in der Abwesenheit. Entscheide für jeden einzeln.")
+                Text(tr("Diese Termine und Aufgaben liegen in der Abwesenheit. Entscheide für jeden einzeln.",
+                        "These appointments and tasks fall in the time away. Decide for each one."))
                     .font(.app(.small))
                     .foregroundStyle(Theme.muted)
                 HStack {
-                    Button("Alle ausgefallen") { setAll(.cancel) }
+                    Button(tr("Alle ausgefallen", "All cancelled")) { setAll(.cancel) }
                     Spacer()
-                    Button("Alle bleiben") { setAll(.keep) }
+                    Button(tr("Alle bleiben", "All stay")) { setAll(.keep) }
                 }
                 .buttonStyle(.borderless)
                 .font(.app(.small, .semibold))
@@ -212,11 +215,12 @@ private struct AffectedAppointmentsList: View {
             ForEach(tasks) { task in
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Aufgabe: \(task.title) · bis \(Self.dayText(task.dueOn))")
+                        Text("\(tr("Aufgabe", "Task")): \(task.title) · "
+                            + "\(tr("bis", "until")) \(Self.dayText(task.dueOn))")
                             .font(.app(.detail, .semibold))
-                        Picker("Entscheidung", selection: binding(for: task)) {
-                            Text("Bleibt").tag(TaskDecision.keep)
-                            Text("Nach der Rückkehr").tag(TaskDecision.moveToReturn)
+                        Picker(tr("Entscheidung", "Decision"), selection: binding(for: task)) {
+                            Text(tr("Bleibt", "Stays")).tag(TaskDecision.keep)
+                            Text(tr("Nach der Rückkehr", "After returning")).tag(TaskDecision.moveToReturn)
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -229,10 +233,10 @@ private struct AffectedAppointmentsList: View {
                         let when = "\(Self.dayText(appointment.day)), \(appointment.time.description)"
                         Text("\(appointment.title) · \(when)")
                             .font(.app(.detail, .semibold))
-                        Picker("Entscheidung", selection: binding(for: appointment)) {
-                            Text("Bleibt").tag(AbsenceDecision.keep)
-                            Text("Ausgefallen").tag(AbsenceDecision.cancel)
-                            if !appointment.isSeries { Text("Löschen").tag(AbsenceDecision.delete) }
+                        Picker(tr("Entscheidung", "Decision"), selection: binding(for: appointment)) {
+                            Text(tr("Bleibt", "Stays")).tag(AbsenceDecision.keep)
+                            Text(tr("Ausgefallen", "Cancelled")).tag(AbsenceDecision.cancel)
+                            if !appointment.isSeries { Text(tr("Löschen", "Delete")).tag(AbsenceDecision.delete) }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()

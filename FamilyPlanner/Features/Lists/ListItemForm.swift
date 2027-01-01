@@ -34,34 +34,37 @@ struct ListItemForm: View {
         NavigationStack {
             Form {
                 Section {
-                    FormTitleField(prompt: "Name", text: $draft.name, identifier: "list-form-name")
-                    FormLine(title: "Menge", systemImage: "number", empty: "z. B. 3x", text: $draft.quantity)
-                    FormLine(title: "Notiz", systemImage: "text.alignleft", empty: "keine", text: $draft.note)
+                    FormTitleField(prompt: tr("Name", "Name"), text: $draft.name, identifier: "list-form-name")
+                    FormLine(title: tr("Menge", "Amount"), systemImage: "number", empty: tr("z. B. 3x", "e.g. 3x"),
+                             text: $draft.quantity)
+                    FormLine(title: tr("Notiz", "Note"), systemImage: "text.alignleft", empty: tr("keine", "none"),
+                             text: $draft.note)
                 }
-                Section("Überschrift") {
-                    TextField("z. B. Kleidung", text: $draft.section)
+                Section(tr("Überschrift", "Heading")) {
+                    TextField(tr("z. B. Kleidung", "e.g. Clothing"), text: $draft.section)
                     if !sections.isEmpty {
-                        Picker("Vorhandene", selection: $draft.section) {
-                            Text("Keine").tag("")
+                        Picker(tr("Vorhandene", "Existing"), selection: $draft.section) {
+                            Text(tr("Keine", "None")).tag("")
                             ForEach(sections, id: \.self) { Text($0).tag($0) }
                         }
                     }
                 }
                 if !members.isEmpty {
-                    Section("Für wen") {
+                    Section(tr("Für wen", "For whom")) {
                         PersonChips(
-                            noneTitle: "Niemand", members: members, selection: $draft.assigneeId, identifier: "list"
+                            noneTitle: tr("Niemand", "Nobody"), members: members, selection: $draft.assigneeId,
+                            identifier: "list"
                         )
                     }
                 }
             }
             .softFormStyle()
-            .navigationTitle(existing == nil ? "Neuer Eintrag" : "Eintrag")
+            .navigationTitle(existing == nil ? tr("Neuer Eintrag", "New entry") : tr("Eintrag", "Entry"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Abbrechen", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") { save() }
+                    Button(tr("Sichern", "Save")) { save() }
                         .disabled(draft.cleaned == nil || isSaving)
                         .accessibilityIdentifier("list-form-save")
                 }

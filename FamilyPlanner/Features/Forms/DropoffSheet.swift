@@ -52,7 +52,7 @@ struct DropoffSheet: View {
                 }
                 if model.children.count > 1 {
                     Section {
-                        Picker("Kind", selection: $childId) {
+                        Picker(tr("Kind", "Child"), selection: $childId) {
                             ForEach(model.children) { child in
                                 Text(child.name).tag(Optional(child.id))
                             }
@@ -74,38 +74,41 @@ struct DropoffSheet: View {
                         }
                     }
                 } header: {
-                    Text("Zeiten zum Wegbringen")
+                    Text(tr("Zeiten zum Wegbringen", "Drop-off times"))
                 } footer: {
-                    Text("Die Zeit, zu der das Kind spätestens da sein muss. In den Ferien entfällt das Wegbringen.")
+                    Text(tr("Die Zeit, zu der das Kind spätestens da sein muss. In den Ferien entfällt das Wegbringen.",
+                            "The time the child has to be there by. During holidays there is no drop-off."))
                 }
                 Section {
-                    Picker("Wer bringt weg?", selection: $standingDriver) {
-                        Text("Niemand").tag(String?.none)
+                    Picker(tr("Wer bringt weg?", "Who drops off?"), selection: $standingDriver) {
+                        Text(tr("Niemand", "Nobody")).tag(String?.none)
                         ForEach(model.accounts) { member in
                             Text(member.name).tag(Optional(member.id))
                         }
                     }
                     .accessibilityIdentifier("dropoff-standing")
-                    Picker("Erinnerung", selection: $remindMinutes) {
+                    Picker(tr("Erinnerung", "Reminder"), selection: $remindMinutes) {
                         ForEach(reminderChoices, id: \.self) { minutes in
-                            Text("\(minutes) Minuten vorher").tag(minutes)
+                            Text("\(minutes) \(tr("Minuten vorher", "minutes before"))").tag(minutes)
                         }
                     }
                     .accessibilityIdentifier("dropoff-remind")
                 } footer: {
-                    Text("Wer hier steht, bringt weg und bekommt die Erinnerung, solange für einen Tag niemand "
-                        + "anderes eingetragen ist. Auf der Wochenseite kannst du jeden Tag ändern.")
+                    Text(tr("Wer hier steht, bringt weg und bekommt die Erinnerung, solange für einen Tag niemand "
+                              + "anderes eingetragen ist. Auf der Wochenseite kannst du jeden Tag ändern.",
+                            "Whoever is set here drops off and gets the reminder, as long as nobody else is set for "
+                              + "a day. On the week page you can change any day."))
                 }
             }
             .softFormStyle()
-            .navigationTitle("Wegbringen")
+            .navigationTitle(tr("Wegbringen", "Drop-off"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
+                    Button(tr("Sichern", "Save"), action: save)
                         .disabled(isSaving)
                         .accessibilityIdentifier("dropoff-save")
                 }

@@ -48,7 +48,7 @@ struct PickupSheet: View {
                 }
                 if model.children.count > 1 {
                     Section {
-                        Picker("Kind", selection: $childId) {
+                        Picker(tr("Kind", "Child"), selection: $childId) {
                             ForEach(model.children) { child in
                                 Text(child.name).tag(Optional(child.id))
                             }
@@ -58,7 +58,7 @@ struct PickupSheet: View {
                         .onChange(of: childId) { _, _ in reload() }
                     }
                 }
-                Section("Abholzeiten") {
+                Section(tr("Abholzeiten", "Pickup times")) {
                     ForEach(Weekday.allCases) { day in
                         HStack {
                             Toggle(day.longName, isOn: binding(for: day))
@@ -71,14 +71,15 @@ struct PickupSheet: View {
                     }
                 }
                 Section {
-                    Picker("Erinnerung", selection: $remindMinutes) {
+                    Picker(tr("Erinnerung", "Reminder"), selection: $remindMinutes) {
                         ForEach(reminderChoices, id: \.self) { minutes in
-                            Text("\(minutes) Minuten vorher").tag(minutes)
+                            Text("\(minutes) \(tr("Minuten vorher", "minutes before"))").tag(minutes)
                         }
                     }
                     .accessibilityIdentifier("pickup-remind")
                 } footer: {
-                    Text("Die Person, die an dem Tag abholt, bekommt dann die Nachricht „Zeit zum Losfahren“.")
+                    Text(tr("Die Person, die an dem Tag abholt, bekommt dann die Nachricht „Zeit zum Losfahren“.",
+                            "The person picking up that day then gets the message „Time to leave“."))
                 }
                 AlarmFields(
                     minutes: $alarmMinutes,
@@ -89,14 +90,14 @@ struct PickupSheet: View {
                 holidaySection
             }
             .softFormStyle()
-            .navigationTitle("Abholung")
+            .navigationTitle(tr("Abholung", "Pickup"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
+                    Button(tr("Sichern", "Save"), action: save)
                         .disabled(isSaving)
                         .accessibilityIdentifier("pickup-save")
                 }
@@ -112,21 +113,24 @@ struct PickupSheet: View {
     /// What to take along on which weekday. Changing it starts a new rhythm from a date; earlier days keep theirs.
     private var bringSection: some View {
         Section {
-            DatePicker("Gilt ab", selection: $rhythmStart, displayedComponents: .date)
+            DatePicker(tr("Gilt ab", "From"), selection: $rhythmStart, displayedComponents: .date)
                 .accessibilityIdentifier("bring-from")
                 .onChange(of: rhythmStart) { _, date in bringTexts = model.rhythmTexts(on: date, child: childId) }
             ForEach(Weekday.allCases) { day in
                 HStack {
                     Text(day.shortName).frame(width: 36, alignment: .leading).foregroundStyle(Theme.muted)
-                    TextField("nichts", text: bringBinding(for: day))
+                    TextField(tr("nichts", "nothing"), text: bringBinding(for: day))
                         .accessibilityIdentifier("bring-\(day.shortName)")
                 }
             }
         } header: {
-            Text("Mitnehmen")
+            Text(tr("Mitnehmen", "Bring along"))
         } footer: {
-            Text("Zum Beispiel „Buch zurückbringen“. Am Morgen um 7:30 kommt dazu eine Erinnerung. "
-                + "Ändert sich der Rhythmus, wähle das Datum, ab dem es gilt: frühere Tage bleiben, wie sie waren.")
+            Text(tr("Zum Beispiel „Buch zurückbringen“. Am Morgen um 7:30 kommt dazu eine Erinnerung. "
+                      + "Ändert sich der Rhythmus, wähle das Datum, ab dem es gilt: frühere Tage bleiben, wie sie "
+                      + "waren.",
+                    "For example „return book“. A reminder comes in the morning at 7:30. If the rhythm changes, "
+                      + "pick the date it applies from: earlier days stay as they were."))
         }
     }
 
@@ -151,20 +155,21 @@ struct PickupSheet: View {
                         Image(systemName: "trash")
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Ferien löschen")
+                    .accessibilityLabel(tr("Ferien löschen", "Delete holiday"))
                 }
             }
-            TextField("Name (z. B. Sommerferien)", text: $holidayName)
+            TextField(tr("Name (z. B. Sommerferien)", "Name (e.g. summer holidays)"), text: $holidayName)
                 .accessibilityIdentifier("holiday-name")
-            DatePicker("Von", selection: $holidayStart, displayedComponents: .date)
-            DatePicker("Bis", selection: $holidayEnd, in: holidayStart..., displayedComponents: .date)
-            Button("Ferien hinzufügen", action: addHoliday)
+            DatePicker(tr("Von", "From"), selection: $holidayStart, displayedComponents: .date)
+            DatePicker(tr("Bis", "To"), selection: $holidayEnd, in: holidayStart..., displayedComponents: .date)
+            Button(tr("Ferien hinzufügen", "Add holiday"), action: addHoliday)
                 .disabled(holidayName.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("holiday-add")
         } header: {
-            Text("Ferien")
+            Text(tr("Ferien", "Holidays"))
         } footer: {
-            Text("In den Ferien gibt es keine Abholung, und Serien mit „Nicht in den Ferien“ pausieren.")
+            Text(tr("In den Ferien gibt es keine Abholung, und Serien mit „Nicht in den Ferien“ pausieren.",
+                    "During holidays there is no pickup, and series with „Not during holidays“ pause."))
         }
     }
 

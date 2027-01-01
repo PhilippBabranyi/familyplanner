@@ -13,7 +13,8 @@ struct PasteTextButton: View {
                 if inbox.pasteMessage == nil { done() }
             }
         } label: {
-            NewTile(title: "Kopierter Text", systemImage: "doc.on.clipboard", isBusy: inbox.isReadingText)
+            NewTile(title: tr("Kopierter Text", "Pasted text"), systemImage: "doc.on.clipboard",
+                    isBusy: inbox.isReadingText)
         }
         .buttonStyle(.plain)
         .disabled(inbox.isReadingText)

@@ -6,7 +6,7 @@ struct AlarmBadge: View {
         Image(systemName: "alarm.fill")
             .font(.app(.small, .semibold))
             .foregroundStyle(Theme.muted)
-            .accessibilityLabel("Wecker gestellt")
+            .accessibilityLabel(tr("Wecker gestellt", "Alarm set"))
             .accessibilityIdentifier("alarm-badge")
     }
 }
