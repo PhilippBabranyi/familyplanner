@@ -141,7 +141,7 @@ struct RootView: View {
             SuggestionsSheet(inbox: inbox, tasks: tasks, week: week)
         }
         // Dates and numbers follow the chosen language; the id forces a full rebuild so all texts switch at once.
-        .environment(\.locale, language.locale)
+        .environment(\.locale, language.language.locale)
         .id(language.language)
     }
 
