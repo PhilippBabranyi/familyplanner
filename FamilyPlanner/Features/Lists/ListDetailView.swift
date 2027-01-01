@@ -31,7 +31,7 @@ struct ListDetailView: View {
     }
 
     private var prompt: String {
-        list.kind == .shopping ? "Artikel hinzufügen …" : "Eintrag hinzufügen …"
+        list.kind == .shopping ? tr("Artikel hinzufügen …", "Add item …") : tr("Eintrag hinzufügen …", "Add entry …")
     }
 
     private var items: some View {
@@ -79,21 +79,25 @@ struct ListDetailView: View {
             }
         }
         .confirmationDialog(
-            "Als Aufgaben übernehmen?", isPresented: $askToMakeTasks, titleVisibility: .visible
+            tr("Als Aufgaben übernehmen?", "Turn into tasks?"), isPresented: $askToMakeTasks,
+            titleVisibility: .visible
         ) {
-            Button("Aufgaben anlegen") { Task { await model.makeTasks() } }
-            Button("Abbrechen", role: .cancel) {}
+            Button(tr("Aufgaben anlegen", "Create tasks")) { Task { await model.makeTasks() } }
+            Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
         } message: {
-            Text("Aus \(model.content.openTaskDrafts.count) offenen Einträgen werden Aufgaben, die Liste bleibt.")
+            Text("\(tr("Aus", "From")) \(model.content.openTaskDrafts.count) "
+                + tr("offenen Einträgen werden Aufgaben, die Liste bleibt.",
+                     "open entries become tasks; the list stays."))
         }
         .confirmationDialog(
-            "Verschieben nach", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }),
+            tr("Verschieben nach", "Move to"),
+            isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }),
             titleVisibility: .visible, presenting: moving
         ) { item in
             ForEach(moveTargets(for: item), id: \.self) { title in
                 Button(title) { Task { await model.move(item, toSection: title) } }
             }
-            Button("Abbrechen", role: .cancel) {}
+            Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
         } message: { item in
             Text(item.name)
         }
@@ -136,13 +140,17 @@ struct ListDetailView: View {
             SwipeDeleteAction { Task { await model.remove(item) } }
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            Button { moving = item } label: { Label("Verschieben", systemImage: "arrow.right.circle") }
-                .tint(Theme.accent)
+            Button { moving = item } label: {
+                Label(tr("Verschieben", "Move"), systemImage: "arrow.right.circle")
+            }
+            .tint(Theme.accent)
         }
         .contextMenu {
-            Button("Bearbeiten", systemImage: "pencil") { target = ListItemTarget(item: item) }
-            Button("Verschieben", systemImage: "arrow.right.circle") { moving = item }
-            Button("Löschen", systemImage: "trash", role: .destructive) { Task { await model.remove(item) } }
+            Button(tr("Bearbeiten", "Edit"), systemImage: "pencil") { target = ListItemTarget(item: item) }
+            Button(tr("Verschieben", "Move"), systemImage: "arrow.right.circle") { moving = item }
+            Button(tr("Löschen", "Delete"), systemImage: "trash", role: .destructive) {
+                Task { await model.remove(item) }
+            }
         }
     }
 
@@ -193,7 +201,7 @@ struct ListDetailView: View {
                 if model.isSorting {
                     HStack(spacing: 10) {
                         ProgressView().tint(Theme.accent)
-                        Text("Ich sortiere …")
+                        Text(tr("Ich sortiere …", "Sorting …"))
                             .font(.app(.detail, .semibold))
                             .foregroundStyle(Theme.text)
                     }
@@ -209,7 +217,8 @@ struct ListDetailView: View {
                         .accessibilityIdentifier("list-notice")
                 }
                 if model.content.items.isEmpty {
-                    Text("Noch keine Einträge. Schreib unten auf, was fehlt.")
+                    Text(tr("Noch keine Einträge. Schreib unten auf, was fehlt.",
+                            "No entries yet. Note at the bottom what is missing."))
                         .font(.app(.detail))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 90)

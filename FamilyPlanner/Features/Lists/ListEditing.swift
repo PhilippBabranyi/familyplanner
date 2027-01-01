@@ -12,7 +12,7 @@ struct ListChange {
     init(_ kind: Kind, _ list: CustomList) {
         self.kind = kind
         self.list = list
-        name = kind == .copy ? "\(list.name) (Kopie)" : list.name
+        name = kind == .copy ? "\(list.name) (\(tr("Kopie", "Copy")))" : list.name
     }
 }
 
@@ -35,27 +35,29 @@ struct ListEditing: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert("Liste umbenennen", isPresented: asks(.rename), presenting: change) { change in
-                TextField("Name", text: name)
-                Button("Sichern") { rename(change) }
-                Button("Abbrechen", role: .cancel) {}
+            .alert(tr("Liste umbenennen", "Rename list"), isPresented: asks(.rename), presenting: change) { change in
+                TextField(tr("Name", "Name"), text: name)
+                Button(tr("Sichern", "Save")) { rename(change) }
+                Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
             }
-            .alert("Liste kopieren", isPresented: asks(.copy), presenting: change) { change in
-                TextField("Name der Kopie", text: name)
-                Button("Kopieren") { copy(change) }
-                Button("Abbrechen", role: .cancel) {}
+            .alert(tr("Liste kopieren", "Copy list"), isPresented: asks(.copy), presenting: change) { change in
+                TextField(tr("Name der Kopie", "Name of the copy"), text: name)
+                Button(tr("Kopieren", "Copy")) { copy(change) }
+                Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
             } message: { _ in
-                Text("Alle Einträge werden übernommen, ohne Haken.")
+                Text(tr("Alle Einträge werden übernommen, ohne Haken.",
+                        "All entries are copied, without ticks."))
             }
             .confirmationDialog(
-                "Liste löschen?", isPresented: asks(.delete), titleVisibility: .visible, presenting: change
+                tr("Liste löschen?", "Delete list?"), isPresented: asks(.delete),
+                titleVisibility: .visible, presenting: change
             ) { change in
-                Button("Löschen", role: .destructive) {
+                Button(tr("Löschen", "Delete"), role: .destructive) {
                     Task { if await model.delete(change.list) { close() } }
                 }
-                Button("Abbrechen", role: .cancel) {}
+                Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
             } message: { change in
-                Text("\(change.list.name) mit allen Einträgen")
+                Text("\(change.list.name) \(tr("mit allen Einträgen", "with all entries"))")
             }
     }
 

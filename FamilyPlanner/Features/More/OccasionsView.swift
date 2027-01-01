@@ -17,7 +17,7 @@ struct OccasionsView: View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-                TextField("Name suchen", text: $search)
+                TextField(tr("Name suchen", "Search name"), text: $search)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .foregroundStyle(Theme.text)
@@ -33,7 +33,7 @@ struct OccasionsView: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
             .background(Theme.surface, in: Capsule())
-            Picker("Reihenfolge", selection: $orderRaw) {
+            Picker(tr("Reihenfolge", "Order"), selection: $orderRaw) {
                 ForEach(OccasionOrder.allCases) { Text($0.title).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
@@ -43,12 +43,13 @@ struct OccasionsView: View {
 
     var body: some View {
         List {
-            SubpageHead(title: "Anlässe") {
+            SubpageHead(title: tr("Anlässe", "Occasions")) {
                 if let message = model.errorMessage {
                     ErrorBanner(message: message)
                 }
                 Button { showsContacts = true } label: {
-                    Label("Aus Kontakten importieren", systemImage: "person.crop.circle.badge.plus")
+                    Label(tr("Aus Kontakten importieren", "Import from contacts"),
+                          systemImage: "person.crop.circle.badge.plus")
                         .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.muted)
                         .frame(minHeight: 44)
@@ -59,7 +60,8 @@ struct OccasionsView: View {
                 if !model.occasions.isEmpty { searchAndOrder }
             }
             if model.occasions.isEmpty, model.hasLoaded {
-                Text("Noch kein Anlass. Lege mit dem Plus den ersten an, zum Beispiel einen Geburtstag.")
+                Text(tr("Noch kein Anlass. Lege mit dem Plus den ersten an, zum Beispiel einen Geburtstag.",
+                        "No occasion yet. Add the first one with the plus, for example a birthday."))
                     .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -68,7 +70,7 @@ struct OccasionsView: View {
                     .listCard()
             }
             if !model.occasions.isEmpty, shown.isEmpty {
-                Text("Kein Anlass gefunden.")
+                Text(tr("Kein Anlass gefunden.", "No occasion found."))
                     .font(.app(.detail))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 60)
