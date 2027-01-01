@@ -58,7 +58,7 @@ struct OccasionFormSheet: View {
                     }
                 } footer: {
                     Text("Am Tag selbst kommt immer eine Erinnerung, um 8:30 Uhr. Die Geschenk-Aufgabe wird eine "
-                        + "Woche vorher angelegt (oder zur Erinnerung, wenn die früher ist).")
+                        + "Woche vorher angelegt (oder zur Erinnerung, wenn die früher ist), bei weniger Zeit gleich.")
                 }
             }
             .softFormStyle()

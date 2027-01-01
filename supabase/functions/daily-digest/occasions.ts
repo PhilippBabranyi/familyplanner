@@ -149,14 +149,17 @@ export interface GiftTask {
  * the reminders.
  */
 export function giftTasks(occasions: Occasion[], clock: Clock): GiftTask[] {
-  if (clock.minutes < OCCASION_REMIND_MINUTES || clock.minutes >= OCCASION_REMIND_MINUTES + CATCH_UP_MINUTES) return [];
   const due: GiftTask[] = [];
   for (const occasion of occasions) {
     if (!occasion.giftTask || occasion.kind === "deathday") continue;
     const date = nextDate(occasion, clock.date);
     const year = Number(date.slice(0, 4));
     if (occasion.giftTaskYear === year) continue;
-    if (daysBetween(clock.date, date) > Math.max(occasion.remindDays, GIFT_LEAD_DAYS)) continue;
+    // On the first day of the lead time it waits for the morning. Any later (the switch was turned on late, or a run
+    // was missed) it is made by the next run, whatever the time.
+    const days = daysBetween(clock.date, date);
+    const lead = Math.max(occasion.remindDays, GIFT_LEAD_DAYS);
+    if (days > lead || (days === lead && clock.minutes < OCCASION_REMIND_MINUTES)) continue;
     due.push({ occasionId: occasion.id, year, title: `🎁 Geschenk: ${occasion.name}`, dueOn: date });
   }
   return due;
