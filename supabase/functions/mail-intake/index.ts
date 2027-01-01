@@ -53,6 +53,8 @@ export interface Store {
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** How many suggestions of the family are still open (new, with something to do or schedule). */
   countOpenSuggestions(familyId: string): Promise<number>;
+  /** How many mail suggestions the family got since the given moment (for the per-hour limit). */
+  countRecent(familyId: string, since: Date): Promise<number>;
 }
 
 /** One suggestion of a mail. A mail with several things gives several entries, numbered by `position`. */
@@ -73,6 +75,8 @@ export interface Dependencies {
 export const MAX_BODY_BYTES = 512 * 1024;
 /** Small on purpose: every item is one model call and the function has a time limit. */
 export const MAX_ITEMS = 10;
+/** Every saved mail is one model call that costs money, so there is a limit per family and hour. */
+export const MAX_PER_HOUR = 60;
 export const MAX_MAIL_CHARS = 8000;
 const ANALYSIS_CONCURRENCY = 5;
 
@@ -179,6 +183,12 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       if (!items) return json({ error: "invalid items" }, 400);
       if (items.length === 0) return json({ saved: 0, handled: [] });
 
+      // Cost guard: one family can only turn a limited number of mails into suggestions per hour.
+      const hourAgo = new Date(Date.now() - 3600 * 1000);
+      if ((await store.countRecent(mailbox.familyId, hourAgo)) >= MAX_PER_HOUR) {
+        return json({ error: "too many requests" }, 429);
+      }
+
       // Mails that are already saved are not analyzed again, but are reported as handled.
       const known = await store.knownMessageIds(mailbox.id, items.map((i) => i.gmailMessageId));
       const fresh = items.filter((i) => !known.has(i.gmailMessageId));
@@ -256,6 +266,12 @@ async function createStore(): Promise<Store> {
         .maybeSingle();
       if (error) throw new Error(error.message);
       return data?.context ?? "";
+    },
+    async countRecent(familyId, since) {
+      const { count, error } = await client.from("inbox_items").select("id", { count: "exact", head: true })
+        .eq("family_id", familyId).not("mailbox_id", "is", null).gte("created_at", since.toISOString());
+      if (error) throw new Error(error.message);
+      return count ?? 0;
     },
     async saveItems(mailbox, items) {
       const rows = items.map(({ item, suggestion, position }) => ({

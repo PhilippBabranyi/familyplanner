@@ -12,6 +12,7 @@ import {
   type Mailbox,
   MAX_ITEMS,
   MAX_MAIL_CHARS,
+  MAX_PER_HOUR,
   type Store,
   validateItems,
 } from "./index.ts";
@@ -45,6 +46,7 @@ function fakeStore(overrides: Partial<Store> = {}) {
     loadAppointments: () => Promise.resolve([]),
     loadDeviceTokens: () => Promise.resolve(["token-1", "token-2"]),
     countOpenSuggestions: () => Promise.resolve(1),
+    countRecent: () => Promise.resolve(0),
     deleteDeviceTokens: (tokens) => {
       calls.deleted.push(...tokens);
       return Promise.resolve();
@@ -332,4 +334,17 @@ Deno.test("the mailbox decides the family; a family named in the request is igno
   assertEquals(response.status, 200);
   assertEquals((await response.json()).saved, 1);
   assertEquals(savedForFamily, "fam1");
+});
+
+Deno.test("a family over the hourly limit is turned away and nothing is analysed or saved", async () => {
+  let analysed = 0;
+  const { store, calls } = fakeStore({ countRecent: () => Promise.resolve(MAX_PER_HOUR) });
+  const analyze: Analyzer = () => {
+    analysed++;
+    return Promise.resolve([suggestion]);
+  };
+  const response = await handleRequest(request({ action: "items", items: [validItem] }), deps(store, analyze));
+  assertEquals(response.status, 429);
+  assertEquals(analysed, 0);
+  assertEquals(calls.saved.length, 0);
 });
