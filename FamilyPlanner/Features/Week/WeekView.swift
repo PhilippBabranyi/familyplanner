@@ -41,6 +41,7 @@ struct WeekView: View {
     private final class Tracker {
         var place = WeekPlace()
         var listTop: Double = 0
+        var listBottom: Double = 0
     }
 
     /// The page begins with today, any other week with its Monday.
@@ -130,10 +131,25 @@ struct WeekView: View {
                 }
             }
             listEnd()
+                .onGeometryChange(for: Double.self) { Double($0.frame(in: .global).minY) } action: { top in
+                    tracker.place.listEnd(isVisible: top < tracker.listBottom - 20)
+                    follow()
+                }
+                .onDisappear {
+                    tracker.place.listEnd(isVisible: false)
+                    follow()
+                }
         }
         .screenList(spacing: 0)
-        .onScrollByHand { picked = nil }
-        .onGeometryChange(for: Double.self) { Double($0.frame(in: .global).minY) } action: { tracker.listTop = $0 }
+        .onScrollByHand {
+            // The list takes over with the day that was marked, so that the first touch does not move the mark.
+            if let picked { topDay = picked }
+            picked = nil
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+            tracker.listTop = Double(frame.minY)
+            tracker.listBottom = Double(frame.maxY)
+        }
         .refreshable { await model.load() }
         .accessibilityIdentifier("screen-week")
         .confirmDelete(
@@ -163,7 +179,7 @@ struct WeekView: View {
     }
 
     private func follow() {
-        if let day = tracker.place.day, day != topDay { topDay = day }
+        if let day = tracker.place.day(keeping: picked ?? topDay), day != topDay { topDay = day }
     }
 
     // MARK: What a tap does

@@ -99,6 +99,39 @@ final class WeekRowsTests: XCTestCase {
         XCTAssertNil(place.day, "no heading in sight: nothing changes")
     }
 
+    // The list cannot be scrolled far enough to bring the last headings to the top. Without a rule for the end of the
+    // list, Saturday and Sunday could never be marked by scrolling, and a scroll from a tapped Saturday jumped back.
+    func testAtTheEndOfTheListTheDayThatIsMarkedStaysWhileItsHeadingIsOnTheScreen() {
+        var place = WeekPlace()
+        place.heading(of: .thursday, isAt: -300)
+        place.heading(of: .friday, isAt: 10)
+        place.heading(of: .saturday, isAt: 180)
+        place.heading(of: .sunday, isAt: 330)
+        place.listEnd(isVisible: true)
+        XCTAssertEqual(place.day(keeping: .saturday), .saturday, "a scroll by one finger width must not change it")
+        XCTAssertEqual(place.day(keeping: .sunday), .sunday)
+        XCTAssertEqual(place.day(keeping: nil), .sunday, "nothing marked yet: the last day in sight")
+    }
+
+    func testAtTheEndTheLastDayInSightIsMarkedIfTheMarkedOneIsGone() {
+        var place = WeekPlace()
+        place.heading(of: .saturday, isAt: 120)
+        place.heading(of: .sunday, isAt: 300)
+        place.listEnd(isVisible: true)
+        XCTAssertEqual(place.day(keeping: .wednesday), .sunday)
+    }
+
+    func testBeforeTheEndTheTopDayDecidesAsBefore() {
+        var place = WeekPlace()
+        place.heading(of: .thursday, isAt: 10)
+        place.heading(of: .friday, isAt: 320)
+        place.listEnd(isVisible: false)
+        XCTAssertEqual(place.day(keeping: .saturday), .thursday)
+        place.listEnd(isVisible: true)
+        place.listEnd(isVisible: false)
+        XCTAssertEqual(place.day(keeping: .friday), .thursday, "leaving the end gives the decision back to the top")
+    }
+
     // MARK: Which week
 
     func testTheRangeNamesBothMonthsAndAnotherYear() throws {
