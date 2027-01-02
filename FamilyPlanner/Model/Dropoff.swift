@@ -48,6 +48,6 @@ enum DropoffPlan {
 
     /// How the drop-off is called: "Wegbringen Kim".
     static func label(of child: PickupChild?) -> String {
-        child.map { "Wegbringen \($0.name)" } ?? "Wegbringen"
+        child.map { tr("Wegbringen \($0.name)", "Drop-off \($0.name)") } ?? tr("Wegbringen", "Drop-off")
     }
 }

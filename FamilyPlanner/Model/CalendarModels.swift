@@ -106,7 +106,7 @@ struct CalendarData {
     var dropoff = DropoffData()
 
     /// How the pickup is called: "Abholung Kim".
-    var pickupLabel: String { child?.label ?? "Abholung" }
+    var pickupLabel: String { child?.label ?? tr("Abholung", "Pickup") }
 }
 
 /// A child of the household that has a pickup.
@@ -115,7 +115,7 @@ struct PickupChild: Identifiable, Hashable {
     let id: String
     let name: String
 
-    var label: String { "Abholung \(name)" }
+    var label: String { tr("Abholung \(name)", "Pickup \(name)") }
 }
 
 /// Input of the task form. A nil id creates a new task.
@@ -183,12 +183,12 @@ enum ReminderChoice {
 
     static func title(_ minutes: Int) -> String {
         switch minutes {
-        case none: "Keine"
-        case 15, 30: "\(minutes) Minuten vorher"
-        case 60: "1 Stunde vorher"
-        case 120: "2 Stunden vorher"
-        case 1440: "1 Tag vorher"
-        default: "\(minutes) Minuten vorher"
+        case none: tr("Keine", "None")
+        case 15, 30: tr("\(minutes) Minuten vorher", "\(minutes) minutes before")
+        case 60: tr("1 Stunde vorher", "1 hour before")
+        case 120: tr("2 Stunden vorher", "2 hours before")
+        case 1440: tr("1 Tag vorher", "1 day before")
+        default: tr("\(minutes) Minuten vorher", "\(minutes) minutes before")
         }
     }
 

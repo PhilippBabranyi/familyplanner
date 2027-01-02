@@ -10,5 +10,5 @@ struct OpenPickup: Identifiable, Equatable {
     var child: PickupChild?
 
     var id: String { "\(child?.id ?? "")-\(dayText)" }
-    var label: String { child?.label ?? "Abholung" }
+    var label: String { child?.label ?? tr("Abholung", "Pickup") }
 }

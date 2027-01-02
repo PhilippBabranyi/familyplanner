@@ -63,9 +63,12 @@ extension WeekViewModel {
         let driver = accountName(plan.availableDriver(on: day))
         var parts: [String] = []
         if isCancelled { parts.append(EntryWords.cancelled) }
-        if !isCancelled, time != usual { parts.append(usual.map { "statt \($0) Uhr" } ?? "nur an diesem Tag") }
+        if !isCancelled, time != usual {
+            parts.append(usual.map { tr("statt \($0) Uhr", "instead of \($0)") }
+                ?? tr("nur an diesem Tag", "only on this day"))
+        }
         if !isCancelled, driver == nil, let away = accountName(plan.driverByDay[day]) {
-            parts.append("\(away) ist abwesend")
+            parts.append(tr("\(away) ist abwesend", "\(away) is away"))
         }
         if !isCancelled, way.direction == .pickup, let bring = plan.bringByDay[day] { parts.append(bring) }
         return DayEntry(

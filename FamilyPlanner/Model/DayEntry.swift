@@ -14,7 +14,7 @@ struct DayWay: Hashable, Identifiable {
     var id: String { "\(direction.rawValue)-\(child?.id ?? "")-\(day)" }
 
     /// "Abholung Kim"
-    var title: String { direction == .pickup ? child?.label ?? "Abholung" : DropoffPlan.label(of: child) }
+    var title: String { direction == .pickup ? child?.label ?? tr("Abholung", "Pickup") : DropoffPlan.label(of: child) }
 
     /// What the week asks while nobody takes it.
     var question: String {
@@ -104,9 +104,12 @@ extension DayEntry {
         var parts: [String] = []
         if item.cancelled { parts.append(EntryWords.cancelled) }
         // The circle takes the place of the time, so a task says it here.
-        if item.taskId != nil, item.hasTime { parts.append("bis \(item.time) Uhr") }
+        if item.taskId != nil, item.hasTime { parts.append(tr("bis \(item.time) Uhr", "by \(item.time)")) }
         if case let .cash(cents)? = item.tag, cents > 0, !item.cancelled {
-            parts.append(formattedEuros(cents: cents) + (item.cashReady ? " liegen bereit" : " bereitlegen"))
+            let euros = formattedEuros(cents: cents)
+            parts.append(item.cashReady
+                ? tr("\(euros) liegen bereit", "\(euros) ready")
+                : tr("\(euros) bereitlegen", "\(euros) to set aside"))
         }
         if let place = item.place { parts.append(place) }
         if let note = item.note { parts.append(note) }

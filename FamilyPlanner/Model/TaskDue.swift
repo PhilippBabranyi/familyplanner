@@ -12,16 +12,24 @@ struct TaskDue: Equatable {
             isOverdue = false
             return
         }
-        let clock = task.dueTime.map { "\($0) Uhr" }
+        let clock = task.dueTime.map { tr("\($0) Uhr", $0) }
+        let until = { (value: String) in tr("bis \(value)", "until \(value)") }
         isOverdue = days < 0
         switch days {
-        case ..<(-6): text = "überfällig seit \(DueText.short(dueOn))"
-        case -1: text = "überfällig seit gestern"
-        case ..<0: text = "überfällig seit \(Self.weekday(of: dueOn))"
-        case 0: text = ["heute", clock.map { "bis \($0)" }].compactMap { $0 }.joined(separator: " ")
-        case 1: text = ["morgen", clock.map { "bis \($0)" }].compactMap { $0 }.joined(separator: " ")
-        case 2...6: text = ["bis \(Self.weekday(of: dueOn))", clock].compactMap { $0 }.joined(separator: ", ")
-        default: text = [DueText.make(from: dueOn), clock].compactMap { $0 }.joined(separator: ", ")
+        case ..<(-6):
+            text = tr("überfällig seit \(DueText.short(dueOn))", "overdue since \(DueText.short(dueOn))")
+        case -1:
+            text = tr("überfällig seit gestern", "overdue since yesterday")
+        case ..<0:
+            text = tr("überfällig seit \(Self.weekday(of: dueOn))", "overdue since \(Self.weekday(of: dueOn))")
+        case 0:
+            text = [tr("heute", "today"), clock.map(until)].compactMap { $0 }.joined(separator: " ")
+        case 1:
+            text = [tr("morgen", "tomorrow"), clock.map(until)].compactMap { $0 }.joined(separator: " ")
+        case 2...6:
+            text = [until(Self.weekday(of: dueOn)), clock].compactMap { $0 }.joined(separator: ", ")
+        default:
+            text = [DueText.make(from: dueOn), clock].compactMap { $0 }.joined(separator: ", ")
         }
     }
 

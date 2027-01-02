@@ -37,7 +37,9 @@ struct DayMark: Identifiable, Equatable {
 
     /// For VoiceOver: "Dienstag, 24., 4 Einträge, Wer holt ab?"
     var spokenText: String {
-        let entries = count == 0 ? EmptyTexts.emptyDay : (count == 1 ? "1 Eintrag" : "\(count) Einträge")
+        let entries = count == 0
+            ? EmptyTexts.emptyDay
+            : (count == 1 ? tr("1 Eintrag", "1 entry") : tr("\(count) Einträge", "\(count) entries"))
         return ["\(day.longName), \(number).", entries, question].compactMap { $0 }.joined(separator: ", ")
     }
 }
@@ -126,14 +128,25 @@ struct WeekPlace {
 enum WeekRange {
     static func text(from start: Date, today: Date, calendar: Calendar = WeekBuilder.calendar()) -> String {
         guard let end = calendar.date(byAdding: .day, value: 6, to: start) else { return "" }
+        let isGerman = LanguageManager.shared.language == .de
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = LanguageManager.shared.language.locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = calendar.isDate(start, equalTo: end, toGranularity: .month) ? "d." : "d. MMMM"
-        let first = formatter.string(from: start)
+        let sameMonth = calendar.isDate(start, equalTo: end, toGranularity: .month)
         let isThisYear = calendar.component(.year, from: start) == calendar.component(.year, from: today)
-        formatter.dateFormat = isThisYear ? "d. MMMM" : "d. MMMM yyyy"
-        return "\(first)–\(formatter.string(from: end))"
+        if isGerman {
+            // "23.–29. November", with both months if the week spans two, and the year if it is not this one.
+            formatter.dateFormat = sameMonth ? "d." : "d. MMMM"
+            let first = formatter.string(from: start)
+            formatter.dateFormat = isThisYear ? "d. MMMM" : "d. MMMM yyyy"
+            return "\(first)–\(formatter.string(from: end))"
+        }
+        // English: "November 23–29", "November 30 – December 6", with the year when it is not this one.
+        formatter.dateFormat = "MMMM d"
+        let first = formatter.string(from: start)
+        formatter.dateFormat = isThisYear ? (sameMonth ? "d" : "MMMM d") : (sameMonth ? "d, yyyy" : "MMMM d, yyyy")
+        let last = formatter.string(from: end)
+        return sameMonth ? "\(first)–\(last)" : "\(first) – \(last)"
     }
 }

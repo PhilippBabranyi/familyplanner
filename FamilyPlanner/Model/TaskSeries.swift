@@ -10,9 +10,9 @@ enum Rhythm: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .daily: return "Täglich"
-        case .weekly: return "Wöchentlich"
-        case .monthly: return "Monatlich"
+        case .daily: return tr("Täglich", "Daily")
+        case .weekly: return tr("Wöchentlich", "Weekly")
+        case .monthly: return tr("Monatlich", "Monthly")
         }
     }
 }
