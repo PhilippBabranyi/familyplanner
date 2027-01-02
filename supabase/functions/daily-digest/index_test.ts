@@ -445,11 +445,33 @@ Deno.test("a new entry is told to the other person only, and the place in the lo
   assertEquals(cursors, [42]);
 });
 
-Deno.test("an entry for oneself tells nobody but still moves the place in the log", async () => {
-  const { deps, pushes, cursors } = setup({ now: QUIET, entries: [{ ...newEvent, assignee: "u-sam" }] });
+Deno.test("an entry that somebody makes for themselves is told to the other person too", async () => {
+  const { deps, pushes, cursors } = setup({
+    now: QUIET, entries: [{ ...newEvent, assignee: "u-sam" }], userTokens: { "u-alex": ["alex-phone"], "u-sam": ["sam-phone"] },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["entries"]);
+  assertEquals(pushes.map((p) => p.tokens), [["alex-phone"]]);
+  assertEquals(cursors, [42]);
+});
+
+Deno.test("cancelling one's own appointment tells nobody but still moves the place in the log", async () => {
+  const { deps, pushes, cursors } = setup({
+    now: QUIET, entries: [{ ...newEvent, kind: "cancel", assignee: "u-sam" }],
+    userTokens: { "u-alex": ["alex-phone"], "u-sam": ["sam-phone"] },
+  });
   assertEquals((await (await call(deps)).json()).sent, []);
   assertEquals(pushes.length, 0);
   assertEquals(cursors, [42]);
+});
+
+Deno.test("cancelling the appointment of the other person tells that person", async () => {
+  const { deps, pushes } = setup({
+    now: QUIET, entries: [{ ...newEvent, kind: "cancel", assignee: "u-alex" }],
+    userTokens: { "u-alex": ["alex-phone"], "u-sam": ["sam-phone"] },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["entries"]);
+  assertEquals(pushes.map((p) => p.tokens), [["alex-phone"]]);
+  assertEquals(pushes[0].message.title, "🚫 Termin fällt aus von Sam");
 });
 
 Deno.test("nothing new in the log means no push and no change of the place", async () => {

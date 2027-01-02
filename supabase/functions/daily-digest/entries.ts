@@ -5,9 +5,9 @@
 
 import type { PushMessage } from "./push.ts";
 
-/** A task or calendar item that someone has just entered. */
+/** A task or calendar item that someone has just entered, or an appointment that someone has just cancelled. */
 export interface NewEntry {
-  kind: "task" | "event";
+  kind: "task" | "event" | "cancel";
   title: string;
   /** `yyyy-MM-dd` of the due day or the appointment, if there is one. */
   date: string | null;
@@ -40,11 +40,28 @@ function line(entry: NewEntry): string {
   return when ? `${entry.title} (${when})` : entry.title;
 }
 
-/** Who gets to know about an entry: the person it is for, or everybody except the one who entered it. */
+/**
+ * Who gets to know about an entry. A new entry goes to everybody except the one who entered it, whoever it is for,
+ * so that the family always knows what was added. A cancelled appointment goes to the person it belongs to (or to
+ * everybody if it belongs to nobody in particular), never to the one who cancelled it: they see it in their own bell.
+ */
 export function recipientsOf(entry: NewEntry, members: Member[]): Member[] {
   return members.filter((member) =>
-    member.userId !== entry.author && (entry.assignee === null || member.userId === entry.assignee)
+    member.userId !== entry.author &&
+    (entry.kind !== "cancel" || entry.assignee === null || member.userId === entry.assignee)
   );
+}
+
+/** The cancellation of one day of an appointment as an entry, or null if the appointment is not known any more. */
+export function cancelEntry(
+  cancellation: { on_date?: string | null },
+  item: { title: string; assignee: string | null; at_time: string | null } | null,
+  author: string,
+): NewEntry | null {
+  if (!item || !cancellation.on_date) return null;
+  return {
+    kind: "cancel", title: item.title, date: cancellation.on_date, time: item.at_time, assignee: item.assignee, author,
+  };
 }
 
 /** One push per person, however many entries are new. */
@@ -62,7 +79,9 @@ export function entryPushes(entries: NewEntry[], members: Member[]): { userId: s
       result.push({
         userId: member.userId,
         message: {
-          title: `🆕 Neue${only.kind === "task" ? "" : "r"} ${what}${from}`,
+          title: only.kind === "cancel"
+            ? `🚫 Termin fällt aus${from}`
+            : `🆕 Neue${only.kind === "task" ? "" : "r"} ${what}${from}`,
           body: line(only),
           ...(only.date ? { day: only.date } : {}),
         },
@@ -73,7 +92,12 @@ export function entryPushes(entries: NewEntry[], members: Member[]): { userId: s
     if (mine.length > MAX_LINES) lines.push(`… und ${mine.length - MAX_LINES} weitere`);
     result.push({
       userId: member.userId,
-      message: { title: `🆕 ${mine.length} neue Einträge${from}`, body: lines.join("\n") },
+      message: {
+        title: mine.some((entry) => entry.kind === "cancel")
+          ? `🔔 ${mine.length} Änderungen${from}`
+          : `🆕 ${mine.length} neue Einträge${from}`,
+        body: lines.join("\n"),
+      },
     });
   }
   return result;

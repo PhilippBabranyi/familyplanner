@@ -33,7 +33,7 @@ import {
   taskReminders,
   targetDate,
 } from "./digest.ts";
-import { entryPushes, type Member, type NewEntry } from "./entries.ts";
+import { cancelEntry, entryPushes, type Member, type NewEntry } from "./entries.ts";
 import {
   giftTasks,
   type Occasion,
@@ -831,15 +831,39 @@ async function createStore(): Promise<Store> {
       }
       const { data, error } = await client.from("audit_log")
         .select("id,table_name,changed_by,changed_at,new_data")
-        .eq("family_id", familyId).eq("action", "insert").in("table_name", ["tasks", "calendar_items"])
+        .eq("family_id", familyId).eq("action", "insert")
+        .in("table_name", ["tasks", "calendar_items", "calendar_cancellations"])
         .not("changed_by", "is", null).gt("id", saved.last_audit_id as number).order("id").limit(200);
       fail(error);
       const rows = data ?? [];
       if (rows.length === 0) return { entries: [], cursor: null };
       const since = now.getTime() - 30 * 60 * 1000;
       const entries: NewEntry[] = [];
+      // The appointments that were cancelled: one look-up for all of them.
+      const cancelledIds = [...new Set(rows
+        .filter((row) => row.table_name === "calendar_cancellations")
+        .map((row) => ((row.new_data ?? {}) as Record<string, string | null>).item_id)
+        .filter((id): id is string => typeof id === "string"))];
+      const items = new Map<string, { title: string; assignee: string | null; at_time: string | null }>();
+      if (cancelledIds.length > 0) {
+        const { data: found, error: itemsError } = await client.from("calendar_items")
+          .select("id,title,assignee,at_time").eq("family_id", familyId).in("id", cancelledIds);
+        fail(itemsError);
+        for (const item of found ?? []) {
+          items.set(item.id as string, {
+            title: item.title as string, assignee: (item.assignee as string | null) ?? null,
+            at_time: (item.at_time as string | null) ?? null,
+          });
+        }
+      }
       for (const row of rows) {
         const fields = (row.new_data ?? {}) as Record<string, string | null>;
+        if (row.table_name === "calendar_cancellations") {
+          if (new Date(row.changed_at as string).getTime() < since) continue;
+          const cancelled = cancelEntry(fields, items.get(fields.item_id ?? "") ?? null, row.changed_by as string);
+          if (cancelled) entries.push(cancelled);
+          continue;
+        }
         // The tasks of a recurring series are made by the database for weeks ahead: no push for those.
         if (fields.series_id) continue;
         if (new Date(row.changed_at as string).getTime() < since) continue;
