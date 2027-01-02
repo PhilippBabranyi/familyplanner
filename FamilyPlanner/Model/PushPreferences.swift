@@ -16,27 +16,41 @@ enum PushKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .morning: return "Morgenliste"
-        case .evening: return "Abendblick"
-        case .entries: return "Neue Einträge"
-        case .pickup: return "Abholung, Wegbringen und Losfahren"
-        case .events: return "Terminerinnerung"
-        case .tasks: return "Aufgabenerinnerung"
-        case .occasions: return "Anlässe"
-        case .recap: return "Monatsrückblick"
+        case .morning: return tr("Morgenliste", "Morning list")
+        case .evening: return tr("Abendblick", "Evening look")
+        case .entries: return tr("Neue Einträge", "New entries")
+        case .pickup: return tr("Abholung, Wegbringen und Losfahren", "Pickup, drop-off and leaving")
+        case .events: return tr("Terminerinnerung", "Appointment reminder")
+        case .tasks: return tr("Aufgabenerinnerung", "Task reminder")
+        case .occasions: return tr("Anlässe", "Occasions")
+        case .recap: return tr("Monatsrückblick", "Monthly recap")
         }
     }
 
     var detail: String {
         switch self {
-        case .morning: return "Was heute ansteht, morgens."
-        case .evening: return "Was morgen ansteht, abends. Sonntags der Blick auf die ganze Woche."
-        case .entries: return "Wenn jemand anderes etwas einträgt, das dich betrifft."
-        case .pickup: return "Die Erinnerung vor Abholung und Wegbringen und der Hinweis beim Losgehen."
-        case .events: return "Eine Stunde vor einem Termin, der dich betrifft (oder alle)."
-        case .tasks: return "Am Abend vor der Fälligkeit, für Aufgaben, die dich betreffen (oder alle)."
-        case .occasions: return "Geburtstage und andere Anlässe: am Tag selbst um 8:30 Uhr und vorher, wie eingestellt."
-        case .recap: return "Am 1. des Monats: was im letzten Monat erledigt wurde."
+        case .morning: return tr("Was heute ansteht, morgens.", "What's on today, in the morning.")
+        case .evening:
+            return tr("Was morgen ansteht, abends. Sonntags der Blick auf die ganze Woche.",
+                      "What's on tomorrow, in the evening. On Sundays a look at the whole week.")
+        case .entries:
+            return tr("Wenn jemand anderes etwas einträgt, das dich betrifft.",
+                      "When someone else adds something that concerns you.")
+        case .pickup:
+            return tr("Die Erinnerung vor Abholung und Wegbringen und der Hinweis beim Losgehen.",
+                      "The reminder before pickup and drop-off, and the nudge when it's time to leave.")
+        case .events:
+            return tr("Eine Stunde vor einem Termin, der dich betrifft (oder alle).",
+                      "One hour before an appointment that concerns you (or everyone).")
+        case .tasks:
+            return tr("Am Abend vor der Fälligkeit, für Aufgaben, die dich betreffen (oder alle).",
+                      "The evening before it's due, for tasks that concern you (or everyone).")
+        case .occasions:
+            return tr("Geburtstage und andere Anlässe: am Tag selbst um 8:30 Uhr und vorher, wie eingestellt.",
+                      "Birthdays and other occasions: on the day at 8:30, and before, as set.")
+        case .recap:
+            return tr("Am 1. des Monats: was im letzten Monat erledigt wurde.",
+                      "On the 1st of the month: what was done last month.")
         }
     }
 }

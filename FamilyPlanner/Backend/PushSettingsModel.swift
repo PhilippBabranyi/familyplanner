@@ -23,7 +23,7 @@ final class PushSettingsModel: ObservableObject {
             errorMessage = nil
             isLoaded = true
         } catch {
-            errorMessage = "Die Einstellungen konnten nicht geladen werden."
+            errorMessage = tr("Die Einstellungen konnten nicht geladen werden.", "The settings could not be loaded.")
         }
     }
 
@@ -35,8 +35,10 @@ final class PushSettingsModel: ObservableObject {
             errorMessage = nil
         } catch {
             preferences = previous
-            errorMessage = "Das konnte nicht gespeichert werden. Wenn es wieder passiert: Die neue SQL-Datei "
-                + "für die Benachrichtigungen muss noch in Supabase ausgeführt werden."
+            errorMessage = tr("Das konnte nicht gespeichert werden. Wenn es wieder passiert: Die neue SQL-Datei "
+                + "für die Benachrichtigungen muss noch in Supabase ausgeführt werden.",
+                "That could not be saved. If it happens again: the new SQL file for notifications still "
+                + "needs to be run in Supabase.")
         }
     }
 
@@ -49,8 +51,10 @@ final class PushSettingsModel: ObservableObject {
             errorMessage = nil
         } catch {
             occasionDays = previous
-            errorMessage = "Das konnte nicht gespeichert werden. Wenn es wieder passiert: Die neue SQL-Datei "
-                + "für die Anlässe muss noch in Supabase ausgeführt werden."
+            errorMessage = tr("Das konnte nicht gespeichert werden. Wenn es wieder passiert: Die neue SQL-Datei "
+                + "für die Anlässe muss noch in Supabase ausgeführt werden.",
+                "That could not be saved. If it happens again: the new SQL file for occasions still needs "
+                + "to be run in Supabase.")
         }
     }
 }
