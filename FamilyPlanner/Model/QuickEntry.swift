@@ -5,7 +5,11 @@ enum QuickEntry {
     /// Words after a number that make it an amount. A number without one of them belongs to the name ("Pizza 4 Käse").
     private static let units: Set<String> = [
         "x", "×", "g", "kg", "ml", "cl", "l", "stück", "stk", "stk.", "pck", "pck.", "packung", "packungen", "dose",
-        "dosen", "flasche", "flaschen", "bund", "glas", "gläser", "becher", "tüte", "tüten", "kasten", "kästen"
+        "dosen", "flasche", "flaschen", "bund", "glas", "gläser", "becher", "tüte", "tüten", "kasten", "kästen",
+        // English
+        "lb", "lbs", "oz", "pc", "pcs", "piece", "pieces", "pack", "packs", "packet", "packets", "pkg", "can", "cans",
+        "tin", "tins", "bottle", "bottles", "bunch", "bunches", "jar", "jars", "bag", "bags", "box", "boxes",
+        "carton", "cartons", "dozen", "tbsp", "tsp", "cup", "cups", "loaf", "loaves", "head", "heads", "pint", "pints"
     ]
 
     /// The entry for a line of text. The amount may stand in front of the name or behind it. Nil for an empty line.
@@ -26,7 +30,9 @@ enum QuickEntry {
     }
 
     private static func draft(name: ArraySlice<String>, amount: [String]) -> CustomListItemDraft {
-        CustomListItemDraft(name: name.joined(separator: " "), quantity: amount.joined(separator: " "))
+        // "2 bottles of water": the "of" belongs to the amount.
+        let rest = name.first?.lowercased() == "of" && name.count > 1 ? name.dropFirst() : name
+        return CustomListItemDraft(name: rest.joined(separator: " "), quantity: amount.joined(separator: " "))
     }
 
     private static func isAmount(_ words: [String]) -> Bool {

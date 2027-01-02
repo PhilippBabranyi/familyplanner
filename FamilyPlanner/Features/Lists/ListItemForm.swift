@@ -45,7 +45,7 @@ struct ListItemForm: View {
                     if !sections.isEmpty {
                         Picker(tr("Vorhandene", "Existing"), selection: $draft.section) {
                             Text(tr("Keine", "None")).tag("")
-                            ForEach(sections, id: \.self) { Text($0).tag($0) }
+                            ForEach(sections, id: \.self) { Text(ListHeading.display($0)).tag($0) }
                         }
                     }
                 }

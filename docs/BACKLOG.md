@@ -19,7 +19,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- 75: Supermarkt-Überschriften zweisprachig (der Eigentümer findet es so noch nicht rund).
+- 75: Einkaufsliste auf Englisch (gebaut, wartet auf Merge, Deploy und Build).
 
 ## Später / erst entscheiden
 
@@ -81,7 +81,7 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] Push Vorschläge in der Glocke aus `mail-intake` und `text-intake` (Stufe 2 Teil 3, Pull Request #206). `badge-sync` schickt nur die Zahl auf dem Symbol, ohne Text. Die Fehlercodes der Diktat-Funktion sind Maschinencodes, die die App nicht anzeigt.
 - [x] Wetter: Beschreibungen in beiden Sprachen (Stufe 2 Teil 2). Die Ortssuche (`language=de` bei Open-Meteo) bleibt: Sie findet nur den Ort und erscheint in keinem Text.
 - [x] SQL `20270102150000_device_language.sql` läuft (2. Januar 2027). Deploy `daily-digest`, `mail-intake`, `text-intake` von main (2. Januar 2027, nach #202, #205, #206). Jede weitere Stufe wieder auf das Wort des Eigentümers.
-- Vorerst deutsch, später prüfen (Punkt 75): Supermarkt-Überschriften. Deutsch bleiben die Suchwörter für Einheiten und Warengruppen.
+- Supermarkt-Überschriften, englische Suchwörter und Rezepte auf Englisch: siehe Punkt 75.
 - Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.
 
 **74 · Push bei neuen Einträgen und Absagen**
@@ -91,12 +91,13 @@ oder für die Familie sind (Wunsch der Partnerin). Sagt jemand einen Termin eine
 eine Meldung; sagt man den eigenen ab, kommt keine (es erscheint in der eigenen Glocke). Stand: Pull Request #201 (nur
 `daily-digest`, kein SQL), gemerged und deployt am 02.01.2027.
 
-**75 · Supermarkt-Überschriften zweisprachig**
-In einem Satz: Die Gruppen in der Einkaufsliste („Obst & Gemüse" und so weiter) erscheinen im englischen Modus auf Englisch.
-Stand: Am 02.01.2027 zunächst deutsch gelassen, der Eigentümer findet das „noch nicht rund" und will es später angehen.
-Gedacht: Nur die Anzeige übersetzen; die deutschen Gruppennamen bleiben die Schlüssel, nach denen neue Artikel
-einsortiert werden (`ShoppingGroup`), damit nichts umsortiert wird und die Daten gleich bleiben. Mit Tests für beide
-Sprachen und einem Blick auf die englischen Screenshots.
+**75 · Einkaufsliste auf Englisch: Überschriften, Einsortieren, Mengen, Rezepte**
+In einem Satz: Wer die App auf Englisch nutzt, sieht die Einkaufsliste englisch, und was er englisch tippt, diktiert oder als Rezept fotografiert, landet in der richtigen Gruppe.
+Entschieden am 02.01.2027 (Eigentümer): richtig einsortieren und anzeigen, keine Kompromisse; gedacht für englische Nutzer (nicht für die eigene Familie), auch bei Rezepten.
+Umsetzung (Pull Request #209): Die deutschen Überschriften bleiben der gespeicherte Schlüssel (`ListHeading`), nur die Anzeige wird übersetzt (Liste, Verschieben, Formular, Vorschlag, Uhr). Englische Wörter sortieren ein (`ShoppingWords`, nur ganze Wörter, damit „minute steak" keine Nuss ist). Mengen wie „2 packs pasta", „1 lb beef", „12 pcs" werden erkannt. Rezepte: Die App sagt dem Server ihre Sprache, Namen und Einheiten kommen englisch, Zahlen mit Punkt, Hinweise englisch. Die KI-Sortierung versteht englische Artikel und schreibt die Überschriften weiter auf Deutsch (Schlüssel). Auch übersetzt: „Im Korb" / „Erledigt", „14 von 32 im Korb", „Allgemein".
+- [ ] Deploy `text-intake` (Rezept-Sprache, Sortier-Hinweis) auf das Wort des Eigentümers; App mit dem nächsten TestFlight-Build
+- [ ] Englische Screenshots ansehen (Einkaufsliste, Rezept)
+Offen, bewusst nicht dabei: Diktat und Fotos für die Glocke (`analyze`) antworten weiter auf Deutsch; Umrechnung US-Einheiten (cup, lb) in metrische Einheiten gibt es nicht.
 
 **10 · „Frag die Familie" (Family Brain)**
 In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.
@@ -170,7 +171,7 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 
 - **72** Zweisprachige App (#191 bis #198, #199): Deutsch bleibt Standard, Englisch per Schalter oben links auf Home, gespeichert pro
   Gerät. Alle Seiten, Formulare, Widgets, Uhr, Glocke, Kontakte-Import, Datum, Wochentage und Fehlermeldungen folgen der Sprache.
-  Bewusst deutsch bleiben die Supermarkt-Überschriften und die deutschen Suchwörter für Einheiten und Warengruppen. Push-Texte: siehe 73.
+  Supermarkt-Überschriften, Suchwörter und Mengen: siehe 75 (englisch gebaut). Push-Texte: siehe 73.
 - **68, 69, 70** Security-Check M2, M3, M4: GitHub-Actions auf feste Commits gepinnt (#187); Stundenlimit pro Familie beim
   Mail-Eingang (#188, deployt; Token-Rotation bleibt offen); Digest-Status ohne Fehlertext (#189, deployt).
 - **71** Absagen und Verschiebungen erkennen: Steht in einer Mail, einem Text oder Foto, dass ein vorhandener Termin ausfällt

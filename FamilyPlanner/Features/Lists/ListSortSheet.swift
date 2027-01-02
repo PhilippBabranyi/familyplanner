@@ -23,7 +23,7 @@ struct ListSortSheet: View {
                     }
                 }
                 ForEach(sections) { section in
-                    Section(section.title) {
+                    Section(ListHeading.display(section.title)) {
                         ForEach(Array(section.names.enumerated()), id: \.offset) { _, name in Text(name) }
                     }
                 }

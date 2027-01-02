@@ -31,7 +31,9 @@ struct ListDetailView: View {
     }
 
     private var prompt: String {
-        list.kind == .shopping ? tr("Artikel hinzufügen …", "Add item …") : tr("Eintrag hinzufügen …", "Add entry …")
+        list.kind == .shopping
+            ? tr("Artikel hinzufügen …", "Add item …")
+            : tr("Eintrag hinzufügen …", "Add entry …")
     }
 
     private var items: some View {
@@ -39,7 +41,7 @@ struct ListDetailView: View {
             header.listCard(top: 8)
             ForEach(model.content.openSections) { section in
                 sectionHeader(
-                    section.title, id: "list-section-\(section.title)", count: section.items.count,
+                    ListHeading.display(section.title), id: "list-section-\(section.title)", count: section.items.count,
                     folded: folding.isCollapsed(section.title)
                 ) { folding.toggle(section.title) }
                 .listCard(top: Space.belowHeading)
@@ -95,7 +97,7 @@ struct ListDetailView: View {
             titleVisibility: .visible, presenting: moving
         ) { item in
             ForEach(moveTargets(for: item), id: \.self) { title in
-                Button(title) { Task { await model.move(item, toSection: title) } }
+                Button(ListHeading.display(title)) { Task { await model.move(item, toSection: title) } }
             }
             Button(tr("Abbrechen", "Cancel"), role: .cancel) {}
         } message: { item in

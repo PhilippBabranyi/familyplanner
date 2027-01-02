@@ -29,7 +29,9 @@ enum RecipeMerge {
         }
     }
 
-    private static let pieceWords: Set<String> = ["", "x", "stk", "stk.", "stück", "st", "st."]
+    private static let pieceWords: Set<String> = [
+        "", "x", "stk", "stk.", "stück", "st", "st.", "pc", "pc.", "pcs", "pcs.", "piece", "pieces"
+    ]
 
     static func parse(_ text: String) -> Amount? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,22 +87,24 @@ enum RecipeMerge {
     private static func format(_ value: Double) -> String {
         let rounded = value >= 100 ? value.rounded() : (value * 100).rounded() / 100
         if rounded == rounded.rounded() { return String(Int(rounded)) }
-        return String(rounded).replacingOccurrences(of: ".", with: ",")
+        return String(rounded).replacingOccurrences(of: ".", with: RecipeQuantity.decimalSeparator)
     }
+
+    private static var onList: String { tr("steht schon drauf", "already on the list") }
 
     /// What the sheet says under an ingredient before anything is changed; nil if it is not on the list.
     static func hint(for line: RecipeLine, existing: [CustomListItem]) -> String? {
         let open = existing.filter { !$0.isDone && key($0.name) == key(line.name) }
         guard let first = open.first else { return nil }
         switch action(for: line, pool: existing, recipeTitle: "") {
-        case let .addUp(item, quantity, _): return "steht schon drauf: \(item.quantity) → \(quantity)"
-        case .alreadyThere: return "steht schon drauf"
+        case let .addUp(item, quantity, _): return "\(onList): \(item.quantity) → \(quantity)"
+        case .alreadyThere: return onList
         case .addNew:
-            let there = first.quantity.isEmpty ? "ohne Menge" : first.quantity
+            let there = first.quantity.isEmpty ? tr("ohne Menge", "no amount") : first.quantity
             if let one = parse(first.quantity), let two = parse(line.quantity), one.base.unit != two.base.unit {
-                return "steht schon drauf: \(there) (andere Einheit, eigener Eintrag)"
+                return "\(onList): \(there) (\(tr("andere Einheit, eigener Eintrag", "other unit, own entry")))"
             }
-            return "steht schon drauf: \(there) (eigener Eintrag)"
+            return "\(onList): \(there) (\(tr("eigener Eintrag", "own entry")))"
         }
     }
 }

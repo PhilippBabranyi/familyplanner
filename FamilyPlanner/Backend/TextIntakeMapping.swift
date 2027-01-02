@@ -17,10 +17,13 @@ struct PhotoIntakeBody: Encodable {
     let image: Image
     /// Set for a recipe: the function only reads it and hands it back.
     var recipe: Bool?
+    /// The language of the app ("de" or "en"): a recipe is read with the names and units in it.
+    var language: String?
 
-    init(jpeg: Data, recipe: Bool? = nil) {
+    init(jpeg: Data, recipe: Bool? = nil, language: String? = nil) {
         image = Image(mediaType: "image/jpeg", data: jpeg.base64EncodedString())
         self.recipe = recipe
+        self.language = language
     }
 }
 
@@ -33,8 +36,9 @@ extension SupabaseDataSource {
     }
 
     func readRecipe(_ jpeg: Data) async throws -> Recipe? {
+        let body = PhotoIntakeBody(jpeg: jpeg, recipe: true, language: LanguageManager.shared.language.rawValue)
         let answer: RecipeAnswer = try await client.functions.invoke(
-            "text-intake", options: FunctionInvokeOptions(body: PhotoIntakeBody(jpeg: jpeg, recipe: true))
+            "text-intake", options: FunctionInvokeOptions(body: body)
         )
         return answer.recipe
     }

@@ -101,7 +101,7 @@ export function checkListSort(raw: unknown, items: SortItem[]): SortResult | nul
 
 export const LIST_SORT_PROMPT =
   `You sort a list of a family. You get the open items of one list as JSON, with an id, a name, an amount and the heading each item is under now.
-- Answer in German. Put every item under a heading ("section") and put the headings in a sensible order.
+- Answer in German. Put every item under a heading ("section") and put the headings in a sensible order. The items may be named in German or in English ("milk", "2 bananas"): sort them the same way, and write the headings only with the German names given here, never in English.
 - For a shopping list ("kind": "shopping") order the headings like a walk through a German supermarket: "Obst & Gemüse", "Brot & Backwaren", "Milch & Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Konserven & Vorrat", "Backen", "Gewürze & Öle", "Getränke", "Haushalt", "Sonstiges". Use only the headings that are needed. Reuse a heading that the list already has when it fits.
 - For another kind of list use the headings that are already there when they fit; otherwise make short headings that fit the content (for a packing list: "Kleidung", "Hygiene", "Technik", "Dokumente", ...).
 - Inside a heading put things that belong together next to each other.

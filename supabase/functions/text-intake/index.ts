@@ -148,7 +148,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
     if (wantsRecipe && image) {
       if (!deps.readRecipe) return json({ error: "recipe unavailable" }, 503);
       try {
-        return json({ recipe: await deps.readRecipe(image) });
+        return json({ recipe: await deps.readRecipe(image, parseLang(parsed.language)) });
       } catch (error) {
         console.error("recipe failed", error instanceof Error ? error.message : "unknown error");
         return json({ error: "analysis unavailable" }, 503);
