@@ -80,7 +80,7 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] Push Morgen-, Abend- und Sonntagsmeldung mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen (Stufe 2 Teil 2, Pull Request #205)
 - [x] Push Vorschläge in der Glocke aus `mail-intake` und `text-intake` (Stufe 2 Teil 3, Pull Request #206). `badge-sync` schickt nur die Zahl auf dem Symbol, ohne Text. Die Fehlercodes der Diktat-Funktion sind Maschinencodes, die die App nicht anzeigt.
 - [x] Wetter: Beschreibungen in beiden Sprachen (Stufe 2 Teil 2). Die Ortssuche (`language=de` bei Open-Meteo) bleibt: Sie findet nur den Ort und erscheint in keinem Text.
-- [ ] Deploy `daily-digest`, `mail-intake`, `text-intake` nach jeder Stufe auf das Wort des Eigentümers
+- [x] SQL `20270102150000_device_language.sql` läuft (2. Januar 2027). Deploy `daily-digest`, `mail-intake`, `text-intake` von main (2. Januar 2027, nach #202, #205, #206). Jede weitere Stufe wieder auf das Wort des Eigentümers.
 - Vorerst deutsch, später prüfen (Punkt 75): Supermarkt-Überschriften. Deutsch bleiben die Suchwörter für Einheiten und Warengruppen.
 - Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.
 
