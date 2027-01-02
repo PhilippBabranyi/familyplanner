@@ -12,6 +12,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
+- Pull Request (Kein-Netz-Hinweis): Beim Zurückkehren in die App zeigte sich kurz „Kein Netz“. Jetzt wird ein Lesevorgang einmal wiederholt, bevor der alte Stand gezeigt wird, und der Hinweis erscheint erst, wenn er 1,5 Sekunden Bestand hat. Mit Test, auf TestFlight prüfen.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 

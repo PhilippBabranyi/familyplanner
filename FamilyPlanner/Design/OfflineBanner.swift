@@ -5,7 +5,7 @@ struct OfflineBanner: View {
     @ObservedObject private var status = OfflineStatus.shared
 
     var body: some View {
-        if let since = status.staleSince {
+        if status.isShown, let since = status.staleSince {
             Text(OfflineBanner.text(since: since))
                 .font(.app(.small, .semibold))
                 .foregroundStyle(Theme.text)
