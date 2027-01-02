@@ -12,10 +12,10 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
+- Pull Request (Fehler aus dem Test vom 2. Januar, Woche): (1) Beim Scrollen sprang der markierte Tag zurück, Samstag und Sonntag waren nie erreichbar; (2) eine Abholung, die über „Wer holt ab?“ eingetragen wurde, erschien erst nach dem Herunterziehen. Beides mit Test; auf TestFlight prüfen.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- 75: Einkaufsliste auf Englisch (gebaut, wartet auf Merge, Deploy und Build).
 
 ## Später / erst entscheiden
 
@@ -94,7 +94,7 @@ eine Meldung; sagt man den eigenen ab, kommt keine (es erscheint in der eigenen 
 In einem Satz: Wer die App auf Englisch nutzt, sieht die Einkaufsliste englisch, und was er englisch tippt, diktiert oder als Rezept fotografiert, landet in der richtigen Gruppe.
 Entschieden am 02.01.2027 (Eigentümer): richtig einsortieren und anzeigen, keine Kompromisse; gedacht für englische Nutzer (nicht für die eigene Familie), auch bei Rezepten.
 Umsetzung (Pull Request #209): Die deutschen Überschriften bleiben der gespeicherte Schlüssel (`ListHeading`), nur die Anzeige wird übersetzt (Liste, Verschieben, Formular, Vorschlag, Uhr). Englische Wörter sortieren ein (`ShoppingWords`, nur ganze Wörter, damit „minute steak" keine Nuss ist). Mengen wie „2 packs pasta", „1 lb beef", „12 pcs" werden erkannt. Rezepte: Die App sagt dem Server ihre Sprache, Namen und Einheiten kommen englisch, Zahlen mit Punkt, Hinweise englisch. Die KI-Sortierung versteht englische Artikel und schreibt die Überschriften weiter auf Deutsch (Schlüssel). Auch übersetzt: „Im Korb" / „Erledigt", „14 von 32 im Korb", „Allgemein".
-- [ ] Deploy `text-intake` (Rezept-Sprache, Sortier-Hinweis) auf das Wort des Eigentümers; App mit dem nächsten TestFlight-Build
+- [x] Deploy `text-intake` (Rezept-Sprache, Sortier-Hinweis) am 2. Januar 2027; die App kam mit dem TestFlight-Build vom 2. Januar
 - [ ] Englische Screenshots ansehen (Einkaufsliste, Rezept)
 Vorschläge in der Glocke (Pull Request #210): Die Zusammenfassung kommt in der Sprache der App der Person, die diktiert oder fotografiert. Bei Mails, die keine Person auslöst, schreibt der Server englisch, wenn alle Handys der Familie englisch sind, sonst deutsch. Der Titel bleibt in der Sprache der Mail. Deploy `text-intake` und `mail-intake` auf das Wort des Eigentümers.
 Offen, bewusst nicht dabei: Umrechnung US-Einheiten (cup, lb) in metrische Einheiten gibt es nicht.

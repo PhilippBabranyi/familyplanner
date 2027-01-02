@@ -113,6 +113,19 @@ struct WeekPlace {
 
     mutating func headingLeft(_ day: Weekday) { tops[day] = nil }
 
+    /// True while the end of the list is on the screen. Then the last headings can never reach the top.
+    private var isAtEnd = false
+
+    mutating func listEnd(isVisible: Bool) { isAtEnd = isVisible }
+
+    /// The marked day when the list may be at its end: there the day that is marked stays as long as its heading is on
+    /// the screen, otherwise it is the last day in sight. Anywhere else the top of the list decides.
+    func day(keeping current: Weekday?) -> Weekday? {
+        guard isAtEnd else { return day }
+        if let current, tops[current] != nil { return current }
+        return tops.keys.max(by: { $0.rawValue < $1.rawValue }) ?? day
+    }
+
     /// The last day whose heading has reached the top. If only later headings are on the screen, it is the day before
     /// the first of them. Nil if no heading is seen: then the day stays as it was.
     var day: Weekday? {

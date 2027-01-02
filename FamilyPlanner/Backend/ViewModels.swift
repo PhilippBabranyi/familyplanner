@@ -205,6 +205,9 @@ final class WeekViewModel: ObservableObject {
     /// Changes made so far, and how many there were when the running load started.
     private var changes = 0
     private var runningAfterChange = 0
+    /// Which load started last. An older load that is slow (it read the data before a change was written) must not
+    /// put its old answer over a newer one: then a choice would vanish from the screen until the next pull down.
+    private var loadNumber = 0
 
     init(source: FamilyDataSource, now: Date = Date(), clock: (() -> Date)? = nil) {
         self.source = source
@@ -302,6 +305,8 @@ final class WeekViewModel: ObservableObject {
     }
 
     private func performLoad(fromCache: Bool = false) async {
+        if !fromCache { loadNumber += 1 }
+        let mine = loadNumber
         // Everything is asked for at the same time. The name is applied first and on its own, so that the greeting
         // does not depend on the calendar.
         async let nameRequest = try? await source.currentMemberName()
@@ -319,6 +324,7 @@ final class WeekViewModel: ObservableObject {
                 if lastLoadedAt == nil { calendars = loaded.isEmpty ? [CalendarData()] : loaded }
                 return
             }
+            guard mine == loadNumber else { return }
             calendars = loaded.isEmpty ? [CalendarData()] : loaded
             lastLoadedAt = Date()
             errorMessage = nil
@@ -346,19 +352,6 @@ final class WeekViewModel: ObservableObject {
         let deleted = await change(failure) { try await $0.deleteCalendarItem(id: id) }
         if deleted, let removed { offerUndo(of: removed) }
         return deleted
-    }
-
-    func addHoliday(name: String, startsOn: String, endsOn: String) async -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, startsOn <= endsOn else { return false }
-        return await change(tr("Die Ferien konnten nicht gespeichert werden.", "The holidays could not be saved.")) {
-            try await $0.addHoliday(name: trimmed, startsOn: startsOn, endsOn: endsOn)
-        }
-    }
-
-    func deleteHoliday(id: String) async -> Bool {
-        let failure = tr("Die Ferien konnten nicht gelöscht werden.", "The holidays could not be deleted.")
-        return await change(failure) { try await $0.deleteHoliday(id: id) }
     }
 
     /// Removes the messages of the last save, before a new one starts.
