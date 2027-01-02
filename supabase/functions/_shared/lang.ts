@@ -28,7 +28,7 @@ export function groupByLanguage(tokens: string[], languages: Record<string, Lang
  */
 export async function familyLanguage(tokens: string[], store: LanguageStore): Promise<Lang> {
   if (tokens.length === 0) return "de";
-  const languages = await store.loadDeviceLanguages?.(tokens).catch(() => ({})) ?? {};
+  const languages: Record<string, Lang> = await store.loadDeviceLanguages?.(tokens).catch(() => ({})) ?? {};
   return tokens.every((token) => parseLang(languages[token]) === "en") ? "en" : "de";
 }
 
