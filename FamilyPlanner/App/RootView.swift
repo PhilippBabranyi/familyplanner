@@ -146,8 +146,8 @@ struct RootView: View {
         // Outside of the id, so that it still sees the switch when the screen is rebuilt.
         .onChange(of: language.language) { _, chosen in
             // The pushes follow the language of the phone: tell the backend about the switch.
-            guard auth.state == .signedIn, let token = PushState.lastToken else { return }
-            Task { await inbox.registerDevice(token: token, language: chosen) }
+            guard auth.state == .signedIn else { return }
+            inbox.languageChanged(chosen)
         }
     }
 
