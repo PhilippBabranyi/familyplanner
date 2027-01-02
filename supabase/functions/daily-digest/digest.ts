@@ -391,14 +391,17 @@ export function planDay(data: FamilyData, date: string): DayPlan {
   };
 }
 
-export function formatEuro(cents: number): string {
+export function formatEuro(cents: number, lang: Lang = "de"): string {
   const euros = Math.floor(cents / 100);
   const rest = cents % 100;
+  if (lang === "en") return rest === 0 ? `€${euros}` : `€${euros}.${String(rest).padStart(2, "0")}`;
   return rest === 0 ? `${euros} €` : `${euros},${String(rest).padStart(2, "0")} €`;
 }
 
 const MORNING_TITLES = ["☀️ Guten Morgen! Das steht heute an", "🌤️ Der Tag im Überblick", "☕ Moin! Heute auf dem Plan"];
 const EVENING_TITLES = ["🌙 Morgen auf dem Plan", "🎒 Kurz vorausgeschaut: morgen", "🌆 Guten Abend! Das kommt morgen"];
+const MORNING_TITLES_EN = ["☀️ Good morning! Here's today", "🌤️ Your day at a glance", "☕ Morning! On the plan today"];
+const EVENING_TITLES_EN = ["🌙 On the plan tomorrow", "🎒 A quick look ahead: tomorrow", "🌆 Good evening! Here's tomorrow"];
 
 const MAX_ITEM_LINES = 4;
 const MAX_TASK_NAMES = 3;
@@ -418,7 +421,9 @@ export function buildDigest(
   plan: DayPlan,
   random: () => number = Math.random,
   weather: string | null = null,
+  lang: Lang = "de",
 ): { title: string; body: string; badge?: number } {
+  if (lang === "en") return buildDigestEn(slot, plan, random, weather);
   const titles = slot === "morning" ? MORNING_TITLES : EVENING_TITLES;
   const title = titles[Math.floor(random() * titles.length) % titles.length];
   const lines: string[] = [];
@@ -477,6 +482,74 @@ export function buildDigest(
     lines.push(slot === "morning" ? "Heute steht nichts an. Einen schönen Tag!" : "Morgen steht nichts an. Gute Nacht!");
   }
   // The evening before a pickup that nobody is entered for: one on the icon, until the app is opened.
+  const openPickup = slot === "evening" &&
+    plan.children.some((child) => (child.pickup && !child.pickupDriver) || (child.dropoff && !child.dropoffDriver));
+  return { title, body: lines.join("\n"), ...(openPickup ? { badge: 1 } : {}) };
+}
+
+/** The same push in English: same lines in the same order, so that both languages tell the same day. */
+function buildDigestEn(
+  slot: Slot,
+  plan: DayPlan,
+  random: () => number,
+  weather: string | null,
+): { title: string; body: string; badge?: number } {
+  const titles = slot === "morning" ? MORNING_TITLES_EN : EVENING_TITLES_EN;
+  const title = titles[Math.floor(random() * titles.length) % titles.length];
+  const lines: string[] = [];
+  if (plan.holiday) lines.push(`Holiday: ${plan.holiday}`);
+  if (weather) lines.push(weather);
+  const weatherLines = lines.length;
+  for (const child of plan.children) {
+    if (!child.dropoff) continue;
+    const name = nameOfLabel(child.label);
+    lines.push(
+      child.dropoffDriver
+        ? `🏫 Drop-off ${name} ${child.dropoff} (${child.dropoffDriver})`
+        : child.dropoffDriverAway
+        ? `🏫 Drop-off ${name} ${child.dropoff}: ${child.dropoffDriverAway} is away, nobody entered yet`
+        : `🏫 Drop-off ${name} ${child.dropoff}: nobody entered yet`,
+    );
+  }
+  for (const child of plan.children) {
+    if (!child.pickup) continue;
+    const rain = child.rain ? " ☔" : "";
+    const label = `Pickup ${nameOfLabel(child.label)}`;
+    lines.push(
+      child.pickupDriver
+        ? `${label} ${child.pickup} (${child.pickupDriver})${rain}`
+        : child.pickupDriverAway
+        ? `🚗 ${label} ${child.pickup}: ${child.pickupDriverAway} is away, nobody entered yet${rain}`
+        : `🚗 ${label} ${child.pickup}: nobody entered yet${rain}`,
+    );
+    if (child.clash && child.pickupDriver) {
+      lines.push(`⚠️ ${child.pickupDriver}: ${child.clash.time} ${child.clash.title} clashes with ${label} ${child.pickup}`);
+    }
+  }
+  for (const child of plan.children) {
+    if (child.bring) lines.push(`🎒 Bring${plan.children.length > 1 ? ` (${nameOfLabel(child.label)})` : ""}: ${child.bring}`);
+  }
+  for (const item of plan.items.slice(0, MAX_ITEM_LINES)) {
+    const where = item.place ? ` @ ${item.place}` : "";
+    const rain = item.rain ? " ☔" : "";
+    lines.push(`${item.time} ${withPerson(item.title, item.assignee)}${where}${rain}${item.note ? ` – ${item.note}` : ""}`);
+  }
+  const moreItems = plan.items.length - MAX_ITEM_LINES;
+  if (moreItems > 0) lines.push(`… and ${moreItems} more ${moreItems === 1 ? "appointment" : "appointments"}`);
+  if (plan.tasksDue.length > 0) {
+    const names = plan.tasksDue.slice(0, MAX_TASK_NAMES).map((t) =>
+      withPerson(t.time ? `${t.title} ${t.time}` : t.title, t.assignee)
+    );
+    const more = plan.tasksDue.length > MAX_TASK_NAMES ? ` and ${plan.tasksDue.length - MAX_TASK_NAMES} more` : "";
+    lines.push(`Tasks: ${names.join(", ")}${more}`);
+  }
+  if (slot === "morning" && plan.overdue > 0) {
+    lines.push(plan.overdue === 1 ? "1 task overdue" : `${plan.overdue} tasks overdue`);
+  }
+  if (plan.cashCents > 0) lines.push(`Cash: ${formatEuro(plan.cashCents, "en")}`);
+  if (lines.length === weatherLines && !plan.holiday) {
+    lines.push(slot === "morning" ? "Nothing planned today. Have a great day!" : "Nothing planned tomorrow. Good night!");
+  }
   const openPickup = slot === "evening" &&
     plan.children.some((child) => (child.pickup && !child.pickupDriver) || (child.dropoff && !child.dropoffDriver));
   return { title, body: lines.join("\n"), ...(openPickup ? { badge: 1 } : {}) };
