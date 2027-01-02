@@ -26,11 +26,12 @@ struct WidgetContent: Equatable {
     var inlineLine: String {
         switch state {
         case .noData, .outdated:
-            return "App öffnen"
+            return tr("App öffnen", "Open app")
         case let .day(day):
-            if day.pickupOpen == true { return "🚗 Abholung offen" }
+            if day.pickupOpen == true { return tr("🚗 Abholung offen", "🚗 Pickup open") }
             if let next = upcoming.first { return "\(next.time ?? "•") \(next.title)" }
-            return day.holiday.map { "Ferien: \($0)" } ?? "Nichts mehr geplant"
+            return day.holiday.map { tr("Ferien: \($0)", "Holiday: \($0)") }
+                ?? tr("Nichts mehr geplant", "Nothing left")
         }
     }
 

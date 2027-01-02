@@ -24,9 +24,11 @@ struct WatchCommandHandler {
             let handled = await inbox.suggest(fromText: text)
             if handled, inbox.lastTextResult == .nothingToDo {
                 await notifier.notify(
-                    title: "Diktat: nichts angelegt",
-                    body: "„\(text.prefix(80))“ – darin steht keine Aufgabe und kein Termin. "
-                        + "Mit Datum oder Uhrzeit klappt es."
+                    title: tr("Diktat: nichts angelegt", "Dictation: nothing added"),
+                    body: tr("„\(text.prefix(80))“ – darin steht keine Aufgabe und kein Termin. "
+                             + "Mit Datum oder Uhrzeit klappt es.",
+                             "“\(text.prefix(80))” – no task and no appointment in there. "
+                             + "It works with a date or a time.")
                 )
             }
             return handled

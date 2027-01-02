@@ -15,10 +15,15 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 }
 
 /// Holds the chosen language and remembers it between launches. Changing it rebuilds the screen (the root keys its
-/// content on `language`), so every text switches at once.
+/// content on `language`), so every text switches at once. The choice lives in the app group, so the widget, the
+/// share sheet and the other extensions on the same phone show the same language as the app.
 final class LanguageManager: ObservableObject {
     static let shared = LanguageManager()
     private static let key = "app_language"
+
+    /// The app-group store, shared by the app and all its extensions on one phone. Falls back to the standard store
+    /// if the group is not reachable (e.g. in a plain unit test), so the language still works.
+    static let groupDefaults = UserDefaults(suiteName: SnapshotStore.appGroup) ?? .standard
 
     private let defaults: UserDefaults
 
@@ -26,7 +31,7 @@ final class LanguageManager: ObservableObject {
         didSet { defaults.set(language.rawValue, forKey: Self.key) }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = LanguageManager.groupDefaults) {
         self.defaults = defaults
         let stored = defaults.string(forKey: Self.key).flatMap(AppLanguage.init(rawValue:))
         language = stored ?? .de

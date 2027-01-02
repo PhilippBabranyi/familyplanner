@@ -28,8 +28,10 @@ struct TodayView: View {
                     }
                 } else {
                     Text(store.snapshot == nil
-                         ? "Öffne den Familienplaner auf dem iPhone, dann erscheint hier der Tag."
-                         : "Der Stand ist zu alt. Öffne den Familienplaner auf dem iPhone.")
+                         ? tr("Öffne den Familienplaner auf dem iPhone, dann erscheint hier der Tag.",
+                              "Open Family Planner on your iPhone and your day shows up here.")
+                         : tr("Der Stand ist zu alt. Öffne den Familienplaner auf dem iPhone.",
+                              "This is too old. Open Family Planner on your iPhone."))
                         .font(.footnote)
                         .foregroundStyle(WatchTheme.muted)
                         .multilineTextAlignment(.center)

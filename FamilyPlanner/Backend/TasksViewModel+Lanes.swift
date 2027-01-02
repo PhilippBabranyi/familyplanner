@@ -13,12 +13,15 @@ extension TasksViewModel {
         var draft = task.restoreDraft
         draft.id = task.id
         draft.assigneeId = memberId
-        return await perform("Die Aufgabe konnte nicht zugeteilt werden.") { try await $0.saveTask(draft) }
+        return await perform(tr(
+            "Die Aufgabe konnte nicht zugeteilt werden.",
+            "The task could not be assigned."
+        )) { try await $0.saveTask(draft) }
     }
 
     /// Takes the tick of a finished task away again.
     func reopen(id: String) async -> Bool {
-        await perform("Die Änderung konnte nicht gespeichert werden.") {
+        await perform(tr("Die Änderung konnte nicht gespeichert werden.", "The change could not be saved.")) {
             try await $0.setTaskStatus(id: id, status: .open)
         }
     }

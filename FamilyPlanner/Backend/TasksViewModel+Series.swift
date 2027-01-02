@@ -11,10 +11,16 @@ extension TasksViewModel {
         var clean = draft
         clean.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard clean.isValid else { return false }
-        return await perform("Die Wiederholung konnte nicht gespeichert werden.") { try await $0.saveTaskSeries(clean) }
+        return await perform(tr(
+            "Die Wiederholung konnte nicht gespeichert werden.",
+            "The recurrence could not be saved."
+        )) { try await $0.saveTaskSeries(clean) }
     }
 
     func deleteSeries(id: String) async -> Bool {
-        await perform("Die Wiederholung konnte nicht beendet werden.") { try await $0.deleteTaskSeries(id: id) }
+        await perform(tr(
+            "Die Wiederholung konnte nicht beendet werden.",
+            "The recurrence could not be ended."
+        )) { try await $0.deleteTaskSeries(id: id) }
     }
 }

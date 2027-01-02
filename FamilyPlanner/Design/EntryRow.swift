@@ -131,14 +131,16 @@ struct EntryRow<Accessory: View>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(look.isTicked ? "\(look.title) wieder öffnen" : "\(look.title) abhaken")
+        .accessibilityLabel(look.isTicked
+            ? tr("\(look.title) wieder öffnen", "\(look.title) reopen")
+            : tr("\(look.title) abhaken", "\(look.title) tick off"))
         .accessibilityIdentifier("tick-\(identifier)")
     }
 
     private var spokenText: String {
         let person = look.showsPerson ? look.person : nil
         let parts: [String?] = [
-            look.time.map { "\($0) Uhr" }, look.title, look.amount, look.alert, look.detail, person
+            look.time.map { tr("\($0) Uhr", "\($0)") }, look.title, look.amount, look.alert, look.detail, person
         ]
         return parts.compactMap { $0 }.joined(separator: ", ")
     }

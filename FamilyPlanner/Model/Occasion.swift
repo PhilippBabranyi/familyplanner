@@ -11,10 +11,10 @@ enum OccasionKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .birthday: return "Geburtstag"
-        case .deathday: return "Todestag"
-        case .anniversary: return "Jahrestag"
-        case .other: return "Sonstiges"
+        case .birthday: return tr("Geburtstag", "Birthday")
+        case .deathday: return tr("Todestag", "Memorial day")
+        case .anniversary: return tr("Jahrestag", "Anniversary")
+        case .other: return tr("Sonstiges", "Other")
         }
     }
 
@@ -92,10 +92,14 @@ struct Occasion: Identifiable, Equatable {
     func label(on day: Date, calendar: Calendar = WeekBuilder.calendar()) -> String {
         let years = years(on: day, calendar: calendar)
         switch kind {
-        case .birthday: return years.map { "Geburtstag, \($0) Jahre" } ?? "Geburtstag"
-        case .deathday: return "Todestag"
-        case .anniversary: return years.map { "Jahrestag, \($0) Jahre" } ?? "Jahrestag"
-        case .other: return "Anlass"
+        case .birthday:
+            return years.map { tr("Geburtstag, \($0) Jahre", "Birthday, turns \($0)") }
+                ?? tr("Geburtstag", "Birthday")
+        case .deathday: return tr("Todestag", "Memorial day")
+        case .anniversary:
+            return years.map { tr("Jahrestag, \($0) Jahre", "Anniversary, \($0) years") }
+                ?? tr("Jahrestag", "Anniversary")
+        case .other: return tr("Anlass", "Occasion")
         }
     }
 
@@ -108,15 +112,22 @@ struct Occasion: Identifiable, Equatable {
               let next = nextDate(from: today, calendar: calendar) else { return "" }
         let when: String
         switch days {
-        case 0: when = "Heute"
-        case 1: when = "Morgen"
-        default: when = "In \(days) Tagen"
+        case 0: when = tr("Heute", "Today")
+        case 1: when = tr("Morgen", "Tomorrow")
+        default: when = tr("In \(days) Tagen", "In \(days) days")
         }
         let years = years(on: next, calendar: calendar)
         switch kind {
-        case .birthday: return years.map { "\(when) Geburtstag, \($0) Jahre" } ?? "\(when) Geburtstag"
-        case .deathday: return days == 0 ? "Heute denken wir an dich" : "\(when) jährt sich der Todestag"
-        case .anniversary: return years.map { "\(when) Jahrestag, \($0) Jahre" } ?? "\(when) Jahrestag"
+        case .birthday:
+            return years.map { tr("\(when) Geburtstag, \($0) Jahre", "\(when): birthday, turns \($0)") }
+                ?? tr("\(when) Geburtstag", "\(when): birthday")
+        case .deathday:
+            return days == 0
+                ? tr("Heute denken wir an dich", "Today we remember them")
+                : tr("\(when) jährt sich der Todestag", "\(when): memorial day")
+        case .anniversary:
+            return years.map { tr("\(when) Jahrestag, \($0) Jahre", "\(when): anniversary, \($0) years") }
+                ?? tr("\(when) Jahrestag", "\(when): anniversary")
         case .other: return when
         }
     }

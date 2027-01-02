@@ -11,13 +11,19 @@ extension WeekViewModel {
     }
 
     func saveDropoffTimes(_ times: [Weekday: TimeOfDay], remindMinutes: Int, child: String? = nil) async -> Bool {
-        await change("Die Zeiten zum Wegbringen konnten nicht gespeichert werden.") {
+        await change(tr(
+            "Die Zeiten zum Wegbringen konnten nicht gespeichert werden.",
+            "The drop-off times could not be saved."
+        )) {
             try await $0.setDropoffTimes(times, remindMinutes: remindMinutes, child: child)
         }
     }
 
     func setDropoffDefaultDriver(memberId: String?, child: String? = nil) async -> Bool {
-        await change("Wer standardmäßig wegbringt, konnte nicht gespeichert werden.") {
+        await change(tr(
+            "Wer standardmäßig wegbringt, konnte nicht gespeichert werden.",
+            "The usual drop-off person could not be saved."
+        )) {
             try await $0.setDropoffDefaultDriver(memberId: memberId, child: child)
         }
     }

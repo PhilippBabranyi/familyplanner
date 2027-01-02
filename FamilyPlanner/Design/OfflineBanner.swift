@@ -17,9 +17,14 @@ struct OfflineBanner: View {
     }
 
     static func text(since: Date, now: Date = Date(), calendar: Calendar = WeekBuilder.calendar()) -> String {
-        let style = Date.FormatStyle(locale: Locale(identifier: "de_DE")).hour().minute()
-        if calendar.isDate(since, inSameDayAs: now) { return "Kein Netz – Stand von \(since.formatted(style)) Uhr" }
-        let day = Date.FormatStyle(locale: Locale(identifier: "de_DE")).weekday(.abbreviated).day().month(.abbreviated)
-        return "Kein Netz – Stand von \(since.formatted(day)), \(since.formatted(style)) Uhr"
+        let locale = LanguageManager.shared.language.locale
+        let style = Date.FormatStyle(locale: locale).hour().minute()
+        if calendar.isDate(since, inSameDayAs: now) {
+            return tr("Kein Netz – Stand von \(since.formatted(style)) Uhr",
+                      "No network – as of \(since.formatted(style))")
+        }
+        let day = Date.FormatStyle(locale: locale).weekday(.abbreviated).day().month(.abbreviated)
+        return tr("Kein Netz – Stand von \(since.formatted(day)), \(since.formatted(style)) Uhr",
+                  "No network – as of \(since.formatted(day)), \(since.formatted(style))")
     }
 }

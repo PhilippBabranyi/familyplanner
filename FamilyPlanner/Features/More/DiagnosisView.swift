@@ -11,7 +11,7 @@ struct DiagnosisView: View {
 
     var body: some View {
         List {
-            SubpageHead(title: "Diagnose") {
+            SubpageHead(title: tr("Diagnose", "Diagnostics")) {
                 if !lines.isEmpty {
                     Text(summary)
                         .font(.app(.body, .semibold))

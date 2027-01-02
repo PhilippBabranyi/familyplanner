@@ -19,10 +19,12 @@ extension TaskStatus {
 enum DueText {
     /// "bis 28.11." for a date in `yyyy-MM-dd` format, "ohne Datum" for nil or unreadable values.
     static func make(from isoDate: String?) -> String {
-        guard let isoDate else { return "ohne Datum" }
+        guard let isoDate else { return tr("ohne Datum", "no date") }
         let parts = isoDate.split(separator: "-")
-        guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]) else { return "ohne Datum" }
-        return "bis \(day).\(month)."
+        guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]) else {
+            return tr("ohne Datum", "no date")
+        }
+        return tr("bis \(day).\(month).", "by \(month)/\(day)")
     }
 }
 
@@ -31,7 +33,7 @@ extension DueText {
     static func short(_ isoDate: String) -> String {
         let parts = isoDate.split(separator: "-")
         guard parts.count == 3, let month = Int(parts[1]), let day = Int(parts[2]) else { return isoDate }
-        return "\(day).\(month)."
+        return tr("\(day).\(month).", "\(month)/\(day)")
     }
 }
 

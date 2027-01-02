@@ -34,7 +34,7 @@ struct DayContent: View {
         VStack(alignment: .leading, spacing: 6) {
             DayHeader(small: parts.small, big: parts.big)
             if let holiday = snapshot.holiday {
-                chip("Ferien: \(holiday)", fill: WatchTheme.sage)
+                chip(tr("Ferien: \(holiday)", "Holiday: \(holiday)"), fill: WatchTheme.sage)
             }
             if let away = snapshot.away {
                 chip("✈️ \(away)", fill: WatchTheme.butter)
@@ -49,7 +49,8 @@ struct DayContent: View {
                 chip(cash, fill: WatchTheme.butter)
             }
             if snapshot.entries.isEmpty && snapshot.pickup == nil && snapshot.holiday == nil && snapshot.away == nil {
-                Text("Nichts geplant.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
+                Text(tr("Nichts geplant.", "Nothing planned."))
+                    .font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
             if let madeAt, StaleHint.isNeeded(madeAt: madeAt, now: Date()) {
                 Text(StaleHint.text(madeAt: madeAt, now: Date()))
@@ -126,7 +127,8 @@ struct DayContent: View {
     }
 
     private func detail(_ entry: TodaySnapshot.Entry) -> String {
-        [entry.cancelled == true ? "Ausgefallen" : nil, entry.time, entry.who, entry.isTask ? "Aufgabe" : nil]
+        [entry.cancelled == true ? tr("Ausgefallen", "Cancelled") : nil, entry.time, entry.who,
+         entry.isTask ? tr("Aufgabe", "Task") : nil]
             .compactMap { $0 }.joined(separator: " · ")
     }
 }

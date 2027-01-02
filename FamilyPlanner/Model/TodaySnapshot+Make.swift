@@ -25,7 +25,8 @@ extension TodaySnapshot {
             holiday: first.holidays[day],
             pickup: plans.compactMap { pickupLine($0.data, $0.plan, day, members) }.joined(separator: "\n").nilIfEmpty,
             entries: (timed + untimed).map(entry),
-            cash: cash > 0 ? "Bargeld heute: \(formattedEuros(cents: cash))" : nil,
+            cash: cash > 0 ? tr("Bargeld heute: \(formattedEuros(cents: cash))",
+                           "Cash today: \(formattedEuros(cents: cash))") : nil,
             pickupOpen: plans.contains {
                 $0.plan.pickupTime(on: day) != nil && $0.plan.availableDriver(on: day) == nil
             },
@@ -37,9 +38,9 @@ extension TodaySnapshot {
     static func awayLine(_ absences: [Absence], members: [Member]) -> String? {
         let lines = absences.map { absence -> String in
             let names = absence.people.map { id in
-                members.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name ?? "jemand"
+                members.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name ?? tr("jemand", "someone")
             }.sorted()
-            return "\(absence.title) · \(names.isEmpty ? "Familie" : names.joined(separator: ", "))"
+            return "\(absence.title) · \(names.isEmpty ? tr("Familie", "Family") : names.joined(separator: ", "))"
         }
         return lines.joined(separator: "\n").nilIfEmpty
     }
@@ -59,6 +60,8 @@ extension TodaySnapshot {
                 make(calendars: calendars, members: members, now: $0, calendar: calendar)
             }
         }
+        // The watch has no language switch of its own; it follows whatever the phone shows.
+        today.language = LanguageManager.shared.language.rawValue
         return today
     }
 
@@ -105,20 +108,21 @@ extension TodaySnapshot {
         _ members: [Member]
     ) -> String? {
         guard let time = plan.pickupTime(on: day) else { return nil }
-        let name = { (id: String) in members.first { $0.id == id }?.name ?? "jemand" }
+        let name = { (id: String) in members.first { $0.id == id }?.name ?? tr("jemand", "someone") }
         if plan.driverAwayDays.contains(day), let away = plan.driverByDay[day] {
-            return "\(data.pickupLabel) \(time) · \(name(away)) ist abwesend, noch niemand eingetragen"
+            return tr("\(data.pickupLabel) \(time) · \(name(away)) ist abwesend, noch niemand eingetragen",
+                      "\(data.pickupLabel) \(time) · \(name(away)) is away, nobody entered yet")
         }
         let who = plan.driverByDay[day].map(name)
-        return "\(data.pickupLabel) \(time) · \(who ?? "noch niemand eingetragen")"
+        return "\(data.pickupLabel) \(time) · \(who ?? tr("noch niemand eingetragen", "nobody entered yet"))"
     }
 
     private static func dayTitle(_ date: Date, calendar: Calendar) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = LanguageManager.shared.language.locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "EEEE, d. MMMM"
+        formatter.dateFormat = LanguageManager.shared.language == .de ? "EEEE, d. MMMM" : "EEEE, MMMM d"
         return formatter.string(from: date)
     }
 }

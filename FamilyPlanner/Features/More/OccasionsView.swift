@@ -139,15 +139,17 @@ private struct OccasionListRow: View {
 }
 
 enum OccasionFormat {
-    static let monthNames: [String] = {
+    /// The month names in the chosen language. Computed, not stored, so it follows a language switch.
+    static var monthNames: [String] {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = LanguageManager.shared.language.locale
         return formatter.monthSymbols
-    }()
+    }
 
-    /// "17. Mai" or "17. Mai 1980".
+    /// "17. Mai" or "17. Mai 1980"; in English "May 17" or "May 17, 1980".
     static func dayAndMonth(_ occasion: Occasion) -> String {
-        let base = "\(occasion.day). \(monthNames[max(0, min(11, occasion.month - 1))])"
-        return occasion.year.map { "\(base) \($0)" } ?? base
+        let month = monthNames[max(0, min(11, occasion.month - 1))]
+        let base = tr("\(occasion.day). \(month)", "\(month) \(occasion.day)")
+        return occasion.year.map { tr("\(base) \($0)", "\(base), \($0)") } ?? base
     }
 }

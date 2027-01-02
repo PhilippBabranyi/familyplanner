@@ -102,12 +102,17 @@ struct ShareStatusView: View {
 
     static func message(for state: State) -> String {
         switch state {
-        case .working: "Einen Moment …"
+        case .working: tr("Einen Moment …", "One moment …")
         case let .saved(photo):
-            (photo ? "Foto" : "Text") + " ist beim Familienplaner. Beim nächsten Öffnen der App "
-                + "kommen die Vorschläge in die Glocke."
-        case .nothingUsable: "Das kann der Familienplaner nicht lesen. Geteilt werden Fotos und Texte."
-        case .failed: "Das hat nicht geklappt. Bitte noch einmal versuchen."
+            (photo ? tr("Foto", "Photo") : tr("Text", "Text"))
+                + tr(" ist beim Familienplaner. Beim nächsten Öffnen der App kommen die Vorschläge in die Glocke.",
+                     " is in Family Planner. The suggestions land in the bell next time you open the app.")
+        case .nothingUsable:
+            tr("Das kann der Familienplaner nicht lesen. Geteilt werden Fotos und Texte.",
+               "Family Planner can't read that. You can share photos and texts.")
+        case .failed:
+            tr("Das hat nicht geklappt. Bitte noch einmal versuchen.",
+               "That didn't work. Please try again.")
         }
     }
 

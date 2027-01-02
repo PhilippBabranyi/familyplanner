@@ -48,7 +48,10 @@ extension WeekViewModel {
         let override = form.override(usual: usual)
         let newDriver = form.driver != before.driver
         let newTime = override != before.override(usual: usual)
-        return await change("\(way.title) konnte nicht gespeichert werden.") { source in
+        return await change(tr(
+            "\(way.title) konnte nicht gespeichert werden.",
+            "\(way.title) could not be saved."
+        )) { source in
             switch way.direction {
             case .pickup:
                 if newDriver { try await source.setPickupDriver(day: way.day, memberId: form.driver, child: child) }

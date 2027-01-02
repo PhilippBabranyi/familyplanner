@@ -22,12 +22,14 @@ struct ContactImportSheet: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Aus Kontakten")
+                .navigationTitle(tr("Aus Kontakten", "From Contacts"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(tr("Abbrechen", "Cancel")) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(picked.isEmpty ? "Importieren" : "Importieren (\(picked.count))") { save() }
+                        Button(picked.isEmpty
+                               ? tr("Importieren", "Import")
+                               : tr("Importieren (\(picked.count))", "Import (\(picked.count))")) { save() }
                             .disabled(picked.isEmpty || isSaving)
                             .accessibilityIdentifier("contacts-import")
                     }
@@ -42,12 +44,17 @@ struct ContactImportSheet: View {
         case .loading:
             ProgressView().tint(Theme.accent).frame(maxWidth: .infinity, maxHeight: .infinity)
         case .denied:
-            message("Der Zugriff auf die Kontakte ist nicht erlaubt. Du kannst ihn in den iPhone-Einstellungen "
-                + "unter Familienplaner einschalten.", id: "contacts-denied")
+            message(tr("Der Zugriff auf die Kontakte ist nicht erlaubt. Du kannst ihn in den iPhone-Einstellungen "
+                + "unter Familienplaner einschalten.",
+                "Access to Contacts is not allowed. You can turn it on in the iPhone settings under Family Planner."),
+                id: "contacts-denied")
         case .failed:
-            message("Die Kontakte konnten nicht gelesen werden.", id: "contacts-failed")
+            message(tr("Die Kontakte konnten nicht gelesen werden.", "The contacts could not be read."),
+                id: "contacts-failed")
         case .ready(let found) where found.isEmpty:
-            message("Keine neuen Geburtstage in den Kontakten gefunden.", id: "contacts-empty")
+            message(tr("Keine neuen Geburtstage in den Kontakten gefunden.",
+                        "No new birthdays found in your contacts."),
+                id: "contacts-empty")
         case .ready(let found):
             readyList(found)
         }
@@ -58,31 +65,35 @@ struct ContactImportSheet: View {
         return List {
             Section {
                 HStack {
-                    Button("Alle wählen") { picked = ContactImport.setting(picked, to: true, for: shown) }
+                    Button(tr("Alle wählen", "Select all")) {
+                        picked = ContactImport.setting(picked, to: true, for: shown)
+                    }
                         .accessibilityIdentifier("contacts-select-all")
                     Spacer()
-                    Text("\(picked.count) von \(found.count)")
+                    Text(tr("\(picked.count) von \(found.count)", "\(picked.count) of \(found.count)"))
                         .font(.app(.small)).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("contacts-count")
                     Spacer()
-                    Button("Keine") { picked = ContactImport.setting(picked, to: false, for: shown) }
+                    Button(tr("Keine", "None")) { picked = ContactImport.setting(picked, to: false, for: shown) }
                         .accessibilityIdentifier("contacts-select-none")
                 }
                 .buttonStyle(.borderless)
             } footer: {
-                Text(search.isEmpty ? "" : "Die Knöpfe gelten nur für die gefundenen Kontakte.")
+                Text(search.isEmpty ? "" : tr("Die Knöpfe gelten nur für die gefundenen Kontakte.",
+                                              "The buttons apply only to the contacts found."))
             }
             Section {
                 if shown.isEmpty {
-                    Text("Kein Kontakt gefunden.").foregroundStyle(Theme.muted)
+                    Text(tr("Kein Kontakt gefunden.", "No contact found.")).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("contacts-no-match")
                 }
                 ForEach(shown) { contact in row(contact) }
             } footer: {
-                Text("Als Geburtstag mit Erinnerung eine Woche vorher. Das kannst du danach pro Anlass ändern.")
+                Text(tr("Als Geburtstag mit Erinnerung eine Woche vorher. Das kannst du danach pro Anlass ändern.",
+                     "As a birthday with a reminder one week before. You can change that per occasion afterwards."))
             }
         }
-        .searchable(text: $search, prompt: "Name suchen")
+        .searchable(text: $search, prompt: tr("Name suchen", "Search name"))
         .scrollContentBackground(.hidden)
         .background(Theme.background)
     }
@@ -106,8 +117,9 @@ struct ContactImportSheet: View {
     }
 
     private func dayText(_ contact: ContactBirthday) -> String {
-        let base = "\(contact.day). \(OccasionFormat.monthNames[contact.month - 1])"
-        return contact.year.map { "\(base) \($0)" } ?? base
+        let month = OccasionFormat.monthNames[contact.month - 1]
+        let base = tr("\(contact.day). \(month)", "\(month) \(contact.day)")
+        return contact.year.map { tr("\(base) \($0)", "\(base), \($0)") } ?? base
     }
 
     private func message(_ text: String, id: String) -> some View {

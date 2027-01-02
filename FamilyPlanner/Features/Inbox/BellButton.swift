@@ -26,7 +26,7 @@ struct BellButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(count > 0 ? "Glocke, \(count) neu" : "Glocke")
+        .accessibilityLabel(count > 0 ? tr("Glocke, \(count) neu", "Bell, \(count) new") : tr("Glocke", "Bell"))
         .accessibilityIdentifier("bell-button")
     }
 }

@@ -12,25 +12,25 @@ enum Weekday: Int, CaseIterable, Identifiable {
 
     var shortName: String {
         switch self {
-        case .monday: return "Mo"
-        case .tuesday: return "Di"
-        case .wednesday: return "Mi"
-        case .thursday: return "Do"
-        case .friday: return "Fr"
-        case .saturday: return "Sa"
-        case .sunday: return "So"
+        case .monday: return tr("Mo", "Mon")
+        case .tuesday: return tr("Di", "Tue")
+        case .wednesday: return tr("Mi", "Wed")
+        case .thursday: return tr("Do", "Thu")
+        case .friday: return tr("Fr", "Fri")
+        case .saturday: return tr("Sa", "Sat")
+        case .sunday: return tr("So", "Sun")
         }
     }
 
     var longName: String {
         switch self {
-        case .monday: return "Montag"
-        case .tuesday: return "Dienstag"
-        case .wednesday: return "Mittwoch"
-        case .thursday: return "Donnerstag"
-        case .friday: return "Freitag"
-        case .saturday: return "Samstag"
-        case .sunday: return "Sonntag"
+        case .monday: return tr("Montag", "Monday")
+        case .tuesday: return tr("Dienstag", "Tuesday")
+        case .wednesday: return tr("Mittwoch", "Wednesday")
+        case .thursday: return tr("Donnerstag", "Thursday")
+        case .friday: return tr("Freitag", "Friday")
+        case .saturday: return tr("Samstag", "Saturday")
+        case .sunday: return tr("Sonntag", "Sunday")
         }
     }
 }

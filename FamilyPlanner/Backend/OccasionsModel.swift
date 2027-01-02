@@ -49,7 +49,10 @@ final class OccasionsModel: ObservableObject {
         do {
             try await source.saveOccasion(draft)
         } catch {
-            errorMessage = MissingMigration.message("Der Anlass konnte nicht gespeichert werden.", error: error)
+            errorMessage = MissingMigration.message(tr(
+                "Der Anlass konnte nicht gespeichert werden.",
+                "The occasion could not be saved."
+            ), error: error)
             return false
         }
         errorMessage = nil
@@ -66,7 +69,10 @@ final class OccasionsModel: ObservableObject {
                 try await source.saveOccasion(draft)
                 saved += 1
             } catch {
-                errorMessage = MissingMigration.message("Nicht alle Anlässe konnten gespeichert werden.", error: error)
+                errorMessage = MissingMigration.message(tr(
+                    "Nicht alle Anlässe konnten gespeichert werden.",
+                    "Not all occasions could be saved."
+                ), error: error)
                 break
             }
         }
@@ -80,7 +86,7 @@ final class OccasionsModel: ObservableObject {
         do {
             try await source.deleteOccasion(id: id)
         } catch {
-            errorMessage = "Der Anlass konnte nicht gelöscht werden."
+            errorMessage = tr("Der Anlass konnte nicht gelöscht werden.", "The occasion could not be deleted.")
             return false
         }
         errorMessage = nil
