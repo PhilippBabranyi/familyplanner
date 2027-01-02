@@ -4,6 +4,8 @@
 // start day; a series happens on its weekdays from its start day until its end day, and not on holidays if it
 // skips them. There is no pickup on holidays.
 
+import type { Lang, Localized, Text } from "./lang.ts";
+
 export type Slot = "morning" | "evening";
 
 /**
@@ -489,7 +491,9 @@ export interface PickupReminder {
   childId: string;
   /** Account that has to leave soon. */
   driverId: string;
-  message: { title: string; body: string };
+  message: Text;
+  /** The same text in every language. */
+  text: Localized;
 }
 
 /**
@@ -507,11 +511,11 @@ export function pickupReminders(data: FamilyData, clock: Clock): PickupReminder[
     const pickupAt = hours * 60 + minutes;
     const lead = child.pickupRemind[clock.weekday] ?? Object.values(child.pickupRemind)[0] ?? 30;
     if (clock.minutes < pickupAt - lead || clock.minutes >= pickupAt) continue;
-    due.push({
-      childId: child.id,
-      driverId: driver.id,
-      message: { title: "🚗 Zeit zum Losfahren", body: `${day.label} um ${day.pickup}. Du holst heute ab.` },
-    });
+    const text: Localized = (lang) =>
+      lang === "en"
+        ? { title: "🚗 Time to leave", body: `Pickup ${child.name} at ${day.pickup}. You're doing the pickup today.` }
+        : { title: "🚗 Zeit zum Losfahren", body: `${day.label} um ${day.pickup}. Du holst heute ab.` };
+    due.push({ childId: child.id, driverId: driver.id, message: text("de"), text });
   }
   return due;
 }
@@ -528,14 +532,16 @@ export const LEAVE_MINUTES = 7 * 60 + 30;
  * "Did you think of ...?" at 7:30, only on days with something to take along. A missed tick is made up for
  * within the catch-up time.
  */
-export function leaveNudge(data: FamilyData, clock: Clock): { title: string; body: string } | null {
+export function leaveNudge(data: FamilyData, clock: Clock, lang: Lang = "de"): Text | null {
   if (clock.minutes < LEAVE_MINUTES || clock.minutes >= LEAVE_MINUTES + CATCH_UP_MINUTES) return null;
   const notes = planDay(data, clock.date).children.filter((child) => child.bring);
   if (notes.length === 0) return null;
+  const en = lang === "en";
+  const question = en ? "Did you remember to pack ...?" : "Habt ihr daran gedacht?";
   const body = notes.length === 1 && data.children.length === 1
-    ? `Habt ihr daran gedacht? ${notes[0].bring}`
-    : ["Habt ihr daran gedacht?", ...notes.map((child) => `${nameOfLabel(child.label)}: ${child.bring}`)].join("\n");
-  return { title: "🎒 Gleich geht's los", body };
+    ? `${question} ${notes[0].bring}`
+    : [question, ...notes.map((child) => `${nameOfLabel(child.label)}: ${child.bring}`)].join("\n");
+  return { title: en ? "🎒 Almost time to go" : "🎒 Gleich geht's los", body };
 }
 
 /** Minutes before an appointment at which the reminder push comes. */
@@ -547,7 +553,9 @@ export interface EventReminder {
   itemId: string;
   /** The account that gets it, or null for the whole family. */
   userId: string | null;
-  message: { title: string; body: string };
+  message: Text;
+  /** The same text in every language. */
+  text: Localized;
 }
 
 /**
@@ -578,18 +586,21 @@ export function eventReminders(data: FamilyData, clock: Clock): EventReminder[] 
     const userId = item.assigneeId ?? null;
     if (userId && isAway(data.absences ?? [], date, userId)) continue;
     const time = hhmm(item.atTime);
-    const details = [`${time} Uhr`, item.place?.trim(), noteOf(item.note).note].filter(Boolean).join(" · ");
-    due.push({
-      itemId: item.id,
-      userId,
-      message: { title: `⏰ ${when(before)}: ${item.title}`, body: details },
-    });
+    const details = (lang: Lang) =>
+      [lang === "en" ? time : `${time} Uhr`, item.place?.trim(), noteOf(item.note).note].filter(Boolean).join(" · ");
+    const text: Localized = (lang) => ({ title: `⏰ ${when(before, lang)}: ${item.title}`, body: details(lang) });
+    due.push({ itemId: item.id, userId, message: text("de"), text });
   }
   return due;
 }
 
 /** "Gleich" up to an hour before, then "In 2 Stunden" and "Morgen". */
-function when(before: number): string {
+function when(before: number, lang: Lang = "de"): string {
+  if (lang === "en") {
+    if (before <= 60) return "Soon";
+    if (before >= 1440) return before === 1440 ? "Tomorrow" : `In ${Math.round(before / 1440)} days`;
+    return `In ${Math.round(before / 60)} hours`;
+  }
   if (before <= 60) return "Gleich";
   if (before >= 1440) return before === 1440 ? "Morgen" : `In ${Math.round(before / 1440)} Tagen`;
   return `In ${Math.round(before / 60)} Stunden`;
@@ -607,11 +618,14 @@ export interface TaskReminder {
   day: string;
   /** The account that gets it; null for the whole family. */
   userId: string | null;
-  message: { title: string; body: string };
+  message: Text;
+  /** The same text in every language. */
+  text: Localized;
 }
 
 /** "Seit gestern überfällig" / "Seit 2 Tagen überfällig". */
-function lateText(days: number): string {
+function lateText(days: number, lang: Lang = "de"): string {
+  if (lang === "en") return days === 1 ? "Overdue since yesterday" : `Overdue for ${days} days`;
   return days === 1 ? "Seit gestern überfällig" : `Seit ${days} Tagen überfällig`;
 }
 
@@ -630,14 +644,21 @@ export function taskReminders(data: FamilyData, clock: Clock): TaskReminder[] {
     const userId = task.assigneeId ?? null;
     if (task.dueOn === tomorrow) {
       if (userId && isAway(data.absences ?? [], tomorrow, userId)) continue;
-      const when = task.dueTime ? `Morgen um ${hhmm(task.dueTime)} Uhr fällig` : "Morgen fällig";
-      due.push({ taskId: task.id, day: tomorrow, userId, message: { title: `📋 ${task.title}`, body: when } });
+      const dueTime = task.dueTime ? hhmm(task.dueTime) : null;
+      const text: Localized = (lang) => ({
+        title: `📋 ${task.title}`,
+        body: lang === "en"
+          ? (dueTime ? `Due tomorrow at ${dueTime}` : "Due tomorrow")
+          : (dueTime ? `Morgen um ${dueTime} Uhr fällig` : "Morgen fällig"),
+      });
+      due.push({ taskId: task.id, day: tomorrow, userId, message: text("de"), text });
       continue;
     }
     for (let late = 1; late <= TASK_LATE_REMIND_DAYS; late++) {
       if (task.dueOn !== addDays(clock.date, -late)) continue;
       if (userId && isAway(data.absences ?? [], clock.date, userId)) break;
-      due.push({ taskId: task.id, day: clock.date, userId, message: { title: `⚠️ ${task.title}`, body: lateText(late) } });
+      const text: Localized = (lang) => ({ title: `⚠️ ${task.title}`, body: lateText(late, lang) });
+      due.push({ taskId: task.id, day: clock.date, userId, message: text("de"), text });
     }
   }
   return due;
@@ -647,7 +668,9 @@ export interface DropoffReminder {
   childId: string;
   /** Account that has to leave soon. */
   driverId: string;
-  message: { title: string; body: string };
+  message: Text;
+  /** The same text in every language. */
+  text: Localized;
 }
 
 /**
@@ -665,14 +688,14 @@ export function dropoffReminders(data: FamilyData, clock: Clock): DropoffReminde
     const at = hours * 60 + minutes;
     const lead = child.dropoffRemind ?? 30;
     if (clock.minutes < at - lead || clock.minutes >= at) continue;
-    due.push({
-      childId: child.id,
-      driverId: day.dropoffDriverId,
-      message: {
-        title: "🏫 Zeit zum Losfahren",
-        body: `Wegbringen ${nameOfLabel(day.label)} um ${day.dropoff}. Du bringst heute weg.`,
-      },
-    });
+    const text: Localized = (lang) =>
+      lang === "en"
+        ? { title: "🏫 Time to leave", body: `Drop-off ${child.name} at ${day.dropoff}. You're doing the drop-off today.` }
+        : {
+          title: "🏫 Zeit zum Losfahren",
+          body: `Wegbringen ${nameOfLabel(day.label)} um ${day.dropoff}. Du bringst heute weg.`,
+        };
+    due.push({ childId: child.id, driverId: day.dropoffDriverId, message: text("de"), text });
   }
   return due;
 }

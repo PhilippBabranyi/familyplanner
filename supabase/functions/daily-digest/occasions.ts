@@ -2,6 +2,7 @@
 // Pure functions, no database and no network. All names in the tests are invented.
 
 import { CATCH_UP_MINUTES, type Clock, type DayPlan } from "./digest.ts";
+import type { Lang, Localized, Text } from "./lang.ts";
 import { dayName } from "./week.ts";
 
 export type OccasionKind = "birthday" | "deathday" | "anniversary" | "other";
@@ -31,7 +32,9 @@ export interface OccasionReminder {
   date: string;
   /** The accounts that get it; null for everybody who has not switched the reminders off. */
   userIds: string[] | null;
-  message: { title: string; body: string };
+  message: Text;
+  /** The same text in every language. */
+  text: Localized;
 }
 
 /** How many days before each person wants the reminder (`userId` to days). Missing: as the occasion says. */
@@ -69,34 +72,31 @@ function age(occasion: Occasion, date: string): number | null {
   return years > 0 ? years : null;
 }
 
-function inDays(days: number): string {
+function inDays(days: number, lang: Lang): string {
+  if (lang === "en") return days === 1 ? "Tomorrow" : `In ${days} days`;
   if (days === 1) return "Morgen";
   return `In ${days} Tagen`;
 }
 
 /** The text of one reminder. Days of remembrance are worded quietly. */
-export function occasionMessage(occasion: Occasion, date: string, days: number): { title: string; body: string } {
+export function occasionMessage(occasion: Occasion, date: string, days: number, lang: Lang = "de"): Text {
   const symbol = SYMBOL[occasion.kind];
   const years = age(occasion, date);
-  const when = days === 0 ? "Heute" : inDays(days);
+  const en = lang === "en";
+  const when = days === 0 ? (en ? "Today" : "Heute") : inDays(days, lang);
+  const title = `${symbol} ${occasion.name}`;
   switch (occasion.kind) {
     case "birthday":
-      return {
-        title: `${symbol} ${occasion.name}`,
-        body: years ? `${when} Geburtstag, ${years} Jahre` : `${when} Geburtstag`,
-      };
+      if (en) return { title, body: years ? `${when} is a birthday, ${years} years` : `${when} is a birthday` };
+      return { title, body: years ? `${when} Geburtstag, ${years} Jahre` : `${when} Geburtstag` };
     case "deathday":
-      return {
-        title: `${symbol} ${occasion.name}`,
-        body: days === 0 ? "Heute denken wir an dich" : `${when} jährt sich der Todestag`,
-      };
+      if (en) return { title, body: days === 0 ? "Today we think of you" : `${when} is the anniversary of the death` };
+      return { title, body: days === 0 ? "Heute denken wir an dich" : `${when} jährt sich der Todestag` };
     case "anniversary":
-      return {
-        title: `${symbol} ${occasion.name}`,
-        body: years ? `${when} Jahrestag, ${years} Jahre` : `${when} Jahrestag`,
-      };
+      if (en) return { title, body: years ? `${when} is an anniversary, ${years} years` : `${when} is an anniversary` };
+      return { title, body: years ? `${when} Jahrestag, ${years} Jahre` : `${when} Jahrestag` };
     default:
-      return { title: `${symbol} ${occasion.name}`, body: when };
+      return { title, body: when };
   }
 }
 
@@ -126,7 +126,13 @@ export function occasionReminders(
         if (userIds.length === 0) continue;
       }
     }
-    due.push({ occasionId: occasion.id, date, userIds, message: occasionMessage(occasion, date, away) });
+    due.push({
+      occasionId: occasion.id,
+      date,
+      userIds,
+      message: occasionMessage(occasion, date, away),
+      text: (lang) => occasionMessage(occasion, date, away, lang),
+    });
   }
   return due;
 }

@@ -19,7 +19,7 @@ const family = (child: Partial<ChildData>): FamilyData => ({
 });
 
 Deno.test("the look back range is the seven days up to and including today", () => {
-  assertEquals(lookbackRange(SUNDAY), { start: "2026-11-30", end: "2026-12-07", name: "Woche" });
+  assertEquals(lookbackRange(SUNDAY), { start: "2026-11-30", end: "2026-12-07", name: "Woche", nameEn: "Week" });
 });
 
 Deno.test("only pickups with somebody entered are counted", () => {

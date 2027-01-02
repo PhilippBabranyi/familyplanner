@@ -12,11 +12,14 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Pull Request #199 (72): die letzten Deutsch-Reste im englischen Modus. Nur App, kein Deploy.
+- Pull Request #202 (73, Stufe 1): Push-Sprache, Grundlage. Wartet auf den iOS-Lauf; danach SQL `20270102150000_device_language.sql` auf das Wort des Eigentümers.
+- Pull Request #204 (73, Stufe 2, Teil 1): kleine Push-Meldungen auf Englisch (Anlässe, Erinnerungen, Monatsrückblick). Nur `daily-digest`, kein SQL, Deploy auf das Wort des Eigentümers.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- Pull Request #199 (72): die letzten Deutsch-Reste. Pull Request #202 (73, Stufe 1): Push-Sprache, Grundlage.
+- 73 Stufe 2, Teil 2: Morgen-, Abend- und Sonntagsmeldung mit Wetter (`digest.ts`, `week.ts`, `weather.ts`).
+- 73 Stufe 2, Teil 3: Vorschläge in der Glocke und Fehlermeldungen (`_shared/push.ts`, `mail-intake`, `text-intake`, `badge-sync`).
+- 75: Supermarkt-Überschriften zweisprachig (der Eigentümer findet es so noch nicht rund).
 
 ## Später / erst entscheiden
 
@@ -70,14 +73,15 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] App: alle Seiten, Formulare, Widgets, Uhr, Glocke, Kontakte-Import, Datum (#191 bis #198, #199)
 - [x] Push-Grundlage: Gerät meldet die Sprache, Server trennt nach Sprache (Stufe 1, Pull Request #202; SQL `20270102150000_device_language.sql` läuft der Eigentümer)
 - [x] Push „Neuer Eintrag" und „Termin fällt aus" auf Englisch (Stufe 1)
-- [ ] Push Anlässe (Geburtstage, Gedenktage, Geschenk-Aufgabe)
-- [ ] Push Erinnerungen: Aufgaben (Vorabend, überfällig), Termine, Abholung, Wegbringen, „Gleich geht's los"
-- [ ] Push Monatsrückblick
+- [x] Push Anlässe: Geburtstag, Gedenktag, Jahrestag (Stufe 2 Teil 1, #204). Der Titel der Geschenk-Aufgabe bleibt deutsch: Es ist eine gemeinsame Aufgabe in der Datenbank, kein Push an ein Gerät.
+- [x] Push Erinnerungen: Aufgaben (Vorabend, überfällig), Termine, Abholung, Wegbringen, „Gleich geht's los" (Stufe 2 Teil 1, #204)
+- [x] Push Monatsrückblick (Stufe 2 Teil 1, #204)
+- [ ] App: Sprachwechsel nur einmal an den Server melden (kurz warten, bis der Nutzer fertig umgeschaltet hat, und nur senden, wenn sich die Sprache wirklich geändert hat), damit schnelles Hin- und Herschalten keine Anfragen häuft und die zuletzt gewählte Sprache gewinnt
 - [ ] Push Morgen-, Abend- und Sonntagsmeldung (größter Teil: `digest.ts`), mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen
 - [ ] Push Vorschläge in der Glocke (`mail-intake`, `text-intake`, `badge-sync` Text auf dem Symbol), Fehlermeldungen der Diktat-Funktion
 - [ ] Wetter: Ortssuche und Beschreibungen (`weather.ts`, bisher `language=de`)
 - [ ] Deploy `daily-digest`, `mail-intake`, `text-intake` nach jeder Stufe auf das Wort des Eigentümers
-- Bewusst deutsch: Supermarkt-Überschriften, deutsche Suchwörter für Einheiten und Warengruppen.
+- Vorerst deutsch, später prüfen (Punkt 75): Supermarkt-Überschriften. Deutsch bleiben die Suchwörter für Einheiten und Warengruppen.
 - Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.
 
 **74 · Push bei neuen Einträgen und Absagen**
@@ -85,7 +89,14 @@ In einem Satz: Jede neue Aufgabe und jeder neue Termin geht als Push an die ande
 Entschieden am 02.01.2027: Neue Einträge melden sich immer bei allen außer dem, der sie anlegt, auch wenn sie für einen selbst
 oder für die Familie sind (Wunsch der Partnerin). Sagt jemand einen Termin einer anderen Person ab, bekommt diese Person
 eine Meldung; sagt man den eigenen ab, kommt keine (es erscheint in der eigenen Glocke). Stand: Pull Request #201 (nur
-`daily-digest`, kein SQL), danach Deploy auf das Wort des Eigentümers.
+`daily-digest`, kein SQL), gemerged und deployt am 02.01.2027.
+
+**75 · Supermarkt-Überschriften zweisprachig**
+In einem Satz: Die Gruppen in der Einkaufsliste („Obst & Gemüse" und so weiter) erscheinen im englischen Modus auf Englisch.
+Stand: Am 02.01.2027 zunächst deutsch gelassen, der Eigentümer findet das „noch nicht rund" und will es später angehen.
+Gedacht: Nur die Anzeige übersetzen; die deutschen Gruppennamen bleiben die Schlüssel, nach denen neue Artikel
+einsortiert werden (`ShoppingGroup`), damit nichts umsortiert wird und die Daten gleich bleiben. Mit Tests für beide
+Sprachen und einem Blick auf die englischen Screenshots.
 
 **10 · „Frag die Familie" (Family Brain)**
 In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.

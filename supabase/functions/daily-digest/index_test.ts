@@ -1148,3 +1148,24 @@ Deno.test("two families are kept apart: no family's push reaches the other famil
   assertEquals(claimed.has("f1|2026-12-01|morning"), true, "f1's morning slot is reserved on its own");
   assertEquals(claimed.has("f2|2026-12-01|morning"), true, "f2's morning slot is reserved on its own");
 });
+
+Deno.test("the pickup reminder reaches an English phone in English and a German phone in German", async () => {
+  const { deps, pushes } = setup({
+    now: THURSDAY_1540, data: pickupData, userTokens: { "u-sam": ["sam-en", "sam-de"] }, languages: { "sam-en": "en" },
+  });
+  await call(deps);
+  const byPhone = Object.fromEntries(pushes.map((push) => [push.tokens.join(","), push.message.title]));
+  assertEquals(byPhone, { "sam-en": "🚗 Time to leave", "sam-de": "🚗 Zeit zum Losfahren" });
+  assertEquals(pushes.every((push) => push.message.day === "2026-12-03"), true);
+});
+
+Deno.test("the monthly recap is sent in English to English phones only", async () => {
+  const recap = { finished: [{ assignee: "Alex" }, { assignee: "Sam" }, { assignee: "Sam" }], open: 2 };
+  const { deps, pushes } = setup({
+    now: FIRST_0905, recap, tokens: ["alex-en", "sam-de"], languages: { "alex-en": "en" },
+  });
+  await call(deps);
+  const titles = pushes.filter((push) => /Recap|Rückblick/.test(push.message.title))
+    .map((push) => `${push.tokens.join(",")}: ${push.message.title}`).sort();
+  assertEquals(titles, ["alex-en: Recap November", "sam-de: Rückblick November"]);
+});

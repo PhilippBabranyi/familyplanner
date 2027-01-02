@@ -13,7 +13,7 @@ export interface WeekLookback {
 
 /** The seven days up to and including `today`, in the form the recap query takes. */
 export function lookbackRange(today: string): Month {
-  return { start: addDays(today, -6), end: addDays(today, 1), name: "Woche" };
+  return { start: addDays(today, -6), end: addDays(today, 1), name: "Woche", nameEn: "Week" };
 }
 
 /** How many pickups and drop-offs somebody was entered for in the seven days up to `today`. */
