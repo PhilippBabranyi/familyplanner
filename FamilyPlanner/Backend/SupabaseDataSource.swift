@@ -89,7 +89,18 @@ actor SupabaseDataSource: FamilyDataSource {
     }
 
     func registerDevice(token: String, language: String) async throws {
-        try await client.rpc("register_device", params: ["device_token": token, "device_language": language]).execute()
+        try await DeviceRegistration.register(
+            token: token,
+            language: language,
+            withLanguage: { token, language in
+                try await self.client.rpc(
+                    "register_device", params: ["device_token": token, "device_language": language]
+                ).execute()
+            },
+            withoutLanguage: { token in
+                try await self.client.rpc("register_device", params: ["device_token": token]).execute()
+            }
+        )
     }
 
     // MARK: Calendar
