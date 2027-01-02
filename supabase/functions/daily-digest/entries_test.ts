@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { entryPushes, type Member, type NewEntry, recipientsOf, whenText } from "./entries.ts";
+import { cancelEntry, entryPushes, type Member, type NewEntry, recipientsOf, whenText } from "./entries.ts";
 
 const alex: Member = { userId: "u-alex", name: "Alex" };
 const sam: Member = { userId: "u-sam", name: "Sam" };
@@ -14,13 +14,57 @@ Deno.test("an entry for nobody in particular is told to everybody except the aut
   assertEquals(recipientsOf(entry(), members).map((m) => m.userId), ["u-alex", "u-lou"]);
 });
 
-Deno.test("an entry for one person is told to that person only", () => {
-  assertEquals(recipientsOf(entry({ assignee: "u-lou" }), members).map((m) => m.userId), ["u-lou"]);
+Deno.test("a new entry for one person is told to everybody else too", () => {
+  assertEquals(recipientsOf(entry({ assignee: "u-lou" }), members).map((m) => m.userId), ["u-alex", "u-lou"]);
 });
 
-Deno.test("what somebody enters for themselves tells nobody", () => {
-  assertEquals(recipientsOf(entry({ assignee: "u-sam" }), members), []);
-  assertEquals(entryPushes([entry({ assignee: "u-sam" })], members), []);
+Deno.test("what somebody enters for themselves still tells the others, never the author", () => {
+  assertEquals(recipientsOf(entry({ assignee: "u-sam" }), members).map((m) => m.userId), ["u-alex", "u-lou"]);
+  const pushes = entryPushes([entry({ assignee: "u-sam" })], members);
+  assertEquals(pushes.map((p) => p.userId), ["u-alex", "u-lou"]);
+});
+
+Deno.test("in a family of two the other one is told of every new entry", () => {
+  const two = [sam, lou];
+  for (const assignee of [null, "u-sam", "u-lou"]) {
+    assertEquals(entryPushes([entry({ assignee })], two).map((p) => p.userId), ["u-lou"]);
+  }
+});
+
+Deno.test("a cancelled appointment of somebody else is told to that person only", () => {
+  const cancelled = entry({ kind: "cancel", assignee: "u-lou" });
+  assertEquals(recipientsOf(cancelled, members).map((m) => m.userId), ["u-lou"]);
+  const [push] = entryPushes([cancelled], members);
+  assertEquals(push.userId, "u-lou");
+  assertEquals(push.message.title, "🚫 Termin fällt aus von Sam");
+  assertEquals(push.message.body, "Dentist (3.12. um 09:30)");
+  assertEquals(push.message.day, "2026-12-03");
+});
+
+Deno.test("cancelling your own appointment tells nobody", () => {
+  const own = entry({ kind: "cancel", assignee: "u-sam" });
+  assertEquals(recipientsOf(own, members), []);
+  assertEquals(entryPushes([own], members), []);
+});
+
+Deno.test("a cancelled appointment of the whole family is told to everybody except the author", () => {
+  const family = entry({ kind: "cancel", assignee: null });
+  assertEquals(recipientsOf(family, members).map((m) => m.userId), ["u-alex", "u-lou"]);
+});
+
+Deno.test("cancellations and new entries together are called changes", () => {
+  const pushes = entryPushes([entry({ kind: "cancel", assignee: "u-lou" }), entry({ title: "B" })], members);
+  const lou2 = pushes.find((p) => p.userId === "u-lou");
+  assertEquals(lou2?.message.title, "🔔 2 Änderungen von Sam");
+});
+
+Deno.test("a cancellation is built from the appointment and the day; an unknown appointment gives nothing", () => {
+  const item = { title: "Piano", assignee: "u-lou", at_time: "16:00:00" };
+  assertEquals(cancelEntry({ on_date: "2026-12-08" }, item, "u-sam"), {
+    kind: "cancel", title: "Piano", date: "2026-12-08", time: "16:00:00", assignee: "u-lou", author: "u-sam",
+  });
+  assertEquals(cancelEntry({ on_date: "2026-12-08" }, null, "u-sam"), null);
+  assertEquals(cancelEntry({}, item, "u-sam"), null);
 });
 
 Deno.test("a single entry says what it is, from whom, and opens its day", () => {
@@ -42,9 +86,10 @@ Deno.test("several entries become one push per person", () => {
   const pushes = entryPushes([entry({ title: "A" }), entry({ title: "B", assignee: "u-lou" })], members);
   const byUser = Object.fromEntries(pushes.map((p) => [p.userId, p.message]));
   assertEquals(Object.keys(byUser).sort(), ["u-alex", "u-lou"]);
-  assertEquals(byUser["u-alex"].title, "🆕 Neuer Termin von Sam"); // only A is for Alex
-  assertEquals(byUser["u-lou"].title, "🆕 2 neue Einträge von Sam");
-  assertEquals(byUser["u-lou"].body, "• A (3.12. um 09:30)\n• B (3.12. um 09:30)");
+  for (const user of ["u-alex", "u-lou"]) {
+    assertEquals(byUser[user].title, "🆕 2 neue Einträge von Sam");
+    assertEquals(byUser[user].body, "• A (3.12. um 09:30)\n• B (3.12. um 09:30)");
+  }
 });
 
 Deno.test("a long list is cut and the rest is counted", () => {

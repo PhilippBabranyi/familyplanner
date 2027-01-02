@@ -78,21 +78,26 @@ To stop it: `select cron.unschedule('daily-digest');`
 - `families.pickup_label` is how the family calls the pickup in the app and in the pushes. It is set in the SQL editor,
   e.g. `update public.families set pickup_label = '...';`, so that no name is part of the repository.
 
-## Push for new entries
+## Push for new entries and cancelled appointments
 
-Whenever someone enters a new task or appointment, the other people get a push (at the latest five minutes later,
-because the timer above calls the function every five minutes):
+Whenever someone enters a new task or appointment, everybody else in the family gets a push (at the latest five minutes
+later, because the timer above calls the function every five minutes):
 
-- An entry for one person goes to that person only. An entry for nobody in particular (or for a child, who has no
-  phone) goes to everybody except the one who entered it. What someone enters for themselves tells nobody.
-- Several new entries in one run are one push per person ("3 neue Einträge von …"). Tapping a single one opens its day.
-- The function reads the new rows from the change log (`audit_log`) and remembers where it stopped in
-  `entry_push_cursor`. The first run only notes the end of the log, so old entries are not announced; entries older
-  than 30 minutes are skipped (for example after an outage).
+- A new entry goes to everybody except the one who entered it, whoever the entry is for: for the other person, for
+  the family, or for oneself. So the partner always knows what was added.
+- When someone cancels ("Fällt aus") an appointment, the person it belongs to gets a push ("🚫 Termin fällt aus von …").
+  An appointment of the whole family goes to everybody except the one who cancelled. Cancelling one's own appointment
+  tells nobody: the person sees it in their own bell.
+- Several new entries in one run are one push per person ("3 neue Einträge von …", or "2 Änderungen von …" if a
+  cancellation is among them). Tapping a single one opens its day.
+- The function reads the new rows from the change log (`audit_log`: the tables `tasks`, `calendar_items` and
+  `calendar_cancellations`) and remembers where it stopped in `entry_push_cursor`. The first run only notes the end of
+  the log, so old entries are not announced; entries older than 30 minutes are skipped (for example after an outage).
 - The tasks of a recurring series are made by the database weeks ahead and never produce a push.
+- Each person can switch these pushes off in "Mehr > Benachrichtigungen" (new entries).
 
-Needs the migration `supabase/migrations/20261201130000_entry_push.sql` and the new files of the function
-(`index.ts`, `digest.ts`, `entries.ts`, `push.ts`).
+Needs the migration `supabase/migrations/20261201130000_entry_push.sql` and the files of the function
+(`index.ts`, `digest.ts`, `entries.ts`, `push.ts`). The cancellation part needs only a redeploy, no new SQL.
 
 ## Monthly recap
 
