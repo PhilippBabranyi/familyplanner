@@ -140,7 +140,7 @@ struct EntryRow<Accessory: View>: View {
     private var spokenText: String {
         let person = look.showsPerson ? look.person : nil
         let parts: [String?] = [
-            look.time.map { tr("\($0) Uhr", $0) }, look.title, look.amount, look.alert, look.detail, person
+            look.time.map { tr("\($0) Uhr", "\($0)") }, look.title, look.amount, look.alert, look.detail, person
         ]
         return parts.compactMap { $0 }.joined(separator: ", ")
     }
