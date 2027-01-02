@@ -42,8 +42,8 @@ struct TodayComplication: Widget {
             ComplicationView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Heute")
-        .description("Nächster Termin und offene Abholung.")
+        .configurationDisplayName(tr("Heute", "Today"))
+        .description(tr("Nächster Termin und offene Abholung.", "Next appointment and open pickup."))
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
     }
 }

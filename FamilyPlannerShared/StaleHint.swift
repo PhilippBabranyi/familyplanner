@@ -7,12 +7,18 @@ enum StaleHint {
     }
 
     static func text(madeAt: Date, now: Date, calendar: Calendar = .current) -> String {
-        let locale = Locale(identifier: "de_DE")
+        let locale = LanguageManager.shared.language.locale
         let time = madeAt.formatted(Date.FormatStyle(locale: locale).hour().minute())
         if calendar.isDate(madeAt, inSameDayAs: now) {
-            return "Stand von \(time) Uhr. Öffne die App auf dem iPhone."
+            return tr(
+                "Stand von \(time) Uhr. Öffne die App auf dem iPhone.",
+                "As of \(time). Open the app on your iPhone."
+            )
         }
         let day = madeAt.formatted(Date.FormatStyle(locale: locale).weekday(.abbreviated).day().month(.abbreviated))
-        return "Stand von \(day), \(time) Uhr. Öffne die App auf dem iPhone."
+        return tr(
+            "Stand von \(day), \(time) Uhr. Öffne die App auf dem iPhone.",
+            "As of \(day), \(time). Open the app on your iPhone."
+        )
     }
 }

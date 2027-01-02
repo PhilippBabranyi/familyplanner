@@ -162,12 +162,16 @@ extension TodaySnapshot {
 
     /// One short line on what the day holds: "2 Einträge · Abholung", or "Nichts geplant".
     var overview: String {
-        if let holiday { return "Ferien: \(holiday)" }
+        if let holiday { return tr("Ferien: \(holiday)", "Holiday: \(holiday)") }
         var parts: [String] = []
-        if !entries.isEmpty { parts.append(entries.count == 1 ? "1 Eintrag" : "\(entries.count) Einträge") }
-        if pickup != nil { parts.append("Abholung") }
-        if away != nil { parts.append("Abwesend") }
-        return parts.isEmpty ? "Nichts geplant" : parts.joined(separator: " · ")
+        if !entries.isEmpty {
+            parts.append(entries.count == 1
+                ? tr("1 Eintrag", "1 entry")
+                : tr("\(entries.count) Einträge", "\(entries.count) entries"))
+        }
+        if pickup != nil { parts.append(tr("Abholung", "Pickup")) }
+        if away != nil { parts.append(tr("Abwesend", "Away")) }
+        return parts.isEmpty ? tr("Nichts geplant", "Nothing planned") : parts.joined(separator: " · ")
     }
 }
 
