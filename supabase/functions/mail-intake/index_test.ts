@@ -348,3 +348,39 @@ Deno.test("a family over the hourly limit is turned away and nothing is analysed
   assertEquals(analysed, 0);
   assertEquals(calls.saved.length, 0);
 });
+
+Deno.test("English phones get the suggestion push in English, German phones in German, with one badge number", async () => {
+  const { store } = fakeStore({
+    loadDeviceTokens: () => Promise.resolve(["phone-en", "phone-de"]),
+    loadDeviceLanguages: () => Promise.resolve({ "phone-en": "en" }),
+  });
+  const { push, sent } = fakePush();
+  await handleRequest(request({ action: "items", items: [validItem] }), deps(store, undefined, push));
+  assertEquals(sent.length, 2);
+  const byPhone = Object.fromEntries(sent.map((entry) => [entry.tokens.join(","), entry.message]));
+  assertEquals(byPhone["phone-en"].body.includes("Tap to review"), true);
+  assertEquals(byPhone["phone-de"].body.includes("Antippen"), true);
+  assertEquals(byPhone["phone-en"].badge, byPhone["phone-de"].badge);
+});
+
+Deno.test("several suggestions read English for an English phone", async () => {
+  const { store } = fakeStore({
+    loadDeviceTokens: () => Promise.resolve(["phone-en"]),
+    loadDeviceLanguages: () => Promise.resolve({ "phone-en": "en" }),
+  });
+  const { push, sent } = fakePush();
+  const second = { ...validItem, gmailMessageId: "18c0ffef" };
+  await handleRequest(request({ action: "items", items: [validItem, second] }), deps(store, undefined, push));
+  assertEquals(sent.length, 1);
+  assertEquals(sent[0].message.body.startsWith("2 new suggestions"), true);
+});
+
+Deno.test("dead English phones are forgotten too", async () => {
+  const { store, calls } = fakeStore({
+    loadDeviceTokens: () => Promise.resolve(["phone-en", "phone-de"]),
+    loadDeviceLanguages: () => Promise.resolve({ "phone-en": "en" }),
+  });
+  const push: PushSender = (tokens) => Promise.resolve({ invalid: tokens.includes("phone-en") ? ["phone-en"] : [] });
+  await handleRequest(request({ action: "items", items: [validItem] }), deps(store, undefined, push));
+  assertEquals(calls.deleted, ["phone-en"]);
+});

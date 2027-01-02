@@ -7,6 +7,7 @@
 // The topic is the bundle id of the app. TestFlight builds use the production server.
 
 import type { Suggestion } from "../_shared/analyze.ts";
+import type { Lang } from "./lang.ts";
 
 export interface PushMessage {
   title: string;
@@ -35,8 +36,38 @@ const PLAYFUL_MANY_TITLES = [
   "📬 Die Post hat geliefert",
 ];
 
+const PLAYFUL_EVENT_TITLES_EN = [
+  "📅 An appointment is on its way",
+  "🗓️ The mails hatched something",
+  "📬 Psst, someone wants into the calendar",
+];
+const PLAYFUL_TASK_TITLES_EN = [
+  "📝 New task on its way",
+  "🎒 Someone has to remember something (not you!)",
+  "🧠 Mental load lifted: suggestion waiting",
+];
+const PLAYFUL_MANY_TITLES_EN = ["🐣 Freshly hatched: new suggestions", "📬 The mail has arrived"];
+
 function pick<T>(list: T[], random: () => number): T {
   return list[Math.floor(random() * list.length) % list.length];
+}
+
+/** The same message in English. */
+function buildPushMessageEn(suggestions: Suggestion[], open: number, random: () => number): PushMessage {
+  if (suggestions.length === 1) {
+    const [one] = suggestions;
+    if (one.kind === "cancel" || one.kind === "move") {
+      const what = one.kind === "cancel" ? "Cancellation" : "Reschedule";
+      return { title: `🔁 ${what} detected`, body: `${one.title}. Tap to review and confirm.`, badge: open };
+    }
+    const title = pick(one.kind === "event" ? PLAYFUL_EVENT_TITLES_EN : PLAYFUL_TASK_TITLES_EN, random);
+    return { title, body: `${one.title}. Tap to review, accept or swipe away.`, badge: open };
+  }
+  return {
+    title: pick(PLAYFUL_MANY_TITLES_EN, random),
+    body: `${suggestions.length} new suggestions are waiting for you. Take a quick look in the bell!`,
+    badge: open,
+  };
 }
 
 /**
@@ -47,7 +78,9 @@ export function buildPushMessage(
   suggestions: Suggestion[],
   open: number,
   random: () => number = Math.random,
+  lang: Lang = "de",
 ): PushMessage {
+  if (lang === "en") return buildPushMessageEn(suggestions, open, random);
   if (suggestions.length === 1) {
     const [one] = suggestions;
     if (one.kind === "cancel" || one.kind === "move") {
