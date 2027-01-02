@@ -55,7 +55,7 @@ The rules are the SwiftLint defaults plus `.swiftlint.yml`:
   code into a new file or an extension file right away; do not add to it.
 - **Line length: 120 characters at most** (160 is the hard error). Break long strings and calls.
 - **Function body 50 lines, type body 250 lines at most; cyclomatic complexity 10; at most 5 parameters and
-  3 members in a tuple.** Split early (small helpers, extensions in their own file).
+  2 members in a tuple (a third one is an error: use a small struct).** Split early (small helpers, extensions in their own file).
 - **Names of at least 3 characters** (allowed: `id`, `x`, `y`, `de`, `en`, `tr`); no force unwrap (`!`) and no
   force `try!` or `as!`.
 - **Own rules:** no `.system(size:)`, no serif fonts (use `Font.app` with a `TextSize`); no

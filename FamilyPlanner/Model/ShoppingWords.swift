@@ -4,6 +4,12 @@ import Foundation
 /// ("Zitronensaft" is fruit); English words only as whole words, so that "minute steak" is not a nut ("nut" in
 /// "minute"). A plural ("tomatoes", "berries") counts as the word.
 enum ShoppingWords {
+    /// The words of one group, in both languages.
+    struct Pair {
+        let german: [String]
+        let english: [String]
+    }
+
     static let produce = [
         "apple", "banana", "pear", "tomato", "cucumber", "lettuce", "salad", "potato", "onion", "garlic",
         "bell pepper", "red pepper", "green pepper", "yellow pepper", "carrot", "lemon", "lime", "orange", "cabbage",

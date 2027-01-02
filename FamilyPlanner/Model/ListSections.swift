@@ -85,13 +85,15 @@ extension ShoppingGroup {
         let lowered = name.lowercased()
         // Baking paper must not end up with the fruit, "Zitronensaft" is fruit: the first matching group wins.
         // German words are found anywhere in the name, English words as whole words (see `ShoppingWords`).
-        let candidates: [(ShoppingGroup, [String], [String])] = [
-            (.baking, bakingWords, ShoppingWords.baking), (.household, householdWords, ShoppingWords.household),
-            (.produce, produceWords, ShoppingWords.produce)
+        let candidates: [(group: ShoppingGroup, words: ShoppingWords.Pair)] = [
+            (.baking, .init(german: bakingWords, english: ShoppingWords.baking)),
+            (.household, .init(german: householdWords, english: ShoppingWords.household)),
+            (.produce, .init(german: produceWords, english: ShoppingWords.produce))
         ]
-        for (group, german, english) in candidates
-        where german.contains(where: { lowered.contains($0) }) || ShoppingWords.contains(name, anyOf: english) {
-            return group
+        for candidate in candidates
+        where candidate.words.german.contains(where: { lowered.contains($0) })
+            || ShoppingWords.contains(name, anyOf: candidate.words.english) {
+            return candidate.group
         }
         return .other
     }

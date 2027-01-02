@@ -1,6 +1,18 @@
 import XCTest
 @testable import FamilyPlanner
 
+private struct AmountCase {
+    let text: String
+    let name: String
+    let quantity: String
+
+    init(_ text: String, _ name: String, _ quantity: String) {
+        self.text = text
+        self.name = name
+        self.quantity = quantity
+    }
+}
+
 /// "Somebody uses the app in English: the shopping list looks English, and what he types or dictates in English
 /// lands under the right heading."
 final class EnglishShoppingTests: XCTestCase {
@@ -87,17 +99,17 @@ final class EnglishShoppingTests: XCTestCase {
     // MARK: Typing and dictating amounts in English
 
     func testEnglishAmountsAreTakenOutOfTheName() {
-        let cases: [(String, String, String)] = [
-            ("2 packs pasta", "pasta", "2 packs"), ("3 cans tomatoes", "tomatoes", "3 cans"),
-            ("1 lb minced beef", "minced beef", "1 lb"), ("Eggs 12 pcs", "Eggs", "12 pcs"),
-            ("2 bottles of water", "water", "2 bottles"), ("1 bunch parsley", "parsley", "1 bunch"),
-            ("500 g flour", "flour", "500 g"), ("2 loaves bread", "bread", "2 loaves"),
-            ("Lettuce 1 head", "Lettuce", "1 head"), ("6x Yoghurt", "Yoghurt", "6x")
+        let cases: [AmountCase] = [
+            AmountCase("2 packs pasta", "pasta", "2 packs"), AmountCase("3 cans tomatoes", "tomatoes", "3 cans"),
+            AmountCase("1 lb minced beef", "minced beef", "1 lb"), AmountCase("Eggs 12 pcs", "Eggs", "12 pcs"),
+            AmountCase("2 bottles of water", "water", "2 bottles"), AmountCase("1 bunch parsley", "parsley", "1 bunch"),
+            AmountCase("500 g flour", "flour", "500 g"), AmountCase("2 loaves bread", "bread", "2 loaves"),
+            AmountCase("Lettuce 1 head", "Lettuce", "1 head"), AmountCase("6x Yoghurt", "Yoghurt", "6x")
         ]
-        for (text, name, quantity) in cases {
-            let draft = QuickEntry.draft(from: text)
-            XCTAssertEqual(draft?.name, name, text)
-            XCTAssertEqual(draft?.quantity, quantity, text)
+        for item in cases {
+            let draft = QuickEntry.draft(from: item.text)
+            XCTAssertEqual(draft?.name, item.name, item.text)
+            XCTAssertEqual(draft?.quantity, item.quantity, item.text)
         }
     }
 
