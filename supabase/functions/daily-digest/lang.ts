@@ -17,3 +17,12 @@ export function groupByLanguage(tokens: string[], languages: Record<string, Lang
   }
   return groups;
 }
+
+/** The title and body of one push; a reminder can say it in every language. */
+export interface Text {
+  title: string;
+  body: string;
+}
+
+/** A text for each language. */
+export type Localized = (lang: Lang) => Text;
