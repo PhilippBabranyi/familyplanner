@@ -16,11 +16,14 @@ final class InboxViewModel: ObservableObject {
 
     private let source: FamilyDataSource
     private let badge: BadgeSetting?
+    private let languageSync: LanguageSync
 
     /// `badge` is where the number of open suggestions is shown on the app icon (nil: nowhere, e.g. previews).
-    init(source: FamilyDataSource, badge: BadgeSetting? = nil) {
+    /// `languageDelayNanoseconds` is how long a language switch waits before the backend is told (tests make it short).
+    init(source: FamilyDataSource, badge: BadgeSetting? = nil, languageDelayNanoseconds: UInt64 = 2_000_000_000) {
         self.source = source
         self.badge = badge
+        self.languageSync = LanguageSync(delayNanoseconds: languageDelayNanoseconds)
     }
 
     /// Number shown on the bell and on the app icon.
@@ -156,13 +159,26 @@ final class InboxViewModel: ObservableObject {
 
     /// Hands the push address of this phone and its language to the backend. Failing is not shown: the app works
     /// without push. The address is kept, so that switching the language can tell the backend again.
-    func registerDevice(token: String, language: AppLanguage = LanguageManager.shared.language) async {
+    /// Returns true if the backend took it.
+    @discardableResult
+    func registerDevice(token: String, language: AppLanguage = LanguageManager.shared.language) async -> Bool {
         PushState.lastToken = token
         do {
             try await source.registerDevice(token: token, language: language.rawValue)
             PushState.registeredAt = Date()
+            languageSync.markSent(token: token, language: language)
+            return true
         } catch {
             PushState.registeredAt = nil
+            return false
+        }
+    }
+
+    /// The person switched the language: the backend hears about it once, after a short wait, and only if it is news.
+    func languageChanged(_ language: AppLanguage) {
+        guard let token = PushState.lastToken else { return }
+        languageSync.languageChanged(token: token, language: language) { [weak self] token, language in
+            await self?.registerDevice(token: token, language: language) ?? false
         }
     }
 }
