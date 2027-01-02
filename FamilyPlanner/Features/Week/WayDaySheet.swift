@@ -102,7 +102,7 @@ struct WayDaySheet: View {
     /// "Nur Dienstag, 24. November"
     private var dayTitle: String {
         guard let date = FormDates.date(fromISO: way.day) else { return tr("Nur an diesem Tag", "Only on this day") }
-        let style = Date.FormatStyle(locale: Locale(identifier: "de_DE")).weekday(.wide).day().month(.wide)
+        let style = Date.FormatStyle(locale: LanguageManager.shared.language.locale).weekday(.wide).day().month(.wide)
         return "\(tr("Nur", "Only")) \(date.formatted(style))"
     }
 

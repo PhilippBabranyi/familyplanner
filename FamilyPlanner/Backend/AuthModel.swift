@@ -69,7 +69,7 @@ final class AuthModel: ObservableObject {
     func signIn(email: String, password: String) async {
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedEmail.isEmpty, !password.isEmpty else {
-            errorMessage = "Bitte E-Mail und Passwort eingeben."
+            errorMessage = tr("Bitte E-Mail und Passwort eingeben.", "Please enter your e-mail and password.")
             return
         }
         isBusy = true

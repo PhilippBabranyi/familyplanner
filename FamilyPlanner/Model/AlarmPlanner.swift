@@ -86,7 +86,8 @@ enum AlarmPlanner {
             result.append(PlannedAlarm(
                 key: "pickup-\(data.child?.id ?? "-")-\(dayText)",
                 fireAt: fire,
-                title: "Zeit zum Losfahren: \(data.pickupLabel) um \(time)"
+                title: tr("Zeit zum Losfahren: \(data.pickupLabel) um \(time)",
+                          "Time to leave: \(data.pickupLabel) at \(time)")
             ))
         }
         return result

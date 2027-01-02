@@ -11,14 +11,19 @@ struct BackupButton: View {
         VStack(alignment: .leading, spacing: 8) {
             if let file {
                 ShareLink(item: file) {
-                    label("Backup sichern", systemImage: "square.and.arrow.up")
+                    label(tr("Backup sichern", "Save backup"), systemImage: "square.and.arrow.up")
                 }
                 .accessibilityIdentifier("backup-share")
             } else {
                 Button {
                     Task { await make() }
                 } label: {
-                    label(working ? "Backup wird erstellt …" : "Backup erstellen", systemImage: "externaldrive")
+                    label(
+                        working
+                            ? tr("Backup wird erstellt …", "Creating backup …")
+                            : tr("Backup erstellen", "Create backup"),
+                        systemImage: "externaldrive"
+                    )
                 }
                 .buttonStyle(.plain)
                 .disabled(working)

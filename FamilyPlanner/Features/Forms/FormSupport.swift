@@ -39,7 +39,7 @@ extension View {
     func softFormStyle() -> some View {
         scrollContentBackground(.hidden)
             .background(Theme.background)
-            .environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.locale, LanguageManager.shared.language.locale)
             // Switches that are on have the green of the app, not the brighter one of the system.
             .tint(Theme.accent)
             .scrollDismissesKeyboard(.interactively)
