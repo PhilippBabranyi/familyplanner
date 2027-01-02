@@ -12,11 +12,11 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Drei Pull Requests warten auf das Zusammenführen: #174 (51), #175 (55), #177 (49b). Danach ein Deploy von `daily-digest`.
+- Pull Request #199 (72): die letzten Deutsch-Reste im englischen Modus. Nur App, kein Deploy.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- Nichts offen.
+- Pull Request #201 (74): Push bei neuen Einträgen und Absagen. Danach Deploy von `daily-digest`. Dann 73 (Push-Texte zweisprachig).
 
 ## Später / erst entscheiden
 
@@ -49,35 +49,29 @@ Stand: nichts gebaut. Der Text-Eingang und das Diktat von der Uhr existieren sch
 In einem Satz: Auch andere Familien könnten die App nutzen, ohne dass jemand die Daten der anderen sieht.
 Gemeint: Fremde Familien, komplett voneinander getrennt, nutzen dieselbe App. Zuerst Stufe A (wenige bekannte Familien,
 kostenlos, per TestFlight-Einladung). Stufe B (App Store) wird dabei nicht verbaut.
-Stand: Bestandsaufnahme gemacht, siehe `docs/MEHRERE-FAMILIEN.md`. Die Trennung per RLS steht grundsätzlich; offen sind
-vor allem Tests mit zwei Familien für die Server-Funktionen, ein Limit pro Familie, Einladung und Löschung/Export,
-und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Entscheidung des Eigentümers vor dem Bauen.
-
-**68 · Security-Check: GitHub-Actions auf feste Commits festnageln (M2)**
-Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M2).
-Die Abläufe nutzen veränderliche Marken (`@v4` usw.). Auf feste Commit-Stände pinnen, damit kein fremder
-Action-Code ungefragt in die CI kommt. Kleiner PR, keine Verhaltensänderung. Stand: erledigt mit PR #187.
-
-**69 · Security-Check: Mail-Eingang pro Familie begrenzen (M3)**
-Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M3).
-Der Text-Eingang hat ein Stundenlimit (30/h), der Mail-Eingang nicht. Bei mehreren Familien treibt ein außer
-Kontrolle geratenes Postfach sonst KI-Kosten. Pro Familie ein Stundenlimit auch beim Mail-Eingang. Optional dazu:
-Mailbox-Token und Digest-Secret wechselbar machen (Rotation/Ablauf). Das Limit ist der wichtige Teil – Code plus
-kleiner Test. Nötig vor mehreren Familien (Stufe A). Stand: erledigt mit PR #188 (deployt 01.01.2027); das
-Stundenlimit beim Mail-Eingang steht. Die optionale Token-/Secret-Rotation bleibt offen.
-
-**70 · Security-Check: Status-Zeile pro Familie (M4)**
-Quelle: Security- und Datenschutz-Check vom 31.12.2026 (Finding M4).
-`digest_status` ist eine einzige globale Zeile, die jede angemeldete Person jeder Familie lesen kann (inklusive
-technischem Fehlertext). Pro Familie führen oder nur für Admins sichtbar, und sicherstellen, dass im Fehlertext
-nie Inhalte landen, nur technische Angaben. Migration plus kleine Funktionsänderung. Stand: erledigt mit PR #189
-(deployt 01.01.2027): Der Fehlertext enthält nur noch eine technische Kategorie, nie Inhalte. Die Zeile bleibt
-gemeinsam (die App zeigt nur Zeitpunkte, keinen Text), daher wurde sie nicht pro Familie aufgeteilt.
+Stand (02.01.2027): Bestandsaufnahme in `docs/MEHRERE-FAMILIEN.md`. Erledigt: Tests mit zwei Familien (#179, #181),
+Protokoll 90 Tage und Löschen mit der Familie (#180), Login gehärtet, Limit pro Familie beim Mail-Eingang (#188),
+keine Fehlertexte im Digest (#189), Zugriffe der CI festgenagelt (#187). Offen: Supabase Pro, Konto löschen und Datenexport
+in der App, Schutz vor bekannten Passwörtern, Einladung und Anlegen neuer Familien ohne Handarbeit, Zeitzone pro Familie
+und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Neue Familien legt der Eigentümer vorerst von Hand an.
 
 > Aus demselben Security-Check (31.12.2026) sind bereits erledigt: H3 (Trennungstests, PR #179),
 > H1 (Protokoll 90 Tage + Löschen mit der Familie, PR #180) und M1 (Login gehärtet). H2 (Repo privat) ist
 > zurückgestellt: Seit 01.01.2027 ist das Repo wegen der Actions-Minuten wieder öffentlich. Offen bleibt außerdem M5
 > (Supabase Pro, Konto-Löschung und Datenexport, leaked-password-Schutz), das zum Thema „mehrere Familien" (39) gehört.
+
+**73 · Push-Nachrichten zweisprachig**
+In einem Satz: Morgen-, Abend- und Sonntagsmeldung kommen in der Sprache, die auf dem jeweiligen Gerät eingestellt ist.
+Die App ist zweisprachig (72), die Meldungen vom Server noch nicht. Entschieden: Die Sprache gilt pro Gerät. Das Gerät meldet
+sie beim Anmelden für Push (neue Spalte an `device_tokens`, `register_device` nimmt sie entgegen), `daily-digest` baut die
+Texte je Sprache. Braucht eine Datenbank-Änderung und einen Deploy, beides erst auf das Wort des Eigentümers. Stand: nichts gebaut.
+
+**74 · Push bei neuen Einträgen und Absagen**
+In einem Satz: Jede neue Aufgabe und jeder neue Termin geht als Push an die anderen; eine Absage geht an die Person, der der Termin gehört.
+Entschieden am 02.01.2027: Neue Einträge melden sich immer bei allen außer dem, der sie anlegt, auch wenn sie für einen selbst
+oder für die Familie sind (Wunsch der Partnerin). Sagt jemand einen Termin einer anderen Person ab, bekommt diese Person
+eine Meldung; sagt man den eigenen ab, kommt keine (es erscheint in der eigenen Glocke). Stand: Pull Request #201 (nur
+`daily-digest`, kein SQL), danach Deploy auf das Wort des Eigentümers.
 
 **10 · „Frag die Familie" (Family Brain)**
 In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.
@@ -149,6 +143,11 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 
 ## Erledigt
 
+- **72** Zweisprachige App (#191 bis #198, #199): Deutsch bleibt Standard, Englisch per Schalter oben links auf Home, gespeichert pro
+  Gerät. Alle Seiten, Formulare, Widgets, Uhr, Glocke, Kontakte-Import, Datum, Wochentage und Fehlermeldungen folgen der Sprache.
+  Bewusst deutsch bleiben die Supermarkt-Überschriften und die deutschen Suchwörter für Einheiten und Warengruppen. Push-Texte: siehe 73.
+- **68, 69, 70** Security-Check M2, M3, M4: GitHub-Actions auf feste Commits gepinnt (#187); Stundenlimit pro Familie beim
+  Mail-Eingang (#188, deployt; Token-Rotation bleibt offen); Digest-Status ohne Fehlertext (#189, deployt).
 - **71** Absagen und Verschiebungen erkennen: Steht in einer Mail, einem Text oder Foto, dass ein vorhandener Termin ausfällt
   oder verlegt ist, schlägt die Glocke „Fällt aus" bzw. „Verschieben" vor statt eines zweiten Eintrags. Bei einer Serie
   ändert sich nur der eine Tag. An die KI gehen dafür Tag, Uhrzeit und Titel der nächsten fünf Wochen. Kein SQL. Erst der
