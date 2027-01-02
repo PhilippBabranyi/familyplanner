@@ -76,6 +76,7 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] Push Anlässe: Geburtstag, Gedenktag, Jahrestag (Stufe 2 Teil 1, #204). Der Titel der Geschenk-Aufgabe bleibt deutsch: Es ist eine gemeinsame Aufgabe in der Datenbank, kein Push an ein Gerät.
 - [x] Push Erinnerungen: Aufgaben (Vorabend, überfällig), Termine, Abholung, Wegbringen, „Gleich geht's los" (Stufe 2 Teil 1, #204)
 - [x] Push Monatsrückblick (Stufe 2 Teil 1, #204)
+- [ ] App: Sprachwechsel nur einmal an den Server melden (kurz warten, bis der Nutzer fertig umgeschaltet hat, und nur senden, wenn sich die Sprache wirklich geändert hat), damit schnelles Hin- und Herschalten keine Anfragen häuft und die zuletzt gewählte Sprache gewinnt
 - [ ] Push Morgen-, Abend- und Sonntagsmeldung (größter Teil: `digest.ts`), mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen
 - [ ] Push Vorschläge in der Glocke (`mail-intake`, `text-intake`, `badge-sync` Text auf dem Symbol), Fehlermeldungen der Diktat-Funktion
 - [ ] Wetter: Ortssuche und Beschreibungen (`weather.ts`, bisher `language=de`)
