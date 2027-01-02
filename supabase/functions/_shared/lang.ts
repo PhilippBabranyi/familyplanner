@@ -22,6 +22,16 @@ export function groupByLanguage(tokens: string[], languages: Record<string, Lang
   return groups;
 }
 
+/**
+ * The language for things that belong to the whole family (summaries of mails): English only if the family has
+ * phones and every one of them is English; otherwise German. A failing look-up means German.
+ */
+export async function familyLanguage(tokens: string[], store: LanguageStore): Promise<Lang> {
+  if (tokens.length === 0) return "de";
+  const languages: Record<string, Lang> = await store.loadDeviceLanguages?.(tokens).catch(() => ({})) ?? {};
+  return tokens.every((token) => parseLang(languages[token]) === "en") ? "en" : "de";
+}
+
 /** What `sendByLanguage` needs from a store: the languages (an extra) and the way to forget dead addresses. */
 export interface LanguageStore {
   loadDeviceLanguages?(tokens: string[]): Promise<Record<string, Lang>>;

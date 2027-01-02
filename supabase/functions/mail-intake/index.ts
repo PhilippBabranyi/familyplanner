@@ -14,7 +14,7 @@
 
 import { type Appointment, loadAppointments } from "../_shared/appointments.ts";
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
-import { type Lang, parseLang, sendByLanguage } from "../_shared/lang.ts";
+import { familyLanguage, type Lang, parseLang, sendByLanguage } from "../_shared/lang.ts";
 import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
 
 export interface IntakeItem {
@@ -201,6 +201,12 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
       const context = fresh.length > 0 ? await store.loadContext(mailbox.familyId) : "";
       const today = deps.today();
       const appointments = fresh.length > 0 ? await store.loadAppointments(mailbox.familyId, today) : [];
+      // Summaries are written once for the whole family: English only if all of its phones are English.
+      const language = fresh.length > 0
+        ? await store.loadDeviceTokens(mailbox.familyId).then((tokens) => familyLanguage(tokens, store)).catch(() =>
+          "de" as Lang
+        )
+        : "de";
 
       // A failed analysis (API down, quota) leaves the mail out, so the script sends it again next time.
       const analyzed = await mapLimited(fresh, ANALYSIS_CONCURRENCY, async (item): Promise<AnalyzedItem[] | null> => {
@@ -213,6 +219,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
             context,
             today,
             appointments,
+            language,
           });
           // The text has served its purpose; it must not travel any further.
           return suggestions.map((suggestion, position) => ({ item: { ...item, body: "" }, suggestion, position }));

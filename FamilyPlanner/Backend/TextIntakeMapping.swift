@@ -7,7 +7,18 @@ struct TextIntakeAnswer: Decodable {
     let nothingToDo: Bool
 }
 
-/// The body for a photo: the picture as base64, nothing else.
+/// The body for a dictated or pasted text. `language` is the language of the app: the summaries come back in it.
+struct TextIntakeBody: Encodable {
+    let text: String
+    let language: String
+
+    init(text: String, language: String = LanguageManager.shared.language.rawValue) {
+        self.text = text
+        self.language = language
+    }
+}
+
+/// The body for a photo: the picture as base64. A photo of a document also carries the language of the app.
 struct PhotoIntakeBody: Encodable {
     struct Image: Encodable {
         let mediaType: String
@@ -29,8 +40,9 @@ struct PhotoIntakeBody: Encodable {
 
 extension SupabaseDataSource {
     func submitPhoto(_ jpeg: Data) async throws -> TextIntakeResult {
+        let body = PhotoIntakeBody(jpeg: jpeg, language: LanguageManager.shared.language.rawValue)
         let answer: TextIntakeAnswer = try await client.functions.invoke(
-            "text-intake", options: FunctionInvokeOptions(body: PhotoIntakeBody(jpeg: jpeg))
+            "text-intake", options: FunctionInvokeOptions(body: body)
         )
         return answer.nothingToDo ? .nothingToDo : .saved(answer.saved)
     }
@@ -52,7 +64,7 @@ extension SupabaseDataSource {
 
     func submitText(_ text: String) async throws -> TextIntakeResult {
         let answer: TextIntakeAnswer = try await client.functions.invoke(
-            "text-intake", options: FunctionInvokeOptions(body: ["text": text])
+            "text-intake", options: FunctionInvokeOptions(body: TextIntakeBody(text: text))
         )
         return answer.nothingToDo ? .nothingToDo : .saved(answer.saved)
     }

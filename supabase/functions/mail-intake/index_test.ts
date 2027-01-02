@@ -384,3 +384,36 @@ Deno.test("dead English phones are forgotten too", async () => {
   await handleRequest(request({ action: "items", items: [validItem] }), deps(store, undefined, push));
   assertEquals(calls.deleted, ["phone-en"]);
 });
+
+Deno.test("the summaries are English only if every phone of the family is English", async () => {
+  const seen: (string | undefined)[] = [];
+  const analyze: Analyzer = (input) => {
+    seen.push(input.language);
+    return Promise.resolve([suggestion]);
+  };
+  const english = fakeStore({
+    loadDeviceTokens: () => Promise.resolve(["phone-en", "phone-en2"]),
+    loadDeviceLanguages: () => Promise.resolve({ "phone-en": "en", "phone-en2": "en" }),
+  });
+  await handleRequest(request({ action: "items", items: [validItem] }), deps(english.store, analyze));
+  const mixed = fakeStore({
+    loadDeviceTokens: () => Promise.resolve(["phone-en", "phone-de"]),
+    loadDeviceLanguages: () => Promise.resolve({ "phone-en": "en", "phone-de": "de" }),
+  });
+  await handleRequest(request({ action: "items", items: [validItem] }), deps(mixed.store, analyze));
+  const unknown = fakeStore({ loadDeviceLanguages: undefined });
+  await handleRequest(request({ action: "items", items: [validItem] }), deps(unknown.store, analyze));
+  assertEquals(seen, ["en", "de", "de"]);
+});
+
+Deno.test("a failing look-up of the phones does not stop the analysis, the summary is German", async () => {
+  const seen: (string | undefined)[] = [];
+  const analyze: Analyzer = (input) => {
+    seen.push(input.language);
+    return Promise.resolve([suggestion]);
+  };
+  const { store, calls } = fakeStore({ loadDeviceTokens: () => Promise.reject(new Error("down")) });
+  await handleRequest(request({ action: "items", items: [validItem] }), deps(store, analyze));
+  assertEquals(seen, ["de"]);
+  assertEquals(calls.saved.length, 1);
+});
