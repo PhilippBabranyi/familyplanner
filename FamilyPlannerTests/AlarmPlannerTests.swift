@@ -97,6 +97,13 @@ final class AlarmPlannerTests: XCTestCase {
         XCTAssertEqual(alarms.first?.title, "Zeit zum Losfahren: Abholung Kim um 15:20")
     }
 
+    func testThePickupAlarmReadsEnglishInEnglish() {
+        LanguageManager.shared.language = .en
+        defer { LanguageManager.shared.language = .de }
+        let alarms = plan(pickupData(driver: "alex"))
+        XCTAssertEqual(alarms.first?.title, "Time to leave: Pickup Kim at 15:20")
+    }
+
     func testThePersonWhoDoesNotPickUpGetsNothing() {
         XCTAssertTrue(plan(pickupData(driver: "sam")).isEmpty)
         XCTAssertTrue(plan(pickupData(driver: nil)).isEmpty)

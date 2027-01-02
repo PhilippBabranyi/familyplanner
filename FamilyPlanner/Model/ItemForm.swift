@@ -54,7 +54,10 @@ struct ItemForm {
     /// The days that are one tap away: today and tomorrow.
     static func quickDays(today: Date) -> [QuickDay] {
         let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today) ?? today
-        return [QuickDay(title: "Heute", date: today), QuickDay(title: "Morgen", date: tomorrow)]
+        return [
+            QuickDay(title: tr("Heute", "Today"), date: today),
+            QuickDay(title: tr("Morgen", "Tomorrow"), date: tomorrow)
+        ]
     }
 
     func isOn(_ day: QuickDay) -> Bool { FormDates.iso(date) == FormDates.iso(day.date) }

@@ -31,7 +31,7 @@ enum DigestAlert {
 
     private static func since(_ date: Date, now: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = LanguageManager.shared.language.locale
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: now)
     }

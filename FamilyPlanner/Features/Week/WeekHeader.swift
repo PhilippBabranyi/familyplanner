@@ -179,7 +179,7 @@ struct WeekDateSheet: View {
             .datePickerStyle(.graphical)
             .labelsHidden()
             .tint(Theme.accent)
-            .environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.locale, LanguageManager.shared.language.locale)
             .padding()
             .presentationDetents([.medium])
             .presentationBackground(Theme.background)

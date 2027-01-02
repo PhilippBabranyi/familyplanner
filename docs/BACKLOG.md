@@ -13,12 +13,12 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 ## In Arbeit
 
 - Pull Request #202 (73, Stufe 1): Push-Sprache, Grundlage. Wartet auf den iOS-Lauf; danach SQL `20270102150000_device_language.sql` auf das Wort des Eigentümers.
-- Pull Request #204 (73, Stufe 2, Teil 1): kleine Push-Meldungen auf Englisch (Anlässe, Erinnerungen, Monatsrückblick). Nur `daily-digest`, kein SQL, Deploy auf das Wort des Eigentümers.
+- Pull Request #204 (73, Stufe 2, Teil 1): kleine Push-Meldungen auf Englisch (Anlässe, Erinnerungen, Monatsrückblick). In #202 hineingemerged.
+- Pull Request #205 (73, Stufe 2, Teil 2): Morgen-, Abend- und Sonntagsmeldung, Wetter und Familienrat auf Englisch. Nur `daily-digest`, kein SQL, Deploy auf das Wort des Eigentümers.
+- Pull Request #206 (73, Stufe 2, Teil 3): Push „Neue Vorschläge" aus `mail-intake` und `text-intake` auf Englisch. Kein SQL, Deploy beider Funktionen auf das Wort des Eigentümers.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- 73 Stufe 2, Teil 2: Morgen-, Abend- und Sonntagsmeldung mit Wetter (`digest.ts`, `week.ts`, `weather.ts`).
-- 73 Stufe 2, Teil 3: Vorschläge in der Glocke und Fehlermeldungen (`_shared/push.ts`, `mail-intake`, `text-intake`, `badge-sync`).
 - 75: Supermarkt-Überschriften zweisprachig (der Eigentümer findet es so noch nicht rund).
 
 ## Später / erst entscheiden
@@ -77,9 +77,9 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] Push Erinnerungen: Aufgaben (Vorabend, überfällig), Termine, Abholung, Wegbringen, „Gleich geht's los" (Stufe 2 Teil 1, #204)
 - [x] Push Monatsrückblick (Stufe 2 Teil 1, #204)
 - [x] App: Sprachwechsel wird nur einmal an den Server gemeldet (2 Sekunden warten, nur senden, wenn es Neuigkeit ist) und die App meldet sich auch an, wenn das SQL noch fehlt (Reihenfolge SQL und TestFlight egal) (Pull Request #207)
-- [ ] Push Morgen-, Abend- und Sonntagsmeldung (größter Teil: `digest.ts`), mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen
-- [ ] Push Vorschläge in der Glocke (`mail-intake`, `text-intake`, `badge-sync` Text auf dem Symbol), Fehlermeldungen der Diktat-Funktion
-- [ ] Wetter: Ortssuche und Beschreibungen (`weather.ts`, bisher `language=de`)
+- [x] Push Morgen-, Abend- und Sonntagsmeldung mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen (Stufe 2 Teil 2, Pull Request #205)
+- [x] Push Vorschläge in der Glocke aus `mail-intake` und `text-intake` (Stufe 2 Teil 3, Pull Request #206). `badge-sync` schickt nur die Zahl auf dem Symbol, ohne Text. Die Fehlercodes der Diktat-Funktion sind Maschinencodes, die die App nicht anzeigt.
+- [x] Wetter: Beschreibungen in beiden Sprachen (Stufe 2 Teil 2). Die Ortssuche (`language=de` bei Open-Meteo) bleibt: Sie findet nur den Ort und erscheint in keinem Text.
 - [ ] Deploy `daily-digest`, `mail-intake`, `text-intake` nach jeder Stufe auf das Wort des Eigentümers
 - Vorerst deutsch, später prüfen (Punkt 75): Supermarkt-Überschriften. Deutsch bleiben die Suchwörter für Einheiten und Warengruppen.
 - Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.

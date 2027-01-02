@@ -109,8 +109,9 @@ language column and sends German).
 
 `lang.ts` splits the push addresses of a person by language, so one person with a German and an English phone gets
 each push in the right language. Done so far: new entries and cancelled appointments (`entries.ts`), the reminders (pickup, drop-off,
-appointments, tasks, leaving the house), occasions and the monthly recap. The morning, evening and Sunday push and
-the rest are still German; the list of what is left is in `docs/BACKLOG.md`, item 73.
+appointments, tasks, leaving the house), occasions and the monthly recap, and the morning, evening and Sunday push with the weather and family council
+lines. The suggestion push of `mail-intake` and `text-intake` uses the same language per device (`_shared/lang.ts`).
+Nothing on the server side is German-only any more; the list of what is left is in `docs/BACKLOG.md`, item 73.
 
 ## Monthly recap
 

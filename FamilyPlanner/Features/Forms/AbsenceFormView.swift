@@ -269,7 +269,7 @@ private struct AffectedAppointmentsList: View {
 
     private static func dayText(_ iso: String) -> String {
         guard let date = FormDates.date(fromISO: iso) else { return iso }
-        let style = Date.FormatStyle(locale: Locale(identifier: "de_DE"))
+        let style = Date.FormatStyle(locale: LanguageManager.shared.language.locale)
             .weekday(.abbreviated).day().month(.abbreviated)
         return date.formatted(style)
     }

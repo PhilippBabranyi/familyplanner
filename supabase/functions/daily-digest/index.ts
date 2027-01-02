@@ -50,10 +50,11 @@ import { type ApnsConfig, createApnsSender, type PushMessage, type PushSender } 
 import {
   addRain,
   fetchWeather,
-  homeWeatherLine,
+  homeWeather,
   type Place,
   placeNamed,
   type WeatherLookup,
+  weatherLine,
   weekWeatherLine,
 } from "./weather.ts";
 
@@ -200,33 +201,37 @@ async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Depend
     // On Sunday evening the push looks at the whole week; tapping it opens Monday.
     const week = slot === "evening" && clock.weekday === 7;
     const day = targetDate(slot, clock.date);
-    let content;
+    // Everything that needs the network or the database is fetched once; the wording is made per language.
+    let content: (lang: Lang) => { title: string; body: string; badge?: number };
     if (week) {
       const plans = weekAhead(data, clock.date);
       const places = await deps.store.loadPlaces(familyId).catch(() => []);
       const home = placeNamed(places, "Zuhause");
       const forecast = home && deps.weather
         ? await Promise.all(plans.map(async (plan) => ({
-          name: dayName(plan),
+          plan,
           weather: await deps.weather!(home.search, plan.date).catch(() => null),
         })))
         : [];
       const occasions = await deps.store.loadOccasions?.(familyId).catch(() => []) ?? [];
       const council = await weekCouncilLines(familyId, clock.date, data, plans[0]?.overdue ?? 0, deps);
-      content = buildWeekDigest(
-        plans, deps.random, data.absences ?? [], weekWeatherLine(forecast), weekOccasionLines(occasions, plans),
-        council,
-      );
+      // One random title per run, the same position in every language.
+      const roll = (deps.random ?? Math.random)();
+      content = (lang) =>
+        buildWeekDigest(
+          plans, () => roll, data.absences ?? [],
+          weekWeatherLine(forecast.map((entry) => ({ name: dayName(entry.plan, lang), weather: entry.weather })), lang),
+          weekOccasionLines(occasions, plans, lang), council(lang), lang,
+        );
     } else {
       const places = await deps.store.loadPlaces(familyId).catch(() => []);
       const plan = await addRain(planDay(data, day), places, deps.weather);
-      content = buildDigest(slot, plan, deps.random, await homeWeatherLine(places, deps.weather, day));
+      const weather = await homeWeather(places, deps.weather, day);
+      const roll = (deps.random ?? Math.random)();
+      content = (lang) => buildDigest(slot, plan, () => roll, weatherLine(weather, lang), lang);
     }
-    const message = { ...content, day };
     const tokens = await tokensFor(deps, familyId, slot);
-    if (tokens.length === 0) return true;
-    const { invalid } = await deps.push(tokens, message);
-    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+    await pushLocalized(deps, tokens, (lang) => ({ ...content(lang), day }));
     return true;
   } catch (error) {
     await deps.store.releaseSlot(familyId, clock.date, slot);
@@ -244,16 +249,17 @@ async function weekCouncilLines(
   data: FamilyData,
   overdue: number,
   deps: Dependencies,
-): Promise<string[]> {
+): Promise<(lang: Lang) => string[]> {
   try {
     const suggestions = await deps.store.countSuggestions?.(familyId).catch(() => 0) ?? 0;
     const done = await deps.store.loadRecapData(familyId, lookbackRange(today)).then((r) => r.finished.length)
       .catch(() => 0);
     const behind = weekBehind(data, today);
-    return [councilLine(suggestions, overdue), lookbackLine({ tasksDone: done, ...behind })]
-      .filter((line): line is string => line !== null);
+    return (lang) =>
+      [councilLine(suggestions, overdue, lang), lookbackLine({ tasksDone: done, ...behind }, lang)]
+        .filter((line): line is string => line !== null);
   } catch {
-    return [];
+    return () => [];
   }
 }
 

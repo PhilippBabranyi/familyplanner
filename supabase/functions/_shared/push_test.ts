@@ -124,3 +124,29 @@ Deno.test("a silent message only changes the number on the icon: no banner and n
   assertEquals(bodies[1], { aps: { badge: 0 } }, "zero clears the number");
 });
 
+
+Deno.test("the suggestion push reads English for an English phone", () => {
+  assertEquals(buildPushMessage([task], 3, () => 0, "en"), {
+    title: "📝 New task on its way",
+    body: "Costume day. Tap to review, accept or swipe away.",
+    badge: 3,
+  });
+  assertEquals(buildPushMessage([event], 1, () => 0, "en").title, "📅 An appointment is on its way");
+  assertEquals(buildPushMessage([task, event], 5, () => 0, "en"), {
+    title: "🐣 Freshly hatched: new suggestions",
+    body: "2 new suggestions are waiting for you. Take a quick look in the bell!",
+    badge: 5,
+  });
+});
+
+Deno.test("a cancellation and a reschedule are named in English", () => {
+  assertEquals(buildPushMessage([{ ...event, kind: "cancel" }], 1, () => 0, "en").title, "🔁 Cancellation detected");
+  assertEquals(buildPushMessage([{ ...event, kind: "move" }], 1, () => 0, "en").title, "🔁 Reschedule detected");
+});
+
+Deno.test("German is the default and the random pick is the same position in both languages", () => {
+  assertEquals(buildPushMessage([task], 1, () => 0), buildPushMessage([task], 1, () => 0, "de"));
+  assertEquals(buildPushMessage([task], 1, () => 0).title, "📝 Neue Aufgabe im Anflug");
+  assertEquals(buildPushMessage([task], 1, () => 0.99, "en").title, "🧠 Mental load lifted: suggestion waiting");
+  assertEquals(buildPushMessage([task], 1, () => 0.99).title, "🧠 Mental Load abgenommen: Vorschlag wartet");
+});

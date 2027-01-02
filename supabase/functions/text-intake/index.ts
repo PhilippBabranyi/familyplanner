@@ -11,6 +11,7 @@
 
 import { type Appointment, loadAppointments } from "../_shared/appointments.ts";
 import { type Analyzer, createAnthropicAnalyzer, type Suggestion } from "../_shared/analyze.ts";
+import { type Lang, parseLang, sendByLanguage } from "../_shared/lang.ts";
 import { createListSorter, type ListSorter, MAX_SORT_ITEMS, type SortItem } from "../_shared/listsort.ts";
 import { createRecipeReader, type RecipeReader } from "../_shared/recipe.ts";
 import { type ApnsConfig, buildPushMessage, createApnsSender, type PushSender } from "../_shared/push.ts";
@@ -44,6 +45,8 @@ export interface Store {
   saveItems(rows: NewRow[]): Promise<number>;
   /** Push addresses of the phones of this one person. */
   loadDeviceTokens(userId: string): Promise<string[]>;
+  /** The language of the phones by push address. An extra: missing in older fakes and before its migration. */
+  loadDeviceLanguages?(tokens: string[]): Promise<Record<string, Lang>>;
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** How many suggestions of the family are still open: the number on the app icon. */
   countOpenSuggestions(familyId: string): Promise<number>;
@@ -90,8 +93,11 @@ async function notifySender(person: Person, useful: Suggestion[], deps: Dependen
     const tokens = await deps.store.loadDeviceTokens(person.userId);
     if (tokens.length === 0) return;
     const open = await deps.store.countOpenSuggestions(person.familyId);
-    const { invalid } = await deps.push(tokens, buildPushMessage(useful, Math.max(open, useful.length)));
-    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+    const roll = Math.random();
+    await sendByLanguage(
+      tokens, deps.store, deps.push,
+      (lang) => buildPushMessage(useful, Math.max(open, useful.length), () => roll, lang),
+    );
   } catch (error) {
     console.error("notify failed", error instanceof Error ? error.message : "unknown error");
   }
@@ -221,6 +227,13 @@ async function createStore(): Promise<Store> {
       const { data, error } = await client.from("device_tokens").select("token").eq("user_id", userId);
       if (error) throw new Error(error.message);
       return (data ?? []).map((row) => row.token as string);
+    },
+    async loadDeviceLanguages(tokens) {
+      const { data, error } = await client.from("device_tokens").select("token,language").in("token", tokens);
+      // Before the SQL for the language has been run every phone is German.
+      if (error && error.code === "42703") return {};
+      if (error) throw new Error(error.message);
+      return Object.fromEntries((data ?? []).map((row) => [row.token as string, parseLang(row.language)]));
     },
     async deleteDeviceTokens(tokens) {
       const { error } = await client.from("device_tokens").delete().in("token", tokens);
