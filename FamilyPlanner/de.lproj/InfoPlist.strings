@@ -1,0 +1,3 @@
+"NSAlarmKitUsageDescription" = "Der Familienplaner stellt Wecker für Termine, Aufgaben und den Pickup, wenn du sie einschaltest.";
+"NSContactsUsageDescription" = "Der Familienplaner liest die Geburtstage aus deinen Kontakten, nur wenn du sie importieren willst.";
+"NSCameraUsageDescription" = "Der Familienplaner fotografiert Einladungen und Briefe, damit die KI Termine und Aufgaben vorschlägt.";

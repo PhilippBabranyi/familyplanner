@@ -1,6 +1,9 @@
 name: FamilyPlanner
 options:
   bundleIdPrefix: de.babranyi
+  # The texts in the code are German first; the system's permission questions come in German and English
+  # (`InfoPlist.strings` in `de.lproj` and `en.lproj` of the app).
+  developmentLanguage: de
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true

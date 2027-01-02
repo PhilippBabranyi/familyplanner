@@ -24,6 +24,18 @@ Everything committed here is visible to the world, forever (including history).
 
 ## Working rules
 
+- **Everything is built, maintained and updated in German AND English, always.** Every new dialog, page, form, error
+  text, push text, widget text and every change to one is written in both languages from the start, in the same PR:
+  - App texts go through `tr(de, en)`; never a bare German literal in the UI. Dates, numbers and units follow the
+    language (`AppLanguage.locale`).
+  - The system's own questions (camera, contacts, alarms, ...) are added to `InfoPlist.strings` in `de.lproj` and
+    `en.lproj`; they follow the device language.
+  - Server texts (push, summaries, recipe reader, analyzer) are written per language (`Lang`), the language comes from
+    the device (`device_tokens.language`) or the app; unknown means German. A shared row (one task for the whole
+    family) is English only if every phone of the family is English.
+  - Stored keys stay German (e.g. the shopping headings); only the display is translated (`ListHeading`).
+  - Tests check both languages (a test that only checks German proves half). When a text changes, the other language
+    changes in the same commit; the backlog and docs are updated in both languages where they are user-facing.
 - Every feature and every bug fix comes with tests. A PR without tests is not finished.
 - No bug fix without a failing test first: write a test that reproduces the bug and is red, then fix until it is green, so the bug cannot return unnoticed. Every found bug leaves a test behind.
 - Tests come from the behaviour the owner describes in plain words (e.g. "if nobody is entered as driver, the morning push says so"), not from reading the code. A test that only confirms what the code already does proves nothing.

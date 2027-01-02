@@ -41,8 +41,8 @@ struct TodayWidget: Widget {
             TodayWidgetView(entry: entry)
                 .containerBackground(WidgetTheme.background, for: .widget)
         }
-        .configurationDisplayName("Heute")
-        .description("Termine, Aufgaben und Abholung von heute.")
+        .configurationDisplayName(tr("Heute", "Today"))
+        .description(tr("Termine, Aufgaben und Abholung von heute.", "Today's appointments, tasks and pickups."))
         .supportedFamilies([
             .systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular
         ])

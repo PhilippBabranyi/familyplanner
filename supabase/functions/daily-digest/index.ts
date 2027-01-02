@@ -34,6 +34,7 @@ import {
   targetDate,
 } from "./digest.ts";
 import { cancelEntry, entryPushes, type Member, type NewEntry } from "./entries.ts";
+import { familyLanguage } from "../_shared/lang.ts";
 import { groupByLanguage, type Lang, parseLang, type Text } from "./lang.ts";
 import {
   giftTasks,
@@ -372,7 +373,12 @@ async function makeGiftTasks(familyId: string, clock: Clock, deps: Dependencies)
   const { loadOccasions, claimGiftTask, releaseGiftTask, addTask } = deps.store;
   if (!loadOccasions || !claimGiftTask || !addTask) return 0;
   let made = 0;
-  for (const gift of giftTasks(await loadOccasions(familyId), clock)) {
+  const occasions = await loadOccasions(familyId);
+  if (giftTasks(occasions, clock).length === 0) return 0;
+  // A task is one row for the whole family: English only if every phone of the family is English.
+  const tokens = await deps.store.loadDeviceTokens(familyId).catch(() => [] as string[]);
+  const lang = await familyLanguage(tokens, deps.store).catch(() => "de" as Lang);
+  for (const gift of giftTasks(occasions, clock, lang)) {
     if (!(await claimGiftTask(gift.occasionId, gift.year))) continue;
     try {
       await addTask(familyId, gift.title, gift.dueOn);

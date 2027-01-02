@@ -1051,6 +1051,22 @@ Deno.test("an occasion with a gift task gets the task a week before, once", asyn
   assertEquals(tasksAdded, [{ title: "🎁 Geschenk: Anna Test", dueOn: "2026-12-08" }]);
 });
 
+Deno.test("the gift task is English only if every phone of the family is English", async () => {
+  const english = setup({
+    now: "2026-12-01T07:35:00Z", occasions: [GIFT], tokens: ["a-en", "b-en"], languages: { "a-en": "en", "b-en": "en" },
+  });
+  await call(english.deps);
+  assertEquals(english.tasksAdded, [{ title: "🎁 Gift: Anna Test", dueOn: "2026-12-08" }]);
+  const mixed = setup({
+    now: "2026-12-01T07:35:00Z", occasions: [GIFT], tokens: ["a-en", "b-de"], languages: { "a-en": "en" },
+  });
+  await call(mixed.deps);
+  assertEquals(mixed.tasksAdded, [{ title: "🎁 Geschenk: Anna Test", dueOn: "2026-12-08" }]);
+  const nobody = setup({ now: "2026-12-01T07:35:00Z", occasions: [GIFT], tokens: [] });
+  await call(nobody.deps);
+  assertEquals(nobody.tasksAdded, [{ title: "🎁 Geschenk: Anna Test", dueOn: "2026-12-08" }]);
+});
+
 Deno.test("no gift task is made before the week, without the wish, or for a day of remembrance", async () => {
   const early = setup({ now: "2026-11-30T07:35:00Z", occasions: [GIFT] });
   await call(early.deps);
