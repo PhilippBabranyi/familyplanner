@@ -358,7 +358,7 @@ final class WeekViewModel: ObservableObject {
 
     func deleteHoliday(id: String) async -> Bool {
         let failure = tr("Die Ferien konnten nicht gelöscht werden.", "The holidays could not be deleted.")
-        await change(failure) { try await $0.deleteHoliday(id: id) }
+        return await change(failure) { try await $0.deleteHoliday(id: id) }
     }
 
     /// Removes the messages of the last save, before a new one starts.
