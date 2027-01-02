@@ -16,7 +16,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- 73 Push-Nachrichten zweisprachig und 74 Uhr-Push an die Familie, sobald der Eigentümer das Verhalten gewählt hat.
+- Pull Request #201 (74): Push bei neuen Einträgen und Absagen. Danach Deploy von `daily-digest`. Dann 73 (Push-Texte zweisprachig).
 
 ## Später / erst entscheiden
 
@@ -66,10 +66,12 @@ Die App ist zweisprachig (72), die Meldungen vom Server noch nicht. Entschieden:
 sie beim Anmelden für Push (neue Spalte an `device_tokens`, `register_device` nimmt sie entgegen), `daily-digest` baut die
 Texte je Sprache. Braucht eine Datenbank-Änderung und einen Deploy, beides erst auf das Wort des Eigentümers. Stand: nichts gebaut.
 
-**74 · Uhr-Push bei Absage oder Verschiebung an die Familie**
-In einem Satz: Wenn auf der Uhr ein Termin abgesagt oder verschoben wird, soll die richtige Person benachrichtigt werden.
-Bisher ging die Meldung an den, der die Änderung gemacht hat, statt an die Familie. Ursache ist gefunden; gewünschtes
-Verhalten muss der Eigentümer noch wählen (ganze Familie oder nur Betroffene). Stand: nichts gebaut.
+**74 · Push bei neuen Einträgen und Absagen**
+In einem Satz: Jede neue Aufgabe und jeder neue Termin geht als Push an die anderen; eine Absage geht an die Person, der der Termin gehört.
+Entschieden am 02.01.2027: Neue Einträge melden sich immer bei allen außer dem, der sie anlegt, auch wenn sie für einen selbst
+oder für die Familie sind (Wunsch der Partnerin). Sagt jemand einen Termin einer anderen Person ab, bekommt diese Person
+eine Meldung; sagt man den eigenen ab, kommt keine (es erscheint in der eigenen Glocke). Stand: Pull Request #201 (nur
+`daily-digest`, kein SQL), danach Deploy auf das Wort des Eigentümers.
 
 **10 · „Frag die Familie" (Family Brain)**
 In einem Satz: Ihr tippt eine Frage wie „Wer holt Donnerstag ab?“ und die App antwortet aus euren Daten.
