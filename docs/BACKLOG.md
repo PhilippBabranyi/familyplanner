@@ -78,6 +78,7 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] Wetter: Beschreibungen in beiden Sprachen (Stufe 2 Teil 2). Die Ortssuche (`language=de` bei Open-Meteo) bleibt: Sie findet nur den Ort und erscheint in keinem Text.
 - [x] Systemfragen von iOS (Kamera, Kontakte, Wecker) in beiden Sprachen (`InfoPlist.strings`, folgen der Gerätesprache), Widget-Name und -Beschreibung, Hinweis „Tabelle oder Spalte fehlt" (Pull Request #211)
 - [x] Regel „immer zweisprachig bauen" in CLAUDE.md aufgenommen (Pull Request #211)
+- [x] Mail-Filter: englische Stichwörter für alle Postfächer eingetragen (SQL vom Eigentümer am 2. Januar 2027 ausgeführt). `daily-digest` mit englischem Geschenk-Titel deployed (2. Januar 2027, nach #211). US-Einheiten: nicht gewünscht.
 - [x] SQL `20270102150000_device_language.sql` läuft (2. Januar 2027). Deploy `daily-digest`, `mail-intake`, `text-intake` von main (2. Januar 2027, nach #202, #205, #206). Jede weitere Stufe wieder auf das Wort des Eigentümers.
 - Supermarkt-Überschriften, englische Suchwörter und Rezepte auf Englisch: siehe Punkt 75.
 - Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.
