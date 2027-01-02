@@ -65,7 +65,10 @@ extension AbsencePlanner {
         let days = outside == 1
             ? tr("1 Schultag fällt", "1 school day falls")
             : tr("\(outside) Schultage fallen", "\(outside) school days fall")
-        if inside == 0 { return "\(days) in die Schulzeit, das Kind fehlt dann in der Schule." }
+        if inside == 0 {
+            return tr("\(days) in die Schulzeit, das Kind fehlt dann in der Schule.",
+                      "\(days) in term time, so the child would miss school.")
+        }
         return tr("\(days) in die Schulzeit, der Rest liegt in den Ferien (\(names.joined(separator: ", "))).",
                   "\(days) on school days, the rest in the holidays (\(names.joined(separator: ", "))).")
     }

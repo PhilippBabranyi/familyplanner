@@ -149,4 +149,14 @@ final class AbsenceFollowUpTests: XCTestCase {
         let tasks = try await source.loadTasks().tasks
         XCTAssertEqual(tasks.first { $0.title == "Geschenk" }?.dueOn, "2026-12-24")
     }
+
+    func testTheHintForMissedSchoolDaysIsEnglishInEnglish() {
+        LanguageManager.shared.language = .en
+        defer { LanguageManager.shared.language = .de }
+        let holidays = [holiday("Weihnachtsferien", "2026-12-23", "2027-01-05")]
+        let outside = AbsencePlanner.holidayHint(
+            for: trip("2026-12-14", "2026-12-18"), holidays: holidays, calendar: calendar
+        )
+        XCTAssertEqual(outside, "5 school days fall in term time, so the child would miss school.")
+    }
 }

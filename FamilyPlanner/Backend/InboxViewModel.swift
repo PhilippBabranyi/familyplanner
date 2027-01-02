@@ -58,12 +58,15 @@ final class InboxViewModel: ObservableObject {
         lastTextResult = nil
         let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !trimmed.isEmpty else {
-            pasteMessage = "Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp."
+            pasteMessage = tr("Die Zwischenablage ist leer. Kopiere zuerst eine Nachricht, zum Beispiel in WhatsApp.",
+                              "The clipboard is empty. Copy a message first, for example in WhatsApp.")
             return true
         }
         guard trimmed.count <= Self.maxTextCharacters else {
-            pasteMessage = "Der Text ist zu lang (mehr als \(Self.maxTextCharacters) Zeichen). "
-                + "Kopiere nur die eine Nachricht."
+            pasteMessage = tr("Der Text ist zu lang (mehr als \(Self.maxTextCharacters) Zeichen). "
+                              + "Kopiere nur die eine Nachricht.",
+                              "The text is too long (more than \(Self.maxTextCharacters) characters). "
+                                + "Copy just the one message.")
             return true
         }
         isReadingText = true

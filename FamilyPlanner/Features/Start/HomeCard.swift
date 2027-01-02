@@ -167,11 +167,12 @@ struct HomeCard: View {
 }
 
 extension HomeCard {
-    /// "Mittwoch, 23. Dezember 2026"
+    /// "Mittwoch, 23. Dezember 2026" or "Wednesday, December 23, 2026"
     static func dateTitle(for date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EEEE, d. MMMM yyyy"
+        let german = LanguageManager.shared.language == .de
+        formatter.locale = LanguageManager.shared.language.locale
+        formatter.dateFormat = german ? "EEEE, d. MMMM yyyy" : "EEEE, MMMM d, yyyy"
         return formatter.string(from: date)
     }
 }

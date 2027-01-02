@@ -98,9 +98,9 @@ enum TaskFilter: Hashable {
 
     var title: String {
         switch self {
-        case .everyone: return "Alle"
+        case .everyone: return tr("Alle", "All")
         case .person(let name): return name
-        case .nobody: return "Niemand"
+        case .nobody: return tr("Niemand", "Nobody")
         }
     }
 

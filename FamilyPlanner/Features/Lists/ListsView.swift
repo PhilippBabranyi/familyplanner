@@ -59,7 +59,7 @@ struct ListsView: View {
             ForEach(model.openLists) { list in listRow(list) }
             if !model.archivedLists.isEmpty {
                 FoldHeader(
-                    title: "Archiv", id: "lists-archive-header", count: model.archivedLists.count,
+                    title: tr("Archiv", "Archive"), id: "lists-archive-header", count: model.archivedLists.count,
                     folded: !showsArchive
                 ) { withAnimation { showsArchive.toggle() } }
                 .listCard(top: 10)
