@@ -72,8 +72,8 @@ final class AppTextLanguageTests: XCTestCase {
         let birthday = Occasion(
             id: "o", name: "Sam", kind: .birthday, month: 1, day: 1, year: 1990, remindDays: 7
         )
-        let on = WeekBuilder.date(fromISO: "2030-01-01") ?? Date()
-        XCTAssertEqual(birthday.label(on: on), "Birthday, turns 40")
+        let onDate = WeekBuilder.date(fromISO: "2030-01-01") ?? Date()
+        XCTAssertEqual(birthday.label(on: onDate), "Birthday, turns 40")
     }
 
     func testOccasionLabelStaysGermanByDefault() {
@@ -81,7 +81,7 @@ final class AppTextLanguageTests: XCTestCase {
         let birthday = Occasion(
             id: "o", name: "Sam", kind: .birthday, month: 1, day: 1, year: 1990, remindDays: 7
         )
-        let on = WeekBuilder.date(fromISO: "2030-01-01") ?? Date()
-        XCTAssertEqual(birthday.label(on: on), "Geburtstag, 40 Jahre")
+        let onDate = WeekBuilder.date(fromISO: "2030-01-01") ?? Date()
+        XCTAssertEqual(birthday.label(on: onDate), "Geburtstag, 40 Jahre")
     }
 }

@@ -74,7 +74,9 @@ struct DayWeather: Equatable, Codable {
         }
         switch kind {
         case .frost: return tr("🥶 \(range), Frost – warm anziehen", "🥶 \(range), frost – dress warm")
-        case .heat: return tr("🥵 \(range), heiß – Sonnencreme und Wasser mitgeben", "🥵 \(range), hot – pack sunscreen and water")
+        case .heat:
+            return tr("🥵 \(range), heiß – Sonnencreme und Wasser mitgeben",
+                      "🥵 \(range), hot – pack sunscreen and water")
         default: return tr("🌤️ \(range), trocken", "🌤️ \(range), dry")
         }
     }
@@ -82,8 +84,12 @@ struct DayWeather: Equatable, Codable {
     /// The same hint for the app, without the advice for the pickups: "☔ 4° bis 8°, Regen ab 14 Uhr".
     var appLine: String {
         let rainy = rainyDayHours
-        if rainy.count >= Self.wholeDayHours { return tr("☔ \(range), den ganzen Tag Regen", "☔ \(range), rain all day") }
-        if let first = rainy.first { return tr("☔ \(range), Regen ab \(first.hour) Uhr", "☔ \(range), rain from \(first.hour):00") }
+        if rainy.count >= Self.wholeDayHours {
+            return tr("☔ \(range), den ganzen Tag Regen", "☔ \(range), rain all day")
+        }
+        if let first = rainy.first {
+            return tr("☔ \(range), Regen ab \(first.hour) Uhr", "☔ \(range), rain from \(first.hour):00")
+        }
         switch kind {
         case .frost: return tr("🥶 \(range), Frost", "🥶 \(range), frost")
         case .heat: return tr("🥵 \(range), heiß", "🥵 \(range), hot")
@@ -93,7 +99,9 @@ struct DayWeather: Equatable, Codable {
 
     /// What the weather at the place of an appointment means for it.
     func hint(at time: TimeOfDay) -> String {
-        rains(around: time) ? tr("☔ Regen zur Terminzeit", "☔ rain at the appointment") : tr("\(range), kein Regen", "\(range), no rain")
+        rains(around: time)
+            ? tr("☔ Regen zur Terminzeit", "☔ rain at the appointment")
+            : tr("\(range), kein Regen", "\(range), no rain")
     }
 
     /// True if it rains in the hour of `time` or the hour after it.

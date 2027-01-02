@@ -55,10 +55,8 @@ final class TasksViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
-            errorMessage = MissingMigration.message(tr(
-                "Aufgaben konnten nicht geladen werden.",
-                "The tasks could not be loaded."
-            ), error: error)
+            let failure = tr("Aufgaben konnten nicht geladen werden.", "The tasks could not be loaded.")
+            errorMessage = MissingMigration.message(failure, error: error)
         }
     }
 
@@ -149,10 +147,8 @@ extension TasksViewModel {
         guard !title.isEmpty else { return false }
         var clean = draft
         clean.title = title
-        return await perform(tr(
-            "Die Aufgabe konnte nicht gespeichert werden.",
-            "The task could not be saved."
-        )) { try await $0.saveTask(clean) }
+        let failure = tr("Die Aufgabe konnte nicht gespeichert werden.", "The task could not be saved.")
+        return await perform(failure) { try await $0.saveTask(clean) }
     }
 
     /// Finishes the task (used when it is ticked off on the watch).
@@ -164,10 +160,8 @@ extension TasksViewModel {
 
     func delete(id: String) async -> Bool {
         let removed = board.tasks.first { $0.id == id }
-        let deleted = await perform(tr(
-            "Die Aufgabe konnte nicht gelöscht werden.",
-            "The task could not be deleted."
-        )) { try await $0.deleteTask(id: id) }
+        let failure = tr("Die Aufgabe konnte nicht gelöscht werden.", "The task could not be deleted.")
+        let deleted = await perform(failure) { try await $0.deleteTask(id: id) }
         if deleted, let removed { offerUndo(of: removed) }
         return deleted
     }
@@ -332,10 +326,8 @@ final class WeekViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) || fromCache { return }
-            errorMessage = MissingMigration.message(tr(
-                "Der Wochenplan konnte nicht geladen werden.",
-                "The week could not be loaded."
-            ), error: error)
+            let failure = tr("Der Wochenplan konnte nicht geladen werden.", "The week could not be loaded.")
+            errorMessage = MissingMigration.message(failure, error: error)
         }
     }
 
@@ -344,20 +336,14 @@ final class WeekViewModel: ObservableObject {
         guard !title.isEmpty else { return false }
         var clean = draft
         clean.title = title
-        return await change(tr(
-            "Der Termin konnte nicht gespeichert werden.",
-            "The appointment could not be saved."
-        )) { try await $0.saveCalendarItem(clean) }
+        let failure = tr("Der Termin konnte nicht gespeichert werden.", "The appointment could not be saved.")
+        return await change(failure) { try await $0.saveCalendarItem(clean) }
     }
 
     func deleteItem(id: String) async -> Bool {
         let removed = storedItem(id: id)
-        let deleted = await change(tr(
-            "Der Termin konnte nicht gelöscht werden.",
-            "The appointment could not be deleted."
-        )) {
-            try await $0.deleteCalendarItem(id: id)
-        }
+        let failure = tr("Der Termin konnte nicht gelöscht werden.", "The appointment could not be deleted.")
+        let deleted = await change(failure) { try await $0.deleteCalendarItem(id: id) }
         if deleted, let removed { offerUndo(of: removed) }
         return deleted
     }
@@ -371,10 +357,8 @@ final class WeekViewModel: ObservableObject {
     }
 
     func deleteHoliday(id: String) async -> Bool {
-        await change(tr(
-            "Die Ferien konnten nicht gelöscht werden.",
-            "The holidays could not be deleted."
-        )) { try await $0.deleteHoliday(id: id) }
+        let failure = tr("Die Ferien konnten nicht gelöscht werden.", "The holidays could not be deleted.")
+        await change(failure) { try await $0.deleteHoliday(id: id) }
     }
 
     /// Removes the messages of the last save, before a new one starts.
