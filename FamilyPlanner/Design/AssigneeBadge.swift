@@ -12,7 +12,7 @@ struct AssigneeBadge: View {
             } else {
                 Image(systemName: "person.2.fill")
                     .font(.app(.small, .semibold))
-                    .accessibilityLabel("Familie")
+                    .accessibilityLabel(tr("Familie", "Everyone"))
             }
         }
         .foregroundStyle(Theme.text)

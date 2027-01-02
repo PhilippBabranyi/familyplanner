@@ -14,14 +14,17 @@ enum DigestAlert {
     static func message(for status: DigestStatus?, now: Date) -> String? {
         guard let status, let lastRun = status.lastRunAt else { return nil }
         if now.timeIntervalSince(lastRun) > runStaleAfter {
-            return "Die täglichen Hinweise laufen nicht mehr (zuletzt \(since(lastRun, now: now)))."
+            return tr("Die täglichen Hinweise laufen nicht mehr (zuletzt \(since(lastRun, now: now))).",
+                      "The daily briefing is no longer running (last \(since(lastRun, now: now))).")
         }
         if let errorAt = status.lastErrorAt, now.timeIntervalSince(errorAt) <= errorFreshFor,
            errorAt >= (status.lastSentAt ?? .distantPast) {
-            return "Beim Verschicken der Hinweise gab es einen Fehler."
+            return tr("Beim Verschicken der Hinweise gab es einen Fehler.",
+                      "Sending the briefing ran into an error.")
         }
         if let sent = status.lastSentAt, now.timeIntervalSince(sent) > sentStaleAfter {
-            return "Seit über zwei Tagen wurde kein Hinweis verschickt."
+            return tr("Seit über zwei Tagen wurde kein Hinweis verschickt.",
+                      "No briefing has been sent for over two days.")
         }
         return nil
     }

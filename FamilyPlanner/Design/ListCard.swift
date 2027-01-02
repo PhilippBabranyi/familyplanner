@@ -71,7 +71,7 @@ struct SwipeDeleteAction: View {
     let onDelete: () -> Void
 
     var body: some View {
-        Button(action: onDelete) { Label("Löschen", systemImage: "trash") }
+        Button(action: onDelete) { Label(tr("Löschen", "Delete"), systemImage: "trash") }
             .tint(.red)
     }
 }

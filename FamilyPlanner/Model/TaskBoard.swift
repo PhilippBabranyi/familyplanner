@@ -17,7 +17,7 @@ enum TaskStatus: CaseIterable {
     var title: String {
         switch self {
         case .open: return "Offen"
-        case .doing: return "Läuft"
+        case .doing: return tr("Läuft", "Doing")
         case .done: return "Fertig"
         }
     }
@@ -26,7 +26,7 @@ enum TaskStatus: CaseIterable {
         switch self {
         case .open: return "Starten"
         case .doing: return "Erledigt"
-        case .done: return "Wieder öffnen"
+        case .done: return tr("Wieder öffnen", "Reopen")
         }
     }
 }

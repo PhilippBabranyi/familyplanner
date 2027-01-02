@@ -39,16 +39,17 @@ struct DiagnosisReport {
     static func summary(of lines: [DiagnosisLine]) -> String {
         let warnings = lines.filter { $0.level == .warning }.count
         switch warnings {
-        case 0: return "Alles in Ordnung"
-        case 1: return "1 Punkt prüfen"
-        default: return "\(warnings) Punkte prüfen"
+        case 0: return tr("Alles in Ordnung", "All good")
+        case 1: return tr("1 Punkt prüfen", "1 item to check")
+        default: return tr("\(warnings) Punkte prüfen", "\(warnings) items to check")
         }
     }
 
     var lines: [DiagnosisLine] {
         var result = [
-            DiagnosisLine(title: "App-Version", value: appVersion, level: .neutral),
-            DiagnosisLine(title: "Letzter Abgleich", value: relative(lastSync, never: "noch nicht"),
+            DiagnosisLine(title: tr("App-Version", "App version"), value: appVersion, level: .neutral),
+            DiagnosisLine(title: tr("Letzter Abgleich", "Last sync"),
+                          value: relative(lastSync, never: tr("noch nicht", "not yet")),
                           level: lastSync == nil ? .warning : .good),
             pushLine,
             alarmLine,
@@ -61,38 +62,62 @@ struct DiagnosisReport {
     private var mailLine: DiagnosisLine {
         guard let lastMailAt else {
             return DiagnosisLine(
-                title: "Letzte Mail eingegangen", value: "In den letzten 30 Tagen keine", level: .neutral
+                title: tr("Letzte Mail eingegangen", "Last mail received"),
+                value: tr("In den letzten 30 Tagen keine", "None in the last 30 days"), level: .neutral
             )
         }
-        return DiagnosisLine(title: "Letzte Mail eingegangen", value: relative(lastMailAt, never: ""), level: .good)
+        return DiagnosisLine(title: tr("Letzte Mail eingegangen", "Last mail received"),
+                             value: relative(lastMailAt, never: ""), level: .good)
     }
 
     private var pushLine: DiagnosisLine {
         if pushAllowed == false {
-            return DiagnosisLine(title: "Push", value: "In den iOS-Einstellungen ausgeschaltet", level: .warning)
+            return DiagnosisLine(
+                title: "Push",
+                value: tr("In den iOS-Einstellungen ausgeschaltet", "Turned off in iOS settings"),
+                level: .warning)
         }
         guard let registered = pushRegisteredAt else {
-            return DiagnosisLine(title: "Push", value: "Dieses Gerät ist nicht angemeldet", level: .warning)
+            return DiagnosisLine(
+                title: "Push",
+                value: tr("Dieses Gerät ist nicht angemeldet", "This device is not registered"),
+                level: .warning)
         }
-        return DiagnosisLine(title: "Push", value: "Angemeldet \(relative(registered, never: ""))", level: .good)
+        return DiagnosisLine(
+            title: "Push",
+            value: tr("Angemeldet \(relative(registered, never: ""))", "Registered \(relative(registered, never: ""))"),
+            level: .good)
     }
 
     private var alarmLine: DiagnosisLine {
         guard let alarm else {
-            return DiagnosisLine(title: "Wecker", value: "Braucht iOS 26.1 oder neuer", level: .warning)
+            return DiagnosisLine(
+                title: tr("Wecker", "Alarm"),
+                value: tr("Braucht iOS 26.1 oder neuer", "Needs iOS 26.1 or newer"),
+                level: .warning)
         }
         switch alarm.permission {
         case .denied:
-            return DiagnosisLine(title: "Wecker", value: "In den iOS-Einstellungen ausgeschaltet", level: .warning)
+            return DiagnosisLine(
+                title: tr("Wecker", "Alarm"),
+                value: tr("In den iOS-Einstellungen ausgeschaltet", "Turned off in iOS settings"),
+                level: .warning)
         case .notAsked where alarm.count == 0:
-            return DiagnosisLine(title: "Wecker", value: "Noch keiner gestellt", level: .neutral)
+            return DiagnosisLine(
+                title: tr("Wecker", "Alarm"),
+                value: tr("Noch keiner gestellt", "None set yet"),
+                level: .neutral)
         default:
             guard alarm.count > 0, let next = alarm.next else {
-                return DiagnosisLine(title: "Wecker", value: "Erlaubt · keiner gestellt", level: .neutral)
+                return DiagnosisLine(
+                    title: tr("Wecker", "Alarm"),
+                    value: tr("Erlaubt · keiner gestellt", "Allowed · none set"),
+                    level: .neutral)
             }
             return DiagnosisLine(
-                title: "Wecker",
-                value: "Erlaubt · \(alarm.count) gestellt, nächster \(relative(next, never: ""))",
+                title: tr("Wecker", "Alarm"),
+                value: tr("Erlaubt · \(alarm.count) gestellt, nächster \(relative(next, never: ""))",
+                       "Allowed · \(alarm.count) set, next \(relative(next, never: ""))"),
                 level: .good
             )
         }
@@ -100,17 +125,22 @@ struct DiagnosisReport {
 
     private var digestLines: [DiagnosisLine] {
         guard let digest, let lastRun = digest.lastRunAt else {
-            return [DiagnosisLine(title: "Tägliche Hinweise", value: "Noch kein Lauf bekannt", level: .warning)]
+            return [DiagnosisLine(title: tr("Tägliche Hinweise", "Daily briefing"),
+                                  value: tr("Noch kein Lauf bekannt", "No run yet"), level: .warning)]
         }
         let stale = now.timeIntervalSince(lastRun) > Self.digestStaleAfter
         var result = [
-            DiagnosisLine(title: "Letzter Lauf der Hinweise", value: relative(lastRun, never: ""),
+            DiagnosisLine(
+                title: tr("Letzter Lauf der Hinweise", "Last briefing run"),
+                value: relative(lastRun, never: ""),
                           level: stale ? .warning : .good),
-            DiagnosisLine(title: "Letzte Hinweise gesendet", value: relative(digest.lastSentAt, never: "noch nie"),
+            DiagnosisLine(title: tr("Letzte Hinweise gesendet", "Last briefing sent"),
+                          value: relative(digest.lastSentAt, never: tr("noch nie", "never")),
                           level: .neutral),
         ]
         if let error = digest.lastError, let errorTime = digest.lastErrorAt {
-            result.append(DiagnosisLine(title: "Letzter Fehler", value: "\(relative(errorTime, never: "")): \(error)",
+            result.append(DiagnosisLine(title: tr("Letzter Fehler", "Last error"),
+                                        value: "\(relative(errorTime, never: "")): \(error)",
                                         level: .warning))
         }
         return result
@@ -119,7 +149,7 @@ struct DiagnosisReport {
     private func relative(_ date: Date?, never: String) -> String {
         guard let date else { return never }
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = LanguageManager.shared.language.locale
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: now)
     }

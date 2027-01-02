@@ -51,15 +51,15 @@ struct TaskSeriesDraft: Equatable, Identifiable {
     var summary: String {
         switch rhythm {
         case .daily:
-            return "Jeden Tag"
+            return tr("Jeden Tag", "Every day")
         case .weekly:
             let names = weekdays.sorted { $0.rawValue < $1.rawValue }.map(\.shortName)
-            guard let last = names.last else { return "Wochentage wählen" }
-            if names.count == 1 { return "Jeden \(last)" }
-            return "Jeden " + names.dropLast().joined(separator: ", ") + " und " + last
+            guard let last = names.last else { return tr("Wochentage wählen", "Choose weekdays") }
+            if names.count == 1 { return tr("Jeden \(last)", "Every \(last)") }
+            return tr("Jeden ", "Every ") + names.dropLast().joined(separator: ", ") + tr(" und ", " and ") + last
         case .monthly:
-            guard let day = dayOfMonth else { return "Tag wählen" }
-            return "Jeden Monat am \(day)."
+            guard let day = dayOfMonth else { return tr("Tag wählen", "Choose day") }
+            return tr("Jeden Monat am \(day).", "Every month on the \(day).")
         }
     }
 }

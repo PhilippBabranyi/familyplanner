@@ -10,7 +10,7 @@ struct Absence: Identifiable, Equatable {
     /// The ids of the people who are away (as `Member.id`). Empty: the whole family.
     var people: Set<String>
 
-    var title: String { label.isEmpty ? "Abwesend" : label }
+    var title: String { label.isEmpty ? tr("Abwesend", "Away") : label }
 
     func contains(_ dayText: String) -> Bool {
         startsOn <= dayText && dayText <= endsOn
@@ -110,6 +110,7 @@ enum PackingList {
     /// "Packliste Skiurlaub". Without a name the trip is called "Abwesend", so the list is too.
     static func name(forTrip label: String) -> String {
         let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        return "Packliste \(trimmed.isEmpty ? "Abwesend" : trimmed)"
+        let what = trimmed.isEmpty ? tr("Abwesend", "Away") : trimmed
+        return tr("Packliste \(what)", "Packing list \(what)")
     }
 }

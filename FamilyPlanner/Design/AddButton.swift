@@ -16,7 +16,7 @@ struct AddButton: View {
                 .shadow(color: Theme.shadow, radius: 8, x: 0, y: 4)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Neu")
+        .accessibilityLabel(tr("Neu", "New"))
         .accessibilityIdentifier("add-new")
     }
 }

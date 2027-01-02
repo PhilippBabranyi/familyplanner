@@ -58,9 +58,15 @@ extension AbsencePlanner {
             }
         }
         if inside + outside == 0 { return nil }
-        if outside == 0 { return "Liegt in den Ferien (\(names.joined(separator: ", ")))." }
-        let days = outside == 1 ? "1 Schultag fällt" : "\(outside) Schultage fallen"
+        if outside == 0 {
+            return tr("Liegt in den Ferien (\(names.joined(separator: ", "))).",
+                      "Falls in the holidays (\(names.joined(separator: ", "))).")
+        }
+        let days = outside == 1
+            ? tr("1 Schultag fällt", "1 school day falls")
+            : tr("\(outside) Schultage fallen", "\(outside) school days fall")
         if inside == 0 { return "\(days) in die Schulzeit, das Kind fehlt dann in der Schule." }
-        return "\(days) in die Schulzeit, der Rest liegt in den Ferien (\(names.joined(separator: ", ")))."
+        return tr("\(days) in die Schulzeit, der Rest liegt in den Ferien (\(names.joined(separator: ", "))).",
+                  "\(days) on school days, the rest in the holidays (\(names.joined(separator: ", "))).")
     }
 }
