@@ -19,7 +19,9 @@ struct BackupButton: View {
                     Task { await make() }
                 } label: {
                     label(
-                        working ? tr("Backup wird erstellt …", "Creating backup …") : tr("Backup erstellen", "Create backup"),
+                        working
+                            ? tr("Backup wird erstellt …", "Creating backup …")
+                            : tr("Backup erstellen", "Create backup"),
                         systemImage: "externaldrive"
                     )
                 }
