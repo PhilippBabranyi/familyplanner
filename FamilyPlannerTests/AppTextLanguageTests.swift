@@ -72,7 +72,7 @@ final class AppTextLanguageTests: XCTestCase {
         let birthday = Occasion(
             id: "o", name: "Sam", kind: .birthday, month: 1, day: 1, year: 1990, remindDays: 7
         )
-        let onDate = WeekBuilder.date(fromISO: "2030-01-01") ?? Date()
+        let onDate = WeekBuilder.date(fromISO: "2030-01-01", calendar: WeekBuilder.calendar()) ?? Date()
         XCTAssertEqual(birthday.label(on: onDate), "Birthday, turns 40")
     }
 
@@ -81,7 +81,7 @@ final class AppTextLanguageTests: XCTestCase {
         let birthday = Occasion(
             id: "o", name: "Sam", kind: .birthday, month: 1, day: 1, year: 1990, remindDays: 7
         )
-        let onDate = WeekBuilder.date(fromISO: "2030-01-01") ?? Date()
+        let onDate = WeekBuilder.date(fromISO: "2030-01-01", calendar: WeekBuilder.calendar()) ?? Date()
         XCTAssertEqual(birthday.label(on: onDate), "Geburtstag, 40 Jahre")
     }
 }
