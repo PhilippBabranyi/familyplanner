@@ -16,14 +16,16 @@ struct OpenPickupCard: View {
                     .foregroundStyle(Theme.muted)
                 Spacer()
             }
-            Text(pickup.isToday ? "Wer holt heute um \(pickup.time) ab?" : "Wer holt morgen um \(pickup.time) ab?")
+            Text(pickup.isToday
+                ? tr("Wer holt heute um \(pickup.time) ab?", "Who picks up today at \(pickup.time)?")
+                : tr("Wer holt morgen um \(pickup.time) ab?", "Who picks up tomorrow at \(pickup.time)?"))
                 .font(.app(.heading, .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 ForEach(accounts) { member in
                     Button { choose(member) } label: {
-                        Text("\(member.name) holt ab")
+                        Text(tr("\(member.name) holt ab", "\(member.name) picks up"))
                             .font(.app(.detail, .semibold))
                             .foregroundStyle(Theme.text)
                             .padding(.horizontal, 16)

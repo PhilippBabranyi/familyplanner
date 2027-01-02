@@ -35,7 +35,8 @@ struct SuggestionsSheet: View {
                         }
                     }
                     if inbox.suggestions.isEmpty && week.openPickups().isEmpty {
-                        Text("Nichts Neues. Die Mails sind alle erledigt. 🎉")
+                        Text(tr("Nichts Neues. Die Mails sind alle erledigt. 🎉",
+                                 "Nothing new. All mails are done. 🎉"))
                             .font(.app(.body))
                             .foregroundStyle(Theme.muted)
                             .multilineTextAlignment(.center)
@@ -63,11 +64,11 @@ struct SuggestionsSheet: View {
             .screenList(spacing: 14)
             .accessibilityIdentifier("screen-suggestions")
             .background(Theme.background)
-            .navigationTitle("Neu für euch")
+            .navigationTitle(tr("Neu für euch", "New for you"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button(tr("Fertig", "Done")) { dismiss() }
                         .accessibilityIdentifier("suggestions-done")
                 }
             }
@@ -154,10 +155,10 @@ enum SuggestionDrafts {
 extension InboxSuggestion.Kind {
     var label: String {
         switch self {
-        case .event: "Termin"
-        case .task: "Aufgabe"
-        case .cancel: "Absage"
-        case .move: "Verschiebung"
+        case .event: tr("Termin", "Appointment")
+        case .task: tr("Aufgabe", "Task")
+        case .cancel: tr("Absage", "Cancellation")
+        case .move: tr("Verschiebung", "Change")
         }
     }
 
@@ -172,9 +173,9 @@ extension InboxSuggestion.Kind {
 
     var acceptTitle: String {
         switch self {
-        case .event, .task: "Übernehmen"
-        case .cancel: "Fällt aus"
-        case .move: "Verschieben"
+        case .event, .task: tr("Übernehmen", "Add")
+        case .cancel: tr("Fällt aus", "Cancelled")
+        case .move: tr("Verschieben", "Move")
         }
     }
 }
@@ -185,7 +186,8 @@ extension InboxSuggestion {
         switch kind {
         case .event, .task: [whenText, amountText].compactMap { $0 }
         case .cancel: [target?.whenText].compactMap { $0 }
-        case .move: [target.map { "Bisher \($0.whenText)" }, whenText.map { "Neu \($0)" }].compactMap { $0 }
+        case .move: [target.map { tr("Bisher \($0.whenText)", "Was \($0.whenText)") },
+                    whenText.map { tr("Neu \($0)", "New \($0)") }].compactMap { $0 }
         }
     }
 }
@@ -229,11 +231,11 @@ private struct SuggestionCard: View {
                 .font(.app(.detail))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text("Von \(suggestion.sender)")
+            Text(tr("Von \(suggestion.sender)", "From \(suggestion.sender)"))
                 .font(.app(.small))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(1)
-            Text("Betreff: \(suggestion.subject)")
+            Text(tr("Betreff: \(suggestion.subject)", "Subject: \(suggestion.subject)"))
                 .font(.app(.small))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(2)
@@ -249,7 +251,7 @@ private struct SuggestionCard: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("suggestion-accept-\(suggestion.id)")
                 Button(action: dismiss) {
-                    Text("Brauche ich nicht")
+                    Text(tr("Brauche ich nicht", "Don't need it"))
                         .font(.app(.detail, .semibold))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 16)
@@ -268,7 +270,7 @@ private struct SuggestionCard: View {
                             .background(Theme.surface, in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Betreff kopieren und Gmail öffnen")
+                    .accessibilityLabel(tr("Betreff kopieren und Gmail öffnen", "Copy subject and open Gmail"))
                     .accessibilityIdentifier("suggestion-mail-\(suggestion.id)")
                 }
             }

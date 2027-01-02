@@ -23,7 +23,7 @@ struct InboxSuggestion: Identifiable, Equatable {
         let time: String
         let series: Bool
 
-        var whenText: String { "\(DueText.short(onDate)) um \(time)" }
+        var whenText: String { tr("\(DueText.short(onDate)) um \(time)", "\(DueText.short(onDate)) at \(time)") }
     }
 
     let id: String
@@ -59,7 +59,7 @@ struct InboxSuggestion: Identifiable, Equatable {
         guard let date else { return nil }
         let day = DueText.short(date)
         guard let time else { return day }
-        return "\(day) um \(time)"
+        return tr("\(day) um \(time)", "\(day) at \(time)")
     }
 }
 
@@ -73,7 +73,7 @@ enum TextIntakeResult: Equatable {
 
 extension InboxSuggestion {
     /// The sender of suggestions that come from a pasted text instead of a mail.
-    static let pastedTextSender = "Eingefügter Text"
+    static var pastedTextSender: String { tr("Eingefügter Text", "Pasted text") }
 }
 
 /// The part of `inbox_items.suggestion` that the app reads. Unknown or unusable values are dropped.

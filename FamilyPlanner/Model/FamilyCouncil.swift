@@ -37,10 +37,14 @@ struct FamilyCouncil: Equatable {
     var decisionsText: String? {
         var parts: [String] = []
         if suggestions > 0 {
-            parts.append(suggestions == 1 ? "1 Vorschlag in der Glocke" : "\(suggestions) Vorschläge in der Glocke")
+            parts.append(suggestions == 1
+                ? tr("1 Vorschlag in der Glocke", "1 suggestion in the bell")
+                : tr("\(suggestions) Vorschläge in der Glocke", "\(suggestions) suggestions in the bell"))
         }
         if unassigned > 0 {
-            parts.append(unassigned == 1 ? "1 Aufgabe ohne Zuständigen" : "\(unassigned) Aufgaben ohne Zuständigen")
+            parts.append(unassigned == 1
+                ? tr("1 Aufgabe ohne Zuständigen", "1 task without an owner")
+                : tr("\(unassigned) Aufgaben ohne Zuständigen", "\(unassigned) tasks without an owner"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
