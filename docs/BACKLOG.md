@@ -171,7 +171,7 @@ In einem Satz: Von der Uhr-App entstehen automatisch Bilder in der Prüfung, dam
 
 - **72** Zweisprachige App (#191 bis #198, #199): Deutsch bleibt Standard, Englisch per Schalter oben links auf Home, gespeichert pro
   Gerät. Alle Seiten, Formulare, Widgets, Uhr, Glocke, Kontakte-Import, Datum, Wochentage und Fehlermeldungen folgen der Sprache.
-  Bewusst deutsch bleiben die Supermarkt-Überschriften und die deutschen Suchwörter für Einheiten und Warengruppen. Push-Texte: siehe 73.
+  Supermarkt-Überschriften, Suchwörter und Mengen: siehe 75 (englisch gebaut). Push-Texte: siehe 73.
 - **68, 69, 70** Security-Check M2, M3, M4: GitHub-Actions auf feste Commits gepinnt (#187); Stundenlimit pro Familie beim
   Mail-Eingang (#188, deployt; Token-Rotation bleibt offen); Digest-Status ohne Fehlertext (#189, deployt).
 - **71** Absagen und Verschiebungen erkennen: Steht in einer Mail, einem Text oder Foto, dass ein vorhandener Termin ausfällt
