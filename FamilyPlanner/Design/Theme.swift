@@ -20,6 +20,8 @@ enum Theme {
     static let accent = Color(hex: 0x4A6550)
     static let sage = Color(hex: 0xB3C3A3)
     static let sageLight = Color(hex: 0xE4EAD8)
+    /// Saturday and Sunday in the strip of days: cool and quiet next to the warm cream, and never louder than today.
+    static let weekend = Color(hex: 0xE3E8EC)
     static let stem = Color(hex: 0x8FAE86)
     static let butter = Color(hex: 0xE5D8A9)
     static let peach = Color(hex: 0xD5AE9B)

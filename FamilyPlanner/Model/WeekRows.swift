@@ -23,6 +23,8 @@ struct WeekRow: Identifiable, Equatable {
 }
 
 /// What the strip at the top says about a day.
+enum DayTone: Equatable { case selected, today, weekend, plain }
+
 struct DayMark: Identifiable, Equatable {
     let day: Weekday
     /// Day of the month.
@@ -34,6 +36,18 @@ struct DayMark: Identifiable, Equatable {
     var isToday = false
 
     var id: Int { day.rawValue }
+
+    /// At most three dots show the entries; from the fourth on, a plus says that there are more.
+    static let mostDots = 3
+    var dots: Int { min(count, Self.mostDots) }
+    var hasMoreDots: Bool { count > Self.mostDots }
+
+    /// What colours the day in the strip. The chosen day is the strongest, then today, then the weekend.
+    func tone(isSelected: Bool) -> DayTone {
+        if isSelected { return .selected }
+        if isToday { return .today }
+        return day.isWeekend ? .weekend : .plain
+    }
 
     /// For VoiceOver: "Dienstag, 24., 4 Einträge, Wer holt ab?"
     var spokenText: String {

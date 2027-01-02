@@ -12,12 +12,18 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
+- Pull Request (Wochenstreifen): Samstag und Sonntag haben einen eigenen kühlen Ton, „heute“ und der gewählte Tag bleiben stärker; ab dem vierten Eintrag steht hinter den drei Punkten ein Plus. Mit Test, auf TestFlight prüfen.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
 - 75: Einkaufsliste auf Englisch (gebaut, wartet auf Merge, Deploy und Build).
 
 ## Später / erst entscheiden
+
+**76 · Punkte im Wochenstreifen nach Art färben (Idee, dem Eigentümer noch zu wild)**
+In einem Satz: Jeder Punkt unter dem Tag bekommt die Farbe seiner Art (Termin, Aufgabe, Abholung, Wegbringen), damit man im Streifen schon sieht, was los ist.
+- Stand: erst besprochen am 2. Januar 2027. Vorher gebaut: drei Punkte und ab dem vierten Eintrag ein Plus.
+- Offen: braucht eine kleine Legende und darf nicht bunter werden als „heute“ und das rote Fragezeichen.
 
 **56 · Verantwortungen mit festem Kümmerer (Backlog)**
 In einem Satz: Dinge, die niemand terminiert (Vorsorge, Größen, Geschenke), bekommen eine feste Person, die sich kümmert und daran erinnert wird.

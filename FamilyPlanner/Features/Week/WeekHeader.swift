@@ -118,7 +118,8 @@ struct RoundIcon: View {
     }
 }
 
-/// One day of the strip: a dot for each entry (three at most) and a question mark while nobody picks up or brings.
+/// One day of the strip: a dot for each entry (three at most, then a plus) and a question mark while nobody picks up
+/// or brings. Saturday and Sunday have a cool tone of their own; today and the chosen day stay stronger.
 struct DayButton: View {
     let mark: DayMark
     let isSelected: Bool
@@ -134,8 +135,12 @@ struct DayButton: View {
                     .font(.app(.body, .semibold))
                     .foregroundStyle(isSelected ? Theme.surface : Theme.text)
                 HStack(spacing: 3) {
-                    ForEach(0..<min(mark.count, 3), id: \.self) { _ in
+                    ForEach(0..<mark.dots, id: \.self) { _ in
                         Circle().fill(isSelected ? Theme.sage : Theme.seed).frame(width: 5, height: 5)
+                    }
+                    if mark.hasMoreDots {
+                        Text("+").font(.app(.tiny, .bold))
+                            .foregroundStyle(isSelected ? Theme.sage : Theme.muted)
                     }
                 }
                 .frame(height: 5)
@@ -154,8 +159,12 @@ struct DayButton: View {
     }
 
     private var background: Color {
-        if isSelected { return Theme.accent }
-        return mark.isToday ? Theme.butter : Theme.surface
+        switch mark.tone(isSelected: isSelected) {
+        case .selected: return Theme.accent
+        case .today: return Theme.butter
+        case .weekend: return Theme.weekend
+        case .plain: return Theme.surface
+        }
     }
 
     private var questionMark: some View {

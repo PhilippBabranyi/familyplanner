@@ -10,6 +10,8 @@ enum Weekday: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
+    var isWeekend: Bool { self == .saturday || self == .sunday }
+
     var shortName: String {
         switch self {
         case .monday: return tr("Mo", "Mon")
