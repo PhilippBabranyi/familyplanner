@@ -2,6 +2,7 @@
 // for a recipe. Nothing is stored: the app scales the amounts and puts them on a shopping list.
 
 import { AnalysisUnavailable, parseModelAnswer } from "./analyze.ts";
+import type { Lang } from "./lang.ts";
 
 /** The headings of the shopping list in the app (see ShoppingGroup). */
 export const RECIPE_GROUPS = ["Obst & Gemüse", "Backen", "Haushalt", "Sonstiges"] as const;
@@ -22,7 +23,8 @@ export interface Recipe {
   ingredients: RecipeIngredient[];
 }
 
-export type RecipeReader = (image: { mediaType: string; data: string }) => Promise<Recipe | null>;
+/** `lang` is the language of the app: the names and units are written in it. Missing means German. */
+export type RecipeReader = (image: { mediaType: string; data: string }, lang?: Lang) => Promise<Recipe | null>;
 
 export const MAX_INGREDIENTS = 60;
 export const MAX_SERVINGS = 100;
@@ -32,7 +34,7 @@ function text(value: unknown, max: number): string {
 }
 
 /** Takes over what the model said, repairs what can be repaired and drops the rest. Null if no ingredient is left. */
-export function checkRecipe(raw: unknown): Recipe | null {
+export function checkRecipe(raw: unknown, lang: Lang = "de"): Recipe | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.ingredients)) return null;
@@ -52,19 +54,31 @@ export function checkRecipe(raw: unknown): Recipe | null {
       r.servings <= MAX_SERVINGS
     ? r.servings
     : null;
-  return { title: text(r.title, 80) || "Rezept", servings, ingredients };
+  return { title: text(r.title, 80) || (lang === "en" ? "Recipe" : "Rezept"), servings, ingredients };
 }
 
-export const RECIPE_PROMPT =
-  `You read a photo of a recipe (cookbook page, magazine, screenshot, handwritten card) for a family's shopping list.
+const RECIPE_WORDING = {
+  de:
+    `- Answer in German. Keep the names short and in the singular or the usual form on a shopping list ("Zwiebel", "Mehl"), without preparation hints ("fein gehackt").
+- "amount" is a number for the servings of the recipe, "unit" is the unit as written ("g", "ml", "EL", "TL", "Stk", "Bund", "Dose"), or "" for pieces. Convert fractions to decimals (1/2 = 0.5). If the recipe gives no amount ("Salz nach Geschmack"), "amount" is null. Never invent an amount.`,
+  en:
+    `- Answer in English, also when the recipe is written in another language: translate the names. Keep the names short and in the singular or the usual form on a shopping list ("onion", "flour"), without preparation hints ("finely chopped").
+- "amount" is a number for the servings of the recipe, "unit" is the unit as written ("g", "ml", "tbsp", "tsp", "cup", "oz", "lb", "pcs", "bunch", "can"; a German "EL" is "tbsp", "TL" is "tsp", "Stk" is "pcs"), or "" for pieces. Do not convert between units. Convert fractions to decimals (1/2 = 0.5). If the recipe gives no amount ("salt to taste"), "amount" is null. Never invent an amount.`,
+} as const;
+
+/** What the model is told, in the language of the app. The "group" is always one of the German names of the app. */
+export function recipePrompt(lang: Lang = "de"): string {
+  return `You read a photo of a recipe (cookbook page, magazine, screenshot, handwritten card) for a family's shopping list.
 - Find the list of ingredients and the number of servings the recipe is written for. Read all text on the photo.
-- Answer in German. Keep the names short and in the singular or the usual form on a shopping list ("Zwiebel", "Mehl"), without preparation hints ("fein gehackt").
-- "amount" is a number for the servings of the recipe, "unit" is the unit as written ("g", "ml", "EL", "TL", "Stk", "Bund", "Dose"), or "" for pieces. Convert fractions to decimals (1/2 = 0.5). If the recipe gives no amount ("Salz nach Geschmack"), "amount" is null. Never invent an amount.
+${RECIPE_WORDING[lang]}
 - "servings" is the number of servings or people of the recipe as an integer. If the recipe does not say, it is null. Never guess.
 - "group" is the area of the supermarket: "Obst & Gemüse" (fruit, vegetables, herbs), "Backen" (flour, sugar, baking powder, chocolate, nuts), "Haushalt" (non-food), or "Sonstiges" for everything else.
 - Only list what has to be bought. Leave out water and the headings of the recipe.
 - If the photo shows no recipe with ingredients, answer with an empty list of ingredients.
 Answer with JSON only: {"title":"","servings":null,"ingredients":[{"name":"","amount":null,"unit":"","group":"Sonstiges"}]}`;
+}
+
+export const RECIPE_PROMPT = recipePrompt("de");
 
 /** Calls the Anthropic Messages API with the photo. API errors throw; an answer without a recipe gives null. */
 export function createRecipeReader(
@@ -72,7 +86,7 @@ export function createRecipeReader(
   model: string,
   fetchImpl: typeof fetch = fetch,
 ): RecipeReader {
-  return async (image) => {
+  return async (image, lang = "de") => {
     if (!apiKey) throw new AnalysisUnavailable("ANTHROPIC_API_KEY is not set");
     for (let attempt = 1; attempt <= 2; attempt++) {
       const response = await fetchImpl("https://api.anthropic.com/v1/messages", {
@@ -81,7 +95,7 @@ export function createRecipeReader(
         body: JSON.stringify({
           model,
           max_tokens: 8000,
-          system: RECIPE_PROMPT,
+          system: recipePrompt(lang),
           messages: [{
             role: "user",
             content: [
@@ -97,7 +111,7 @@ export function createRecipeReader(
       const blocks: { text?: string }[] = Array.isArray(data?.content) ? data.content : [];
       const parsed = parseModelAnswer(blocks.map((block) => block.text ?? "").join(""));
       if (parsed === null) continue;
-      return checkRecipe(parsed);
+      return checkRecipe(parsed, lang);
     }
     return null;
   };

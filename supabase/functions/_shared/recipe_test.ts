@@ -1,7 +1,7 @@
 // Run with: deno test --allow-env supabase/functions/_shared
 import { assertEquals, assertRejects, assertStringIncludes } from "jsr:@std/assert@1";
 import { AnalysisUnavailable } from "./analyze.ts";
-import { checkRecipe, createRecipeReader, RECIPE_PROMPT, type Recipe } from "./recipe.ts";
+import { checkRecipe, createRecipeReader, RECIPE_PROMPT, recipePrompt, type Recipe } from "./recipe.ts";
 
 const image = { mediaType: "image/jpeg", data: "AAAA" };
 
@@ -102,4 +102,33 @@ Deno.test("a failing model or a missing key is reported, not hidden", async () =
   const failing = fakeFetch(good, 500);
   await assertRejects(() => createRecipeReader("key", "m", failing.impl)(image), AnalysisUnavailable);
   await assertRejects(() => createRecipeReader(undefined, "m", fakeFetch(good).impl)(image), AnalysisUnavailable);
+});
+
+// "A friend with the app in English photographs a recipe: the list he gets is English."
+Deno.test("a phone in English gets the recipe read in English, a phone without a language in German", async () => {
+  const { impl, calls } = fakeFetch(good);
+  const read = createRecipeReader("key", "model-x", impl);
+  await read(image, "en");
+  await read(image);
+  await read(image, "de");
+  assertEquals(calls[0].body.system, recipePrompt("en"));
+  assertEquals(calls[1].body.system, RECIPE_PROMPT);
+  assertEquals(calls[2].body.system, RECIPE_PROMPT);
+});
+
+Deno.test("the English prompt asks for English names and units, and keeps the German group names", () => {
+  const prompt = recipePrompt("en");
+  assertStringIncludes(prompt, "Answer in English");
+  assertStringIncludes(prompt, "tbsp");
+  assertStringIncludes(prompt, "Do not convert between units");
+  assertStringIncludes(prompt, '"Obst & Gemüse"');
+  assertStringIncludes(prompt, '"Sonstiges"');
+  assertEquals(prompt.includes("Answer in German"), false);
+  assertStringIncludes(recipePrompt("de"), "Answer in German");
+});
+
+Deno.test("an English recipe without a title is called Recipe", () => {
+  const raw = { ingredients: [{ name: "flour", amount: 250, unit: "g", group: "Backen" }] };
+  assertEquals(checkRecipe(raw, "en")?.title, "Recipe");
+  assertEquals(checkRecipe(raw)?.title, "Rezept");
 });

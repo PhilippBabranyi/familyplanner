@@ -52,7 +52,7 @@ enum CustomListKind: CaseIterable, Hashable {
     }
 
     /// What ticking an item off means.
-    var doneWord: String { self == .shopping ? "im Korb" : "erledigt" }
+    var doneWord: String { self == .shopping ? tr("im Korb", "in the basket") : tr("erledigt", "done") }
 }
 
 struct CustomListItem: Identifiable, Equatable {
@@ -135,7 +135,7 @@ struct CustomListContent: Equatable {
 
     /// "14 von 32 im Korb" for a shopping list, nil for an empty list.
     func progressText(for kind: CustomListKind) -> String? {
-        items.isEmpty ? nil : "\(doneCount) von \(items.count) \(kind.doneWord)"
+        items.isEmpty ? nil : "\(doneCount) \(tr("von", "of")) \(items.count) \(kind.doneWord)"
     }
 
     /// The headings already used, to offer them again when adding an item.

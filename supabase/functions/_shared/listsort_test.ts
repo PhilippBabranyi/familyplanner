@@ -1,5 +1,5 @@
-import { assertEquals } from "jsr:@std/assert@1";
-import { checkListSort, type SortItem } from "./listsort.ts";
+import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import { checkListSort, LIST_SORT_PROMPT, type SortItem } from "./listsort.ts";
 
 const items: SortItem[] = [
   { id: "a", name: "Tomaten", quantity: "", section: "" },
@@ -86,4 +86,10 @@ Deno.test("an answer without sections gives null", () => {
   assertEquals(checkListSort({}, items), null);
   assertEquals(checkListSort("x", items), null);
   assertEquals(checkListSort(null, items), null);
+});
+
+Deno.test("English item names are sorted under the German headings of the app", () => {
+  assertStringIncludes(LIST_SORT_PROMPT, "in German or in English");
+  assertStringIncludes(LIST_SORT_PROMPT, "never in English");
+  assertStringIncludes(LIST_SORT_PROMPT, '"Milch & Kühlregal"');
 });

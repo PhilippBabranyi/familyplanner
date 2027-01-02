@@ -67,8 +67,11 @@ enum RecipeQuantity {
         let factor = pow(10.0, Double(decimals))
         let rounded = (amount * factor).rounded() / factor
         if rounded == rounded.rounded() { return String(Int(rounded)) }
-        return String(rounded).replacingOccurrences(of: ".", with: ",")
+        return String(rounded).replacingOccurrences(of: ".", with: decimalSeparator)
     }
+
+    /// "1,5" in German, "1.5" in English.
+    static var decimalSeparator: String { LanguageManager.shared.language == .de ? "," : "." }
 }
 
 /// What the Edge Function `text-intake` answers to a recipe photo.

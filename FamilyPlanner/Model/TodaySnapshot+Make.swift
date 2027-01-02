@@ -75,8 +75,9 @@ extension TodaySnapshot {
         lists.prefix(watchListLimit).map { entry in
             // The same headings in the same order as in the app; a list without headings has none on the watch either.
             let open = CustomListContent(items: entry.items).openSections.flatMap { section in
-                section.items.map { ListLine(
-                    id: $0.id, name: $0.name, quantity: $0.quantity, section: $0.section.isEmpty ? nil : section.title
+                let heading = ListHeading.display(section.title)
+                return section.items.map { ListLine(
+                    id: $0.id, name: $0.name, quantity: $0.quantity, section: $0.section.isEmpty ? nil : heading
                 ) }
             }
             return WatchList(

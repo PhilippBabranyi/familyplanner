@@ -15,6 +15,7 @@ function setup(options: { reader?: RecipeReader | null; person?: boolean } = {})
   const pushes: string[][] = [];
   const analyzed: string[] = [];
   const read: string[] = [];
+  const languages: (string | undefined)[] = [];
   const store: Store = {
     authenticate: () => Promise.resolve(options.person === false ? null : { userId: "u1", familyId: "f1" }),
     countRecent: () => Promise.resolve(0),
@@ -33,8 +34,9 @@ function setup(options: { reader?: RecipeReader | null; person?: boolean } = {})
     return Promise.resolve([]);
   };
   const reader: RecipeReader = options.reader === undefined
-    ? (image) => {
+    ? (image, lang) => {
       read.push(image.data);
+      languages.push(lang);
       return Promise.resolve(recipe);
     }
     : (options.reader as RecipeReader);
@@ -49,7 +51,7 @@ function setup(options: { reader?: RecipeReader | null; person?: boolean } = {})
     now: () => new Date("2026-12-20T20:00:00Z"),
     ...(options.reader === null ? {} : { readRecipe: reader }),
   };
-  return { deps, saved, pushes, analyzed, read };
+  return { deps, saved, pushes, analyzed, read, languages };
 }
 
 const call = (deps: Dependencies, body: unknown, headers: Record<string, string> = { authorization: "Bearer jwt" }) =>
@@ -107,4 +109,13 @@ Deno.test("a normal photo still goes the old way", async () => {
   const response = await call(deps, { image: photo });
   assertEquals(response.status, 200);
   assertEquals(read.length, 0);
+});
+
+Deno.test("the language of the app goes to the recipe reader; without one it is German", async () => {
+  const { deps, languages } = setup();
+  const photo = { mediaType: "image/jpeg", data: "AAAA" };
+  await call(deps, { image: photo, recipe: true, language: "en" });
+  await call(deps, { image: photo, recipe: true });
+  await call(deps, { image: photo, recipe: true, language: "fr" });
+  assertEquals(languages, ["en", "de", "de"]);
 });
