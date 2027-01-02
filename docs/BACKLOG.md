@@ -16,7 +16,7 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
-- Pull Request #201 (74): Push bei neuen Einträgen und Absagen. Danach Deploy von `daily-digest`. Dann 73 (Push-Texte zweisprachig).
+- Pull Request #199 (72): die letzten Deutsch-Reste. Pull Request #202 (73, Stufe 1): Push-Sprache, Grundlage.
 
 ## Später / erst entscheiden
 
@@ -62,9 +62,23 @@ und die rechtlichen Punkte (Datenschutz, KI-Übermittlung in die USA). Neue Fami
 
 **73 · Push-Nachrichten zweisprachig**
 In einem Satz: Morgen-, Abend- und Sonntagsmeldung kommen in der Sprache, die auf dem jeweiligen Gerät eingestellt ist.
-Die App ist zweisprachig (72), die Meldungen vom Server noch nicht. Entschieden: Die Sprache gilt pro Gerät. Das Gerät meldet
-sie beim Anmelden für Push (neue Spalte an `device_tokens`, `register_device` nimmt sie entgegen), `daily-digest` baut die
-Texte je Sprache. Braucht eine Datenbank-Änderung und einen Deploy, beides erst auf das Wort des Eigentümers. Stand: nichts gebaut.
+Die App ist zweisprachig (72), die Meldungen vom Server werden es in Stufen. Entschieden: Die Sprache gilt pro Gerät. Das Gerät
+meldet sie beim Anmelden für Push (Spalte `device_tokens.language`, Funktion `register_device(token, language)`) und
+noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch.
+
+Übersicht Sprache (wird mit jedem PR fortgeschrieben):
+- [x] App: alle Seiten, Formulare, Widgets, Uhr, Glocke, Kontakte-Import, Datum (#191 bis #198, #199)
+- [x] Push-Grundlage: Gerät meldet die Sprache, Server trennt nach Sprache (Stufe 1, Pull Request #202; SQL `20270102150000_device_language.sql` läuft der Eigentümer)
+- [x] Push „Neuer Eintrag" und „Termin fällt aus" auf Englisch (Stufe 1)
+- [ ] Push Anlässe (Geburtstage, Gedenktage, Geschenk-Aufgabe)
+- [ ] Push Erinnerungen: Aufgaben (Vorabend, überfällig), Termine, Abholung, Wegbringen, „Gleich geht's los"
+- [ ] Push Monatsrückblick
+- [ ] Push Morgen-, Abend- und Sonntagsmeldung (größter Teil: `digest.ts`), mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen
+- [ ] Push Vorschläge in der Glocke (`mail-intake`, `text-intake`, `badge-sync` Text auf dem Symbol), Fehlermeldungen der Diktat-Funktion
+- [ ] Wetter: Ortssuche und Beschreibungen (`weather.ts`, bisher `language=de`)
+- [ ] Deploy `daily-digest`, `mail-intake`, `text-intake` nach jeder Stufe auf das Wort des Eigentümers
+- Bewusst deutsch: Supermarkt-Überschriften, deutsche Suchwörter für Einheiten und Warengruppen.
+- Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.
 
 **74 · Push bei neuen Einträgen und Absagen**
 In einem Satz: Jede neue Aufgabe und jeder neue Termin geht als Push an die anderen; eine Absage geht an die Person, der der Termin gehört.
