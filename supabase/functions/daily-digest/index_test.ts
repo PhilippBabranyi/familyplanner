@@ -1169,3 +1169,31 @@ Deno.test("the monthly recap is sent in English to English phones only", async (
     .map((push) => `${push.tokens.join(",")}: ${push.message.title}`).sort();
   assertEquals(titles, ["alex-en: Recap November", "sam-de: Rückblick November"]);
 });
+
+Deno.test("the morning push reaches an English phone in English and a German phone in German, on the same day", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705, tokens: ["phone-en", "phone-de"], languages: { "phone-en": "en" } });
+  assertEquals((await (await call(deps)).json()).sent, ["morning"]);
+  const byPhone = Object.fromEntries(pushes.map((push) => [push.tokens.join(","), push.message]));
+  assertEquals(byPhone["phone-en"].title, "☀️ Good morning! Here's today");
+  assertEquals(byPhone["phone-de"].title, "☀️ Guten Morgen! Das steht heute an");
+  assertEquals(pushes.every((push) => push.message.day === "2026-12-01"), true);
+});
+
+Deno.test("the Sunday push looks at the week in English for an English phone", async () => {
+  const { deps, pushes } = setup({
+    now: "2026-12-06T18:02:00Z", data: openPickupData, tokens: ["phone-en", "phone-de"], languages: { "phone-en": "en" },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["evening"]);
+  const byPhone = Object.fromEntries(pushes.map((push) => [push.tokens.join(","), push.message]));
+  assertEquals(byPhone["phone-en"].title, "📅 The week at a glance");
+  assertEquals(byPhone["phone-de"].title, "📅 Die Woche im Überblick");
+  assertEquals(byPhone["phone-en"].day, "2026-12-07");
+  assertEquals(byPhone["phone-en"].badge, byPhone["phone-de"].badge);
+});
+
+Deno.test("a morning push without a language look-up is German, and one failing look-up does not stop it", async () => {
+  const { deps, pushes } = setup({ now: TUESDAY_0705 });
+  deps.store.loadDeviceLanguages = () => Promise.reject(new Error("db down"));
+  await call(deps);
+  assertEquals(pushes.map((push) => push.message.title), ["☀️ Guten Morgen! Das steht heute an"]);
+});

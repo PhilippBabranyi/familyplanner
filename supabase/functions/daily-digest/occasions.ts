@@ -172,12 +172,12 @@ export function giftTasks(occasions: Occasion[], clock: Clock): GiftTask[] {
 }
 
 /** One line for the Sunday outlook: the occasions of the coming week with their days, or nothing. */
-export function weekOccasionLines(occasions: Occasion[], plans: DayPlan[]): string[] {
+export function weekOccasionLines(occasions: Occasion[], plans: DayPlan[], lang: Lang = "de"): string[] {
   const lines: string[] = [];
   for (const occasion of occasions) {
     const days = plans.filter((plan) => dateIn(Number(plan.date.slice(0, 4)), occasion) === plan.date);
     if (days.length === 0) continue;
-    lines.push(`${SYMBOL[occasion.kind]} ${occasion.name}: ${days.map(dayName).join(", ")}`);
+    lines.push(`${SYMBOL[occasion.kind]} ${occasion.name}: ${days.map((plan) => dayName(plan, lang)).join(", ")}`);
   }
   return lines;
 }

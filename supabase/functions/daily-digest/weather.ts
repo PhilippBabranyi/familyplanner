@@ -2,6 +2,7 @@
 // Open-Meteo (free, no key). Whatever goes wrong with the weather service, the push goes out without the line.
 
 import type { DayPlan } from "./digest.ts";
+import type { Lang } from "./lang.ts";
 
 export interface Hour {
   /** 0 to 23 */
@@ -46,25 +47,37 @@ export function weatherKind(weather: DayWeather): WeatherKind {
 }
 
 /** The week at a glance for the Sunday push: which days have rain, frost or heat. No data at all, no line. */
-export function weekWeatherLine(days: { name: string; weather: DayWeather | null }[]): string | null {
+export function weekWeatherLine(
+  days: { name: string; weather: DayWeather | null }[],
+  lang: Lang = "de",
+): string | null {
   const known = days.filter((day) => day.weather && day.weather.hours.length > 0);
   if (known.length === 0) return null;
   const parts: string[] = [];
-  const kinds: [WeatherKind, string][] = [["rain", "🌦️ Regen"], ["frost", "🥶 Frost"], ["heat", "🥵 Hitze"]];
+  const kinds: [WeatherKind, string][] = lang === "en"
+    ? [["rain", "🌦️ Rain"], ["frost", "🥶 Frost"], ["heat", "🥵 Heat"]]
+    : [["rain", "🌦️ Regen"], ["frost", "🥶 Frost"], ["heat", "🥵 Hitze"]];
   for (const [kind, label] of kinds) {
     const names = known.filter((day) => weatherKind(day.weather!) === kind).map((day) => day.name);
     if (names.length > 0) parts.push(`${label}: ${names.join(", ")}`);
   }
-  return parts.length > 0 ? parts.join(" · ") : "🌤️ Die ganze Woche trocken";
+  return parts.length > 0 ? parts.join(" · ") : lang === "en" ? "🌤️ Dry all week" : "🌤️ Die ganze Woche trocken";
 }
 
 /** One short line for the push: temperatures and what to take along. No data, no line. */
-export function weatherLine(weather: DayWeather | null | undefined): string | null {
+export function weatherLine(weather: DayWeather | null | undefined, lang: Lang = "de"): string | null {
   if (!weather || weather.hours.length === 0) return null;
   const low = degrees(weather.minC);
   const high = degrees(weather.maxC);
-  const range = low === high ? `${low}°` : `${low}° bis ${high}°`;
+  const range = low === high ? `${low}°` : `${low}° ${lang === "en" ? "to" : "bis"} ${high}°`;
   const rainy = weather.hours.filter((h) => h.hour >= DAY_FROM && h.hour <= DAY_TO && isRainy(h));
+  if (lang === "en") {
+    if (rainy.length >= WHOLE_DAY_HOURS) return `☔ ${range}, rain all day – pack a rain jacket`;
+    if (rainy.length > 0) return `☔ ${range}, rain from ${rainy[0].hour}:00 – pack a rain jacket`;
+    if (low <= 0) return `🥶 ${range}, frost – dress warmly`;
+    if (high >= HEAT_FROM_C) return `🥵 ${range}, hot – pack sunscreen and water`;
+    return `🌤️ ${range}, dry`;
+  }
   if (rainy.length >= WHOLE_DAY_HOURS) return `☔ ${range}, den ganzen Tag Regen – Regenjacke mitgeben`;
   if (rainy.length > 0) return `☔ ${range}, Regen ab ${rainy[0].hour} Uhr – Regenjacke mitgeben`;
   if (low <= 0) return `🥶 ${range}, Frost – warm anziehen`;
@@ -139,11 +152,21 @@ export async function homeWeatherLine(
   places: Place[],
   lookup: WeatherLookup | undefined,
   date: string,
+  lang: Lang = "de",
 ): Promise<string | null> {
+  return weatherLine(await homeWeather(places, lookup, date), lang);
+}
+
+/** The weather data for a day at home (so that the line can be worded once for every language), or null. */
+export async function homeWeather(
+  places: Place[],
+  lookup: WeatherLookup | undefined,
+  date: string,
+): Promise<DayWeather | null> {
   const home = placeNamed(places, "Zuhause");
   if (!home || !lookup) return null;
   try {
-    return weatherLine(await lookup(home.search, date));
+    return await lookup(home.search, date);
   } catch {
     return null;
   }
