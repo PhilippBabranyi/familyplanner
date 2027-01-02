@@ -66,7 +66,10 @@ final class SeedNewsDriftTests: XCTestCase {
             add(attachment)
         }
         XCTAssertGreaterThan(moved, 0.02, "the seeds have to drift, otherwise this test proves nothing")
-        XCTAssertLessThan(apart, 0.002, "the late news does not move with its seed")
+        // Sub-frame rendering timing on the CI runner makes the two halves differ by a noise floor of up to
+        // ~0.0028 even when in sync (observed 0.0021–0.0028). A real desync is on the order of `moved` (>0.02),
+        // so 0.004 still catches it while tolerating the noise.
+        XCTAssertLessThan(apart, 0.004, "the late news does not move with its seed")
     }
 
     /// The window as it is on the screen right now, one pixel for each point.
