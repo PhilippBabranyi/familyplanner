@@ -59,6 +59,8 @@ extension TodaySnapshot {
                 make(calendars: calendars, members: members, now: $0, calendar: calendar)
             }
         }
+        // The watch has no language switch of its own; it follows whatever the phone shows.
+        today.language = LanguageManager.shared.language.rawValue
         return today
     }
 

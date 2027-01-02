@@ -62,6 +62,9 @@ struct TodaySnapshot: Codable, Equatable {
     /// The following days (tomorrow first), for the week on the watch. Nil on a snapshot of a following day itself,
     /// and on snapshots made before the week existed.
     var days: [TodaySnapshot]? = nil
+    /// The language ("de"/"en") the phone showed when it built this, so the watch can match it. Nil on older
+    /// snapshots, which the watch then shows in German.
+    var language: String? = nil
 }
 
 /// The colours of the family palette, shared so that phone and watch show the same colour per person.
@@ -118,7 +121,7 @@ extension TodaySnapshot {
                     cancelled: entry.cancelled, note: entry.note
                 )
             },
-            cash: cash, pickupOpen: pickupOpen, away: away, lists: lists, days: days
+            cash: cash, pickupOpen: pickupOpen, away: away, lists: lists, days: days, language: language
         )
     }
 }

@@ -7,7 +7,7 @@ struct WeekOverview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DayHeader(small: range, big: "Woche")
+            DayHeader(small: range, big: tr("Woche", "Week"))
             ForEach(days.indices, id: \.self) { index in
                 Button { open(index) } label: { row(days[index], today: index == 0) }
                     .buttonStyle(.plain)

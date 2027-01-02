@@ -38,7 +38,8 @@ struct BottomBar: View {
     var body: some View {
         VStack(spacing: 6) {
             if sent {
-                Text("Gesendet. Der Vorschlag liegt gleich in der Glocke auf dem iPhone.")
+                Text(tr("Gesendet. Der Vorschlag liegt gleich in der Glocke auf dem iPhone.",
+                        "Sent. The suggestion lands in the bell on your iPhone shortly."))
                     .font(.system(size: 12))
                     .foregroundStyle(WatchTheme.text)
                     .multilineTextAlignment(.leading)
@@ -64,8 +65,8 @@ struct BottomBar: View {
     @ViewBuilder
     private var leadingButton: some View {
         switch leading {
-        case let .week(action): roundButton("Woche", icon: "calendar", action: action)
-        case let .home(action): roundButton("Heute", icon: "house.fill", action: action)
+        case let .week(action): roundButton(tr("Woche", "Week"), icon: "calendar", action: action)
+        case let .home(action): roundButton(tr("Heute", "Today"), icon: "house.fill", action: action)
         }
     }
 
@@ -85,10 +86,10 @@ struct BottomBar: View {
     /// `TextFieldLink` opens the system input (dictation, Scribble, keyboard) straight from a tap and lets us draw
     /// the button ourselves. A normal `TextField` put a light rectangle on top of the pill.
     private var pill: some View {
-        TextFieldLink(prompt: Text("Neu eintragen")) {
+        TextFieldLink(prompt: Text(tr("Neu eintragen", "Add new"))) {
             HStack(spacing: 6) {
                 Image(systemName: "pencil").font(.system(size: 12, weight: .semibold))
-                Text("Neu eintragen")
+                Text(tr("Neu eintragen", "Add new"))
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)

@@ -8,11 +8,13 @@ struct ListsEntryCard: View {
     var body: some View {
         Button(action: open) {
             HStack {
-                Label("Listen", systemImage: "list.bullet")
+                Label(tr("Listen", "Lists"), systemImage: "list.bullet")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(WatchTheme.text)
                 Spacer(minLength: 0)
-                Text(openCount == 0 ? "nichts offen" : "\(openCount) offen")
+                Text(openCount == 0
+                     ? tr("nichts offen", "nothing open")
+                     : tr("\(openCount) offen", "\(openCount) open"))
                     .font(.system(size: 12))
                     .foregroundStyle(WatchTheme.muted)
             }
@@ -29,9 +31,10 @@ struct ListsWatchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DayHeader(small: "Deine", big: "Listen")
+            DayHeader(small: tr("Deine", "Your"), big: tr("Listen", "Lists"))
             if lists.isEmpty {
-                Text("Noch keine Liste.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
+                Text(tr("Noch keine Liste.", "No list yet."))
+                    .font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
             ForEach(lists) { list in
                 Button { open(list.id) } label: {
@@ -61,9 +64,10 @@ struct ListWatchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DayHeader(small: "Noch offen", big: list?.name ?? "Liste")
+            DayHeader(small: tr("Noch offen", "Still open"), big: list?.name ?? tr("Liste", "List"))
             if list?.lines.isEmpty ?? true {
-                Text("Nichts offen.").font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
+                Text(tr("Nichts offen.", "Nothing open."))
+                    .font(.footnote).foregroundStyle(WatchTheme.muted).padding(.leading, 4)
             }
             ForEach(Array(TodaySnapshot.blocks(of: list?.lines ?? []).enumerated()), id: \.offset) { _, block in
                 if let heading = block.heading {

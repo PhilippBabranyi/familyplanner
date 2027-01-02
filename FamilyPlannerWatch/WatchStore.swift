@@ -11,7 +11,9 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
     override init() {
         super.init()
         if let saved = UserDefaults.standard.data(forKey: Self.saveKey) {
-            snapshot = try? JSONDecoder().decode(TodaySnapshot.self, from: saved)
+            let decoded = try? JSONDecoder().decode(TodaySnapshot.self, from: saved)
+            snapshot = decoded
+            applyLanguage(decoded)
         }
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
@@ -49,7 +51,16 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
             SnapshotStore.shared.save(data)
             WidgetCenter.shared.reloadAllTimelines()
         }
-        DispatchQueue.main.async { self.snapshot = new }
+        DispatchQueue.main.async {
+            self.applyLanguage(new)
+            self.snapshot = new
+        }
+    }
+
+    /// The watch shows whatever language the phone sent with the snapshot, so app, widget and watch stay in step.
+    private func applyLanguage(_ snapshot: TodaySnapshot?) {
+        guard let raw = snapshot?.language, let language = AppLanguage(rawValue: raw) else { return }
+        if LanguageManager.shared.language != language { LanguageManager.shared.language = language }
     }
 
     private func take(_ context: [String: Any]) {
