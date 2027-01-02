@@ -54,7 +54,7 @@ struct WayDaySheet: View {
                         .accessibilityIdentifier("way-error")
                 }
                 Section(dayTitle) {
-                    Toggle("Fällt an diesem Tag aus", isOn: $form.isCancelled)
+                    Toggle(tr("Fällt an diesem Tag aus", "Cancelled on this day"), isOn: $form.isCancelled)
                         .accessibilityIdentifier("way-cancelled")
                 }
                 // The system makes the lines of a sheet that is not full height grey.
@@ -66,14 +66,16 @@ struct WayDaySheet: View {
                             .listRowBackground(Color.clear)
                     }
                     Section {
-                        DatePicker("Uhrzeit", selection: time, displayedComponents: .hourAndMinute)
+                        DatePicker(tr("Uhrzeit", "Time"), selection: time, displayedComponents: .hourAndMinute)
                             .accessibilityIdentifier("way-time")
                     }
                     .listRowBackground(Theme.surface)
                     if way.direction == .pickup { bringSection.listRowBackground(Theme.surface) }
                 }
                 Section {
-                    Button(way.direction == .pickup ? "Regelzeiten und Ferien ändern" : "Regelzeiten ändern") {
+                    Button(way.direction == .pickup
+                        ? tr("Regelzeiten und Ferien ändern", "Change regular times and holidays")
+                        : tr("Regelzeiten ändern", "Change regular times")) {
                         openRules(way.direction == .pickup ? .pickupRules : .dropoffRules)
                     }
                     .accessibilityIdentifier("way-rules")
@@ -85,10 +87,10 @@ struct WayDaySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(tr("Abbrechen", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", action: save)
+                    Button(tr("Sichern", "Save"), action: save)
                         .disabled(isSaving)
                         .accessibilityIdentifier("way-save")
                 }
@@ -99,9 +101,9 @@ struct WayDaySheet: View {
 
     /// "Nur Dienstag, 24. November"
     private var dayTitle: String {
-        guard let date = FormDates.date(fromISO: way.day) else { return "Nur an diesem Tag" }
+        guard let date = FormDates.date(fromISO: way.day) else { return tr("Nur an diesem Tag", "Only on this day") }
         let style = Date.FormatStyle(locale: Locale(identifier: "de_DE")).weekday(.wide).day().month(.wide)
-        return "Nur \(date.formatted(style))"
+        return "\(tr("Nur", "Only")) \(date.formatted(style))"
     }
 
     private var time: Binding<Date> {
@@ -125,7 +127,8 @@ struct WayDaySheet: View {
 
     /// Without an entry for the day the standing driver brings the child, if there is one.
     private var nobody: String {
-        way.direction == .dropoff && model.dropoffDefaultDriver(child: way.child?.id) != nil ? "Wie üblich" : "Niemand"
+        way.direction == .dropoff && model.dropoffDefaultDriver(child: way.child?.id) != nil
+            ? tr("Wie üblich", "As usual") : tr("Niemand", "Nobody")
     }
 
     // MARK: What to take along
@@ -134,17 +137,17 @@ struct WayDaySheet: View {
         let usual = model.usualNote(of: way)
         return Section {
             if !form.bringsNothing {
-                TextField("Zusätzlich an diesem Tag", text: $form.extra)
+                TextField(tr("Zusätzlich an diesem Tag", "Extra on this day"), text: $form.extra)
                     .accessibilityIdentifier("way-bring")
             }
             if usual != nil || form.bringsNothing {
-                Toggle("Diesmal nichts mitnehmen", isOn: $form.bringsNothing)
+                Toggle(tr("Diesmal nichts mitnehmen", "Bring nothing this time"), isOn: $form.bringsNothing)
                     .accessibilityIdentifier("way-bring-nothing")
             }
         } header: {
-            Text("Mitnehmen")
+            Text(tr("Mitnehmen", "Bring along"))
         } footer: {
-            if let usual { Text("Wie üblich: \(usual)") }
+            if let usual { Text("\(tr("Wie üblich", "As usual")): \(usual)") }
         }
     }
 

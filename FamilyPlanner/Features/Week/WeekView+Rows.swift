@@ -16,7 +16,7 @@ extension WeekView {
                 .foregroundStyle(quiet)
                 .accessibilityIdentifier("date-\(day.shortName)")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(isToday ? "Heute" : day.longName)
+                Text(isToday ? tr("Heute", "Today") : day.longName)
                     .font(.app(.heading, .semibold))
                     .foregroundStyle(tense.isFaded ? Theme.muted : Theme.text)
                     .accessibilityAddTraits(.isHeader)
@@ -61,7 +61,9 @@ extension WeekView {
                 .fieldPiece(isToday, isTop: false, isBottom: true)
         case let .holiday(name):
             EntryRow(
-                look: allDayLook(name, "Ferien, keine Abholung", symbol: "sun.max", on: row.day),
+                look: allDayLook(
+                    name, tr("Ferien, keine Abholung", "Holiday, no pickup"), symbol: "sun.max", on: row.day
+                ),
                 identifier: "holiday", open: { waySheet = .pickupRules }
             )
             .dayPiece(row, tense(of: row.day))
@@ -157,12 +159,12 @@ extension WeekView {
     /// The same by a long press, as a shortcut.
     @ViewBuilder
     private func shortcuts(for entry: DayEntry, on day: Weekday) -> some View {
-        Button("Bearbeiten") { open(entry) }
+        Button(tr("Bearbeiten", "Edit")) { open(entry) }
         if !entry.isTask {
             Button(cancelWord(entry)) { toggleCancelled(entry, on: day) }
         }
         if let target = whatToDelete(entry) {
-            Button("Löschen", role: .destructive) { askOrDelete(target) }
+            Button(tr("Löschen", "Delete"), role: .destructive) { askOrDelete(target) }
         }
     }
 
@@ -198,7 +200,7 @@ extension WeekView {
 
     /// "Alex, Sam", or that the whole family is away.
     private func names(of absence: Absence) -> String {
-        if absence.people.isEmpty { return "Ganze Familie" }
+        if absence.people.isEmpty { return tr("Ganze Familie", "Whole family") }
         return absence.people
             .compactMap { id in people.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name }
             .sorted().joined(separator: ", ")
