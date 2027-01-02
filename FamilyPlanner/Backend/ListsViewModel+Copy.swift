@@ -14,13 +14,19 @@ extension ListsViewModel {
                 made += 1
             } catch {
                 errorMessage = made == 0
-                    ? "Die Aufgaben konnten nicht angelegt werden."
-                    : "Nur \(made) Aufgaben wurden angelegt."
+                    ? tr("Die Aufgaben konnten nicht angelegt werden.", "The tasks could not be created.")
+                    : tr("Nur \(made) Aufgaben wurden angelegt.", "Only \(made) tasks were created.")
                 return made
             }
         }
         errorMessage = nil
-        notice = made == 1 ? "1 Aufgabe angelegt." : "\(made) Aufgaben angelegt."
+        notice = made == 1 ? tr(
+            "1 Aufgabe angelegt.",
+            "1 task created."
+        ) : tr(
+            "\(made) Aufgaben angelegt.",
+            "\(made) tasks created."
+        )
         return made
     }
 
@@ -33,7 +39,7 @@ extension ListsViewModel {
             errorMessage = nil
             return copy
         } catch {
-            errorMessage = "Die Liste konnte nicht kopiert werden."
+            errorMessage = tr("Die Liste konnte nicht kopiert werden.", "The list could not be copied.")
             await load()
             return nil
         }

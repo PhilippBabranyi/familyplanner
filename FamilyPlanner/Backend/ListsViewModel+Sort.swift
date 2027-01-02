@@ -13,18 +13,24 @@ extension ListsViewModel {
         do {
             let items = content.sortRequestItems
             guard let proposal = try await source.sortList(kind: list.kind.databaseValue, items: items) else {
-                errorMessage = "Die Liste konnte nicht sortiert werden. Bitte versuche es später noch einmal."
+                errorMessage = tr(
+                    "Die Liste konnte nicht sortiert werden. Bitte versuche es später noch einmal.",
+                    "The list could not be sorted. Please try again later."
+                )
                 return
             }
             errorMessage = nil
             if content.isChanged(by: proposal) {
                 sortProposal = proposal
             } else {
-                notice = "Die Liste ist schon gut sortiert."
+                notice = tr("Die Liste ist schon gut sortiert.", "The list is already well sorted.")
             }
         } catch {
             if isCancellation(error) { return }
-            errorMessage = "Die Liste konnte nicht sortiert werden. Bitte versuche es später noch einmal."
+            errorMessage = tr(
+                "Die Liste konnte nicht sortiert werden. Bitte versuche es später noch einmal.",
+                "The list could not be sorted. Please try again later."
+            )
         }
     }
 
@@ -52,10 +58,16 @@ extension ListsViewModel {
             }
             try await source.placeListItems(after.items.map { ListItemPlacement(id: $0.id, section: $0.section) })
             errorMessage = nil
-            notice = removed.isEmpty ? "Die Liste ist sortiert." : "Sortiert, Doppeltes wurde zusammengefasst."
+            notice = removed.isEmpty ? tr(
+                "Die Liste ist sortiert.",
+                "The list is sorted."
+            ) : tr(
+                "Sortiert, Doppeltes wurde zusammengefasst.",
+                "Sorted, duplicates were merged."
+            )
             await afterChange?()
         } catch {
-            errorMessage = "Das Sortieren konnte nicht gespeichert werden."
+            errorMessage = tr("Das Sortieren konnte nicht gespeichert werden.", "The sorting could not be saved.")
             if let id = openListId, let loaded = try? await source.loadListItems(listId: id) {
                 content = CustomListContent(items: loaded.filter { !deletedItemIds.contains($0.id) })
             } else {

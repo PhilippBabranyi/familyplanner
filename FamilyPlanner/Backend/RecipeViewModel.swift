@@ -61,7 +61,10 @@ final class RecipeViewModel: ObservableObject {
         message = nil
         confirmation = nil
         guard let jpeg, !jpeg.isEmpty else {
-            message = "Das Foto konnte nicht gelesen werden. Bitte ein anderes versuchen."
+            message = tr(
+                "Das Foto konnte nicht gelesen werden. Bitte ein anderes versuchen.",
+                "The photo could not be read. Please try another one."
+            )
             return
         }
         isReading = true
@@ -69,7 +72,10 @@ final class RecipeViewModel: ObservableObject {
         do {
             guard let read = try await source.readRecipe(jpeg) else {
                 recipe = nil
-                message = "Auf dem Foto habe ich kein Rezept mit Zutaten gefunden."
+                message = tr(
+                    "Auf dem Foto habe ich kein Rezept mit Zutaten gefunden.",
+                    "I didn't find a recipe with ingredients in the photo."
+                )
                 return
             }
             recipe = read
@@ -78,7 +84,10 @@ final class RecipeViewModel: ObservableObject {
             rebuild()
         } catch {
             recipe = nil
-            message = "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."
+            message = tr(
+                "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.",
+                "That didn't work. Please try again in a moment."
+            )
         }
     }
 
@@ -147,18 +156,33 @@ final class RecipeViewModel: ObservableObject {
             message = nil
             return result
         } catch {
-            message = "Die Zutaten konnten nicht auf die Liste gesetzt werden. Bitte noch einmal versuchen."
+            message = tr(
+                "Die Zutaten konnten nicht auf die Liste gesetzt werden. Bitte noch einmal versuchen.",
+                "The ingredients could not be added to the list. Please try again."
+            )
             return nil
         }
     }
 
     static func confirmationText(_ result: RecipeAddResult) -> String {
         var text = switch result.added {
-        case 0: "Auf der Liste „\(result.listName)“ gibt es keine neuen Zutaten."
-        case 1: "1 Zutat steht auf der Liste „\(result.listName)“."
-        default: "\(result.added) Zutaten stehen auf der Liste „\(result.listName)“."
+        case 0: tr(
+            "Auf der Liste „\(result.listName)“ gibt es keine neuen Zutaten.",
+            "There are no new ingredients on the list “\(result.listName)”."
+        )
+        case 1: tr(
+            "1 Zutat steht auf der Liste „\(result.listName)“.",
+            "1 ingredient is on the list “\(result.listName)”."
+        )
+        default: tr(
+            "\(result.added) Zutaten stehen auf der Liste „\(result.listName)“.",
+            "\(result.added) ingredients are on the list “\(result.listName)”."
+        )
         }
-        if result.merged > 0 { text += " Bei \(result.merged) wurde die Menge ergänzt." }
+        if result.merged > 0 { text += tr(
+            " Bei \(result.merged) wurde die Menge ergänzt.",
+            " For \(result.merged) the amount was added up."
+        ) }
         if result.skipped > 0 {
             text += result.skipped == 1 ? " 1 war schon drauf." : " \(result.skipped) waren schon drauf."
         }

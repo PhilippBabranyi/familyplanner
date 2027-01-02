@@ -34,7 +34,7 @@ extension ListsViewModel {
             errorMessage = nil
             return item
         } catch {
-            errorMessage = "Der Eintrag konnte nicht hinzugefügt werden."
+            errorMessage = tr("Der Eintrag konnte nicht hinzugefügt werden.", "The item could not be added.")
             return nil
         }
     }

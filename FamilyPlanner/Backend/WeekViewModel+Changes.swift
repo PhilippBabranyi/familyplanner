@@ -6,17 +6,23 @@ extension WeekViewModel {
     /// Nil if it worked, otherwise what to tell the person.
     func apply(_ suggestion: InboxSuggestion) async -> String? {
         guard suggestion.kind.changesAnAppointment, let target = suggestion.target else {
-            return "Dieser Vorschlag ändert keinen Termin."
+            return tr("Dieser Vorschlag ändert keinen Termin.", "This suggestion doesn't change any appointment.")
         }
         await load()
         // The server sends ids in lower case, the app keeps them in upper case.
         guard let item = data.items.first(where: { $0.id.caseInsensitiveCompare(target.itemId) == .orderedSame })
         else {
-            return "Den Termin „\(target.title)“ gibt es nicht mehr."
+            return tr(
+                "Den Termin „\(target.title)“ gibt es nicht mehr.",
+                "The appointment “\(target.title)” no longer exists."
+            )
         }
         let done: Bool
         if suggestion.kind == .cancel {
-            done = await change("Die Absage konnte nicht gespeichert werden.") {
+            done = await change(tr(
+                "Die Absage konnte nicht gespeichert werden.",
+                "The cancellation could not be saved."
+            )) {
                 try await $0.setCancelled(itemId: item.id, day: target.onDate, cancelled: true)
             }
         } else {
@@ -37,7 +43,7 @@ extension WeekViewModel {
         var draft = item.restoreDraft
         draft.startsOn = newDay
         draft.time = newTime
-        let failure = "Die Verschiebung konnte nicht gespeichert werden."
+        let failure = tr("Die Verschiebung konnte nicht gespeichert werden.", "The move could not be saved.")
         guard item.isSeries else {
             draft.id = item.id
             return await change(failure) { try await $0.saveCalendarItem(draft) }

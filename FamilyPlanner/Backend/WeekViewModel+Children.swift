@@ -36,7 +36,7 @@ extension WeekViewModel {
     var pickupLabel: String { childLabel() }
 
     func savePickups(_ times: [Weekday: TimeOfDay], remindMinutes: Int? = nil, child: String? = nil) async -> Bool {
-        await change("Die Abholzeiten konnten nicht gespeichert werden.") {
+        await change(tr("Die Abholzeiten konnten nicht gespeichert werden.", "The pickup times could not be saved.")) {
             try await $0.setPickupTimes(times, child: child)
             if let remindMinutes { try await $0.setPickupReminder(minutes: remindMinutes, child: child) }
         }
@@ -44,7 +44,7 @@ extension WeekViewModel {
 
     /// Enters who picks up on any day (`yyyy-MM-dd`), or nobody (nil).
     func setPickupDriver(dayText: String, memberId: String?, child: String? = nil) async -> Bool {
-        await change("Die Abholung konnte nicht gespeichert werden.") {
+        await change(tr("Die Abholung konnte nicht gespeichert werden.", "The pickup could not be saved.")) {
             try await $0.setPickupDriver(day: dayText, memberId: memberId, child: child)
         }
     }

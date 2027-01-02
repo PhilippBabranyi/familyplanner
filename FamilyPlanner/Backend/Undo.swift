@@ -44,7 +44,7 @@ extension ListsViewModel: UndoOffering {
         } catch {
             removedItem = removed
             undoOffer = title
-            errorMessage = "Der Eintrag konnte nicht wiederhergestellt werden."
+            errorMessage = tr("Der Eintrag konnte nicht wiederhergestellt werden.", "The item could not be restored.")
             return false
         }
     }

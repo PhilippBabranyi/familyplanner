@@ -20,7 +20,7 @@ extension WeekViewModel {
         let dayText = FormDates.iso(startDate)
         let rows = PickupNotes.rows(startingOn: dayText, texts: texts, current: calendarData(for: child).pickupNotes)
         if rows.isEmpty { return true }
-        return await change("Die Hinweise konnten nicht gespeichert werden.") {
+        return await change(tr("Die Hinweise konnten nicht gespeichert werden.", "The notes could not be saved.")) {
             try await $0.setPickupNotes(rows, child: child)
         }
     }

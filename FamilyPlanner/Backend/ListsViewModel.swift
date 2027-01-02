@@ -41,7 +41,10 @@ final class ListsViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             if isCancellation(error) { return }
-            errorMessage = MissingMigration.message("Die Listen konnten nicht geladen werden.", error: error)
+            errorMessage = MissingMigration.message(tr(
+                "Die Listen konnten nicht geladen werden.",
+                "The lists could not be loaded."
+            ), error: error)
         }
     }
 
@@ -88,7 +91,10 @@ final class ListsViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             if isCancellation(error) || openListId != list.id { return }
-            errorMessage = MissingMigration.message("Die Liste konnte nicht geladen werden.", error: error)
+            errorMessage = MissingMigration.message(tr(
+                "Die Liste konnte nicht geladen werden.",
+                "The list could not be loaded."
+            ), error: error)
         }
     }
 
@@ -103,7 +109,7 @@ final class ListsViewModel: ObservableObject {
             await afterChange?()
             return list
         } catch {
-            errorMessage = "Die Liste konnte nicht angelegt werden."
+            errorMessage = tr("Die Liste konnte nicht angelegt werden.", "The list could not be created.")
             return nil
         }
     }
@@ -113,7 +119,7 @@ final class ListsViewModel: ObservableObject {
     func rename(_ list: CustomList, to name: String) async -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            errorMessage = "Die Liste braucht einen Namen."
+            errorMessage = tr("Die Liste braucht einen Namen.", "The list needs a name.")
             return false
         }
         do {
@@ -123,7 +129,7 @@ final class ListsViewModel: ObservableObject {
             await afterChange?()
             return true
         } catch {
-            errorMessage = "Die Liste konnte nicht umbenannt werden."
+            errorMessage = tr("Die Liste konnte nicht umbenannt werden.", "The list could not be renamed.")
             return false
         }
     }
@@ -145,8 +151,8 @@ final class ListsViewModel: ObservableObject {
             return true
         } catch {
             lists = previous
-            errorMessage = archived ? "Die Liste konnte nicht archiviert werden."
-                : "Die Liste konnte nicht wieder geöffnet werden."
+            errorMessage = archived ? tr("Die Liste konnte nicht archiviert werden.", "The list could not be archived.")
+                : tr("Die Liste konnte nicht wieder geöffnet werden.", "The list could not be reopened.")
             return false
         }
     }
@@ -160,7 +166,7 @@ final class ListsViewModel: ObservableObject {
             await afterChange?()
             return true
         } catch {
-            errorMessage = "Die Liste konnte nicht gelöscht werden."
+            errorMessage = tr("Die Liste konnte nicht gelöscht werden.", "The list could not be deleted.")
             return false
         }
     }
@@ -178,7 +184,7 @@ final class ListsViewModel: ObservableObject {
             await afterChange?()
             return true
         } catch {
-            errorMessage = "Die Änderung konnte nicht gespeichert werden."
+            errorMessage = tr("Die Änderung konnte nicht gespeichert werden.", "The change could not be saved.")
             return false
         }
     }
@@ -193,7 +199,7 @@ final class ListsViewModel: ObservableObject {
             await afterChange?()
         } catch {
             content = previous
-            errorMessage = "Die Änderung konnte nicht gespeichert werden."
+            errorMessage = tr("Die Änderung konnte nicht gespeichert werden.", "The change could not be saved.")
         }
     }
 
@@ -218,7 +224,7 @@ final class ListsViewModel: ObservableObject {
             await afterChange?()
         } catch {
             content = previous
-            errorMessage = "Die Reihenfolge konnte nicht gespeichert werden."
+            errorMessage = tr("Die Reihenfolge konnte nicht gespeichert werden.", "The order could not be saved.")
         }
     }
 
@@ -252,7 +258,7 @@ final class ListsViewModel: ObservableObject {
         } catch {
             deletedItemIds.remove(item.id)
             content = previous
-            errorMessage = "Der Eintrag konnte nicht gelöscht werden."
+            errorMessage = tr("Der Eintrag konnte nicht gelöscht werden.", "The item could not be deleted.")
         }
     }
 }

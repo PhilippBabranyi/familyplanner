@@ -27,7 +27,10 @@ enum MissingMigration {
     /// `base`, and if the reason is a missing SQL step, the hint that names it.
     static func message(_ base: String, error: Error) -> String {
         guard let missing = detect(in: String(describing: error)) else { return base }
-        return "\(base) In Supabase fehlt ein SQL-Schritt (\(missing))."
+        return tr(
+            "\(base) In Supabase fehlt ein SQL-Schritt (\(missing)).",
+            "\(base) A SQL step is missing in Supabase (\(missing))."
+        )
     }
 
     private static func clean(_ name: String) -> String {

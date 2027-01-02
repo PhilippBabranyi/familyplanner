@@ -79,7 +79,10 @@ final class AuthModel: ObservableObject {
             errorMessage = nil
             state = .signedIn
         } catch {
-            errorMessage = "Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort."
+            errorMessage = tr(
+                "Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort.",
+                "Sign-in failed. Check your e-mail and password."
+            )
         }
     }
 

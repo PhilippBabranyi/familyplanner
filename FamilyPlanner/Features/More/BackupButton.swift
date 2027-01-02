@@ -25,7 +25,8 @@ struct BackupButton: View {
                 .accessibilityIdentifier("backup-make")
             }
             if failed {
-                Text("Das Backup konnte nicht erstellt werden. Bitte später noch einmal versuchen.")
+                Text(tr("Das Backup konnte nicht erstellt werden. Bitte später noch einmal versuchen.",
+                     "The backup could not be created. Please try again later."))
                     .font(.app(.small))
                     .foregroundStyle(Theme.pickupOpen)
             }

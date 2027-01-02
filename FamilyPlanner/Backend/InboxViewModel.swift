@@ -39,7 +39,10 @@ final class InboxViewModel: ObservableObject {
         } catch {
             // A request that was cancelled (the view went away, a newer load started) is not an error.
             if isCancellation(error) { return }
-            errorMessage = MissingMigration.message("Vorschläge konnten nicht geladen werden.", error: error)
+            errorMessage = MissingMigration.message(tr(
+                "Vorschläge konnten nicht geladen werden.",
+                "The suggestions could not be loaded."
+            ), error: error)
         }
     }
 
@@ -70,11 +73,17 @@ final class InboxViewModel: ObservableObject {
             lastTextResult = result
             switch result {
             case .saved: await load()
-            case .nothingToDo: pasteMessage = "In dem Text steht keine Aufgabe und kein Termin."
+            case .nothingToDo: pasteMessage = tr(
+                "In dem Text steht keine Aufgabe und kein Termin.",
+                "There's no task and no appointment in the text."
+            )
             }
             return true
         } catch {
-            pasteMessage = "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."
+            pasteMessage = tr(
+                "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.",
+                "That didn't work. Please try again in a moment."
+            )
             return false
         }
     }
@@ -102,7 +111,10 @@ final class InboxViewModel: ObservableObject {
     func suggest(fromPhoto jpeg: Data?) async -> Bool {
         pasteMessage = nil
         guard let jpeg, !jpeg.isEmpty else {
-            pasteMessage = "Das Foto konnte nicht gelesen werden. Bitte ein anderes versuchen."
+            pasteMessage = tr(
+                "Das Foto konnte nicht gelesen werden. Bitte ein anderes versuchen.",
+                "The photo could not be read. Please try another one."
+            )
             return true
         }
         isReadingText = true
@@ -110,11 +122,17 @@ final class InboxViewModel: ObservableObject {
         do {
             switch try await source.submitPhoto(jpeg) {
             case .saved: await load()
-            case .nothingToDo: pasteMessage = "Auf dem Foto steht keine Aufgabe und kein Termin."
+            case .nothingToDo: pasteMessage = tr(
+                "Auf dem Foto steht keine Aufgabe und kein Termin.",
+                "There's no task and no appointment in the photo."
+            )
             }
             return true
         } catch {
-            pasteMessage = "Das hat nicht geklappt. Bitte gleich noch einmal versuchen."
+            pasteMessage = tr(
+                "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.",
+                "That didn't work. Please try again in a moment."
+            )
             return false
         }
     }
@@ -129,7 +147,7 @@ final class InboxViewModel: ObservableObject {
             await showBadge()
         } catch {
             suggestions = previous
-            errorMessage = "Die Entscheidung konnte nicht gespeichert werden."
+            errorMessage = tr("Die Entscheidung konnte nicht gespeichert werden.", "The decision could not be saved.")
         }
     }
 

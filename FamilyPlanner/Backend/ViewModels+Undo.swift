@@ -13,7 +13,10 @@ extension WeekViewModel {
         let title = undoOffer
         undoDraft = nil
         undoOffer = nil
-        let restored = await change("Der Termin konnte nicht wiederhergestellt werden.") {
+        let restored = await change(tr(
+            "Der Termin konnte nicht wiederhergestellt werden.",
+            "The appointment could not be restored."
+        )) {
             try await $0.saveCalendarItem(draft)
         }
         if !restored {
@@ -40,7 +43,10 @@ extension TasksViewModel {
         let title = undoOffer
         undoDraft = nil
         undoOffer = nil
-        let restored = await perform("Die Aufgabe konnte nicht wiederhergestellt werden.") {
+        let restored = await perform(tr(
+            "Die Aufgabe konnte nicht wiederhergestellt werden.",
+            "The task could not be restored."
+        )) {
             try await $0.saveTask(draft)
         }
         if !restored {
