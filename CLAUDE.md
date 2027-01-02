@@ -45,6 +45,25 @@ Everything committed here is visible to the world, forever (including history).
 - Lint and tests must pass before a PR is marked ready.
 - Prefer boring, well-documented solutions over clever ones; a single person will maintain this.
 
+## Lint rules to meet before pushing
+
+SwiftLint only runs in CI, and one lint error costs a whole iOS run (30 to 50 minutes). So the limits below are met
+while writing, and `scripts/precheck.sh` is run before every push (it counts what can be counted without SwiftLint).
+The rules are the SwiftLint defaults plus `.swiftlint.yml`:
+
+- **File length: 400 lines at most** (a warning in CI is an error). When a file gets close (over ~370), move the new
+  code into a new file or an extension file right away; do not add to it.
+- **Line length: 120 characters at most** (160 is the hard error). Break long strings and calls.
+- **Function body 50 lines, type body 250 lines at most; cyclomatic complexity 10; at most 5 parameters and
+  3 members in a tuple.** Split early (small helpers, extensions in their own file).
+- **Names of at least 3 characters** (allowed: `id`, `x`, `y`, `de`, `en`, `tr`); no force unwrap (`!`) and no
+  force `try!` or `as!`.
+- **Own rules:** no `.system(size:)`, no serif fonts (use `Font.app` with a `TextSize`); no
+  `RoundedRectangle(cornerRadius:)` or `.cornerRadius` (use `Theme.card` or a capsule).
+- **Tests:** a helper type used by a test file is `private` there, or defined in the test file itself. A `private`
+  type of another test file cannot be used.
+- When the new code adds a method to a protocol, all stubs and fakes in the tests are updated in the same commit.
+
 ## App look and feel (guardrails)
 
 The owner wants one consistent app. Deviate from these rules only deliberately, and say so in the PR.
