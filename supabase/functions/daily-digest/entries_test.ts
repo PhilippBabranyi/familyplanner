@@ -109,3 +109,36 @@ Deno.test("the day is written short, with the time if there is one", () => {
   assertEquals(whenText("2026-12-13", null), "13.12.");
   assertEquals(whenText(null, "09:30:00"), "");
 });
+
+Deno.test("the entry pushes read English for an English phone", () => {
+  const [push] = entryPushes([entry({ assignee: "u-alex" })], members, "en");
+  assertEquals(push.message.title, "🆕 New appointment from Sam");
+  assertEquals(push.message.body, "Dentist (Dec 3 at 09:30)");
+  assertEquals(push.message.day, "2026-12-03");
+  const [task] = entryPushes([entry({ kind: "task", title: "Pay school", date: null, time: null })], members, "en");
+  assertEquals(task.message.title, "🆕 New task from Sam");
+  assertEquals(task.message.body, "Pay school");
+});
+
+Deno.test("a cancellation, several entries and a long list read English too", () => {
+  const [cancel] = entryPushes([entry({ kind: "cancel", assignee: "u-lou" })], members, "en");
+  assertEquals(cancel.message.title, "🚫 Appointment cancelled by Sam");
+  const two = entryPushes([entry({ title: "A" }), entry({ title: "B" })], members, "en")[0];
+  assertEquals(two.message.title, "🆕 2 new entries from Sam");
+  const mixed = entryPushes([entry({ kind: "cancel", assignee: "u-lou" }), entry({ title: "B" })], members, "en")
+    .find((p) => p.userId === "u-lou");
+  assertEquals(mixed?.message.title, "🔔 2 changes from Sam");
+  const many = ["A", "B", "C", "D", "E", "F"].map((title) => entry({ title, date: null, time: null }));
+  const lou = entryPushes(many, members, "en").find((p) => p.userId === "u-lou");
+  assertEquals(lou?.message.body.endsWith("… and 2 more"), true);
+  const unknown = entryPushes([entry({ author: "u-nobody" })], members, "en")[0];
+  assertEquals(unknown.message.title, "🆕 New appointment from Someone");
+});
+
+Deno.test("the day is written short in English, with the time if there is one", () => {
+  assertEquals(whenText("2026-12-03", "09:30:00", "en"), "Dec 3 at 09:30");
+  assertEquals(whenText("2026-12-13", null, "en"), "Dec 13");
+  assertEquals(whenText("2026-01-05", null, "en"), "Jan 5");
+  assertEquals(whenText(null, "09:30:00", "en"), "");
+  assertEquals(whenText("2026-12-03", "09:30:00"), "3.12. um 09:30");
+});

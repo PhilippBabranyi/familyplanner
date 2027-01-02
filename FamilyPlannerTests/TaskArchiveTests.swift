@@ -107,7 +107,7 @@ private actor FailingArchiveSource: FamilyDataSource {
     func deleteHoliday(id: String) async throws {}
     func loadSuggestions() async throws -> [InboxSuggestion] { [] }
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws {}
-    func registerDevice(token: String) async throws {}
+    func registerDevice(token: String, language: String) async throws {}
     func loadMembers() async throws -> [Member] { [] }
     func currentMemberName() async throws -> String? { nil }
 }

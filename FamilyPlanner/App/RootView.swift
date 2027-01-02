@@ -143,6 +143,12 @@ struct RootView: View {
         // Switching the language forces a full rebuild, so every text switches at once. (Date and number
         // formatting stays on the device locale for now; following the app language comes in a later PR.)
         .id(language.language)
+        // Outside of the id, so that it still sees the switch when the screen is rebuilt.
+        .onChange(of: language.language) { _, chosen in
+            // The pushes follow the language of the phone: tell the backend about the switch.
+            guard auth.state == .signedIn, let token = PushState.lastToken else { return }
+            Task { await inbox.registerDevice(token: token, language: chosen) }
+        }
     }
 
     @ViewBuilder

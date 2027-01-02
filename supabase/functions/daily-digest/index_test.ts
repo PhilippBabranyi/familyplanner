@@ -38,6 +38,8 @@ function setup(
     data?: FamilyData;
     /** New entries since the last run; without them the log has nothing new. */
     entries?: NewEntry[];
+    /** The language of phones by push address; phones that are not listed are German. */
+    languages?: Record<string, "de" | "en">;
     /** Tokens of one account, by user id. */
     userTokens?: Record<string, string[]>;
     /** The accounts that switched a kind of push off for themselves. */
@@ -108,6 +110,8 @@ function setup(
       const left = new Set((except ?? []).flatMap((id) => options.userTokens?.[id] ?? []));
       return Promise.resolve((options.tokens ?? ["t1", "t2"]).filter((token) => !left.has(token)));
     },
+    loadDeviceLanguages: (tokens) =>
+      Promise.resolve(Object.fromEntries(tokens.map((token) => [token, options.languages?.[token] ?? "de"]))),
     loadPushOptOuts: (_family, kind) => Promise.resolve(options.optedOut?.[kind] ?? []),
     loadNewEntries: () =>
       Promise.resolve(options.entries ? { entries: options.entries, cursor: 42 } : { entries: [], cursor: null }),
@@ -472,6 +476,31 @@ Deno.test("cancelling the appointment of the other person tells that person", as
   assertEquals((await (await call(deps)).json()).sent, ["entries"]);
   assertEquals(pushes.map((p) => p.tokens), [["alex-phone"]]);
   assertEquals(pushes[0].message.title, "🚫 Termin fällt aus von Sam");
+});
+
+Deno.test("each phone gets the new entry in its own language, also two phones of one person", async () => {
+  const { deps, pushes } = setup({
+    now: QUIET, entries: [newEvent],
+    userTokens: { "u-alex": ["alex-en", "alex-de"], "u-sam": ["sam-phone"] },
+    languages: { "alex-en": "en" },
+  });
+  assertEquals((await (await call(deps)).json()).sent, ["entries"]);
+  const byTokens = Object.fromEntries(pushes.map((p) => [p.tokens.join(","), p.message.title]));
+  assertEquals(byTokens, { "alex-en": "🆕 New appointment from Sam", "alex-de": "🆕 Neuer Termin von Sam" });
+});
+
+Deno.test("an older store that does not know languages sends German", async () => {
+  const { deps, pushes } = setup({ now: QUIET, entries: [newEvent], userTokens: { "u-alex": ["alex-phone"] } });
+  delete (deps.store as Partial<typeof deps.store>).loadDeviceLanguages;
+  await call(deps);
+  assertEquals(pushes.map((p) => p.message.title), ["🆕 Neuer Termin von Sam"]);
+});
+
+Deno.test("a failing language look-up still sends the push, in German", async () => {
+  const { deps, pushes } = setup({ now: QUIET, entries: [newEvent], userTokens: { "u-alex": ["alex-phone"] } });
+  deps.store.loadDeviceLanguages = () => Promise.reject(new Error("db down"));
+  await call(deps);
+  assertEquals(pushes.map((p) => p.message.title), ["🆕 Neuer Termin von Sam"]);
 });
 
 Deno.test("nothing new in the log means no push and no change of the place", async () => {

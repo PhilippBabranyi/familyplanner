@@ -17,6 +17,8 @@ enum PushState {
     static var openDayRequested: String?
     /// When this phone last handed its push address to the backend successfully.
     static var registeredAt: Date?
+    /// The push address of this phone from the last start, to register it again when the language changes.
+    static var lastToken: String?
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {

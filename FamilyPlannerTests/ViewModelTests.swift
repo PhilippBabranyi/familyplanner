@@ -25,7 +25,7 @@ actor FailingSource: FamilyDataSource {
     func deleteHoliday(id: String) async throws { throw error }
     func loadSuggestions() async throws -> [InboxSuggestion] { throw error }
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws { throw error }
-    func registerDevice(token: String) async throws { throw error }
+    func registerDevice(token: String, language: String) async throws { throw error }
     func loadMembers() async throws -> [Member] { throw error }
     func loadDigestStatus() async throws -> DigestStatus? { throw error }
     func loadPushPreferences() async throws -> PushPreferences { throw error }
@@ -56,7 +56,7 @@ actor ReadOnlySource: FamilyDataSource {
     func deleteHoliday(id: String) async throws { throw error }
     func loadSuggestions() async throws -> [InboxSuggestion] { try await demo.loadSuggestions() }
     func decideSuggestion(id: String, decision: SuggestionDecision) async throws { throw error }
-    func registerDevice(token: String) async throws { throw error }
+    func registerDevice(token: String, language: String) async throws { throw error }
     func loadMembers() async throws -> [Member] { try await demo.loadMembers() }
     func currentMemberName() async throws -> String? { nil }
 }

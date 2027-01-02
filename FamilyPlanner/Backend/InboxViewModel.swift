@@ -151,10 +151,12 @@ final class InboxViewModel: ObservableObject {
         }
     }
 
-    /// Hands the push address of this phone to the backend. Failing is not shown: the app works without push.
-    func registerDevice(token: String) async {
+    /// Hands the push address of this phone and its language to the backend. Failing is not shown: the app works
+    /// without push. The address is kept, so that switching the language can tell the backend again.
+    func registerDevice(token: String, language: AppLanguage = LanguageManager.shared.language) async {
+        PushState.lastToken = token
         do {
-            try await source.registerDevice(token: token)
+            try await source.registerDevice(token: token, language: language.rawValue)
             PushState.registeredAt = Date()
         } catch {
             PushState.registeredAt = nil

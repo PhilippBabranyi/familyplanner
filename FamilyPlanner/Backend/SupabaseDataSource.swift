@@ -88,8 +88,8 @@ actor SupabaseDataSource: FamilyDataSource {
         do { try await client.functions.invoke("badge-sync") } catch {}
     }
 
-    func registerDevice(token: String) async throws {
-        try await client.rpc("register_device", params: ["device_token": token]).execute()
+    func registerDevice(token: String, language: String) async throws {
+        try await client.rpc("register_device", params: ["device_token": token, "device_language": language]).execute()
     }
 
     // MARK: Calendar

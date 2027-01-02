@@ -34,6 +34,7 @@ import {
   targetDate,
 } from "./digest.ts";
 import { cancelEntry, entryPushes, type Member, type NewEntry } from "./entries.ts";
+import { groupByLanguage, type Lang, parseLang } from "./lang.ts";
 import {
   giftTasks,
   type Occasion,
@@ -45,7 +46,7 @@ import {
 import { councilLine, lookbackLine, lookbackRange, weekBehind } from "./lookback.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { buildWeekDigest, dayName, weekAhead } from "./week.ts";
-import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
+import { type ApnsConfig, createApnsSender, type PushMessage, type PushSender } from "./push.ts";
 import {
   addRain,
   fetchWeather,
@@ -79,6 +80,11 @@ export interface Store {
   loadDeviceTokens(familyId: string, userId?: string, exceptUsers?: string[]): Promise<string[]>;
   /** The accounts that switched this kind of push off for themselves. */
   loadPushOptOuts(familyId: string, kind: PushKind): Promise<string[]>;
+  /**
+   * The language of the phones behind these push addresses (tokens that are not known count as German). An extra:
+   * missing in older fakes, and empty as long as the SQL for the language has not been run.
+   */
+  loadDeviceLanguages?(tokens: string[]): Promise<Record<string, Lang>>;
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** Deletes mail suggestions created before `before` (an ISO time) and returns how many. */
   deleteOldSuggestions(before: string): Promise<number>;
@@ -154,6 +160,18 @@ async function tokensFor(deps: Dependencies, familyId: string, kind: PushKind, u
   const off = await deps.store.loadPushOptOuts(familyId, kind);
   if (userId) return off.includes(userId) ? [] : await deps.store.loadDeviceTokens(familyId, userId);
   return await deps.store.loadDeviceTokens(familyId, undefined, off);
+}
+
+/** The push addresses of one person or of everybody, split by the language of the phone. */
+async function tokensByLanguage(
+  deps: Dependencies,
+  familyId: string,
+  kind: PushKind,
+  userId?: string,
+): Promise<Map<Lang, string[]>> {
+  const tokens = await tokensFor(deps, familyId, kind, userId);
+  const languages = tokens.length > 0 ? await deps.store.loadDeviceLanguages?.(tokens).catch(() => ({})) ?? {} : {};
+  return groupByLanguage(tokens, languages);
 }
 
 async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Dependencies): Promise<boolean> {
@@ -365,12 +383,19 @@ async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<nu
   let sent = 0;
   if (entries.length > 0) {
     const members = await deps.store.loadMembers(familyId);
-    for (const { userId, message } of entryPushes(entries, members)) {
-      const tokens = await tokensFor(deps, familyId, "entries", userId);
-      if (tokens.length === 0) continue;
-      const { invalid } = await deps.push(tokens, message);
-      if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      sent++;
+    // Each phone gets the wording of its own language; the texts are built once per language.
+    const built = new Map<Lang, { userId: string; message: PushMessage }[]>();
+    for (const { userId } of entryPushes(entries, members)) {
+      let delivered = false;
+      for (const [lang, tokens] of await tokensByLanguage(deps, familyId, "entries", userId)) {
+        if (!built.has(lang)) built.set(lang, entryPushes(entries, members, lang));
+        const message = built.get(lang)?.find((push) => push.userId === userId)?.message;
+        if (!message) continue;
+        const { invalid } = await deps.push(tokens, message);
+        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+        delivered = true;
+      }
+      if (delivered) sent++;
     }
   }
   // Only after the pushes went out: if something failed above, the next run tries the same entries again.
@@ -929,6 +954,13 @@ async function createStore(): Promise<Store> {
       const { data, error } = await client.from("audit_log").delete().lt("changed_at", before).select("id");
       fail(error);
       return data?.length ?? 0;
+    },
+    async loadDeviceLanguages(tokens) {
+      const { data, error } = await client.from("device_tokens").select("token,language").in("token", tokens);
+      // Before the SQL for the language has been run every phone is German.
+      if (error && error.code === "42703") return {};
+      fail(error);
+      return Object.fromEntries((data ?? []).map((row) => [row.token as string, parseLang(row.language)]));
     },
     async deleteDeviceTokens(tokens) {
       const { error } = await client.from("device_tokens").delete().in("token", tokens);
