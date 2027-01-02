@@ -176,3 +176,30 @@ final class EnglishRecipeTests: XCTestCase {
         XCTAssertNil(plain?["language"], "a photo that is no recipe sends no language")
     }
 }
+
+/// "I dictate or photograph something with the app in English: the suggestion in the bell is in English."
+final class EnglishBellRequestTests: XCTestCase {
+    private func json(_ body: some Encodable) throws -> [String: Any]? {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? [String: Any]
+    }
+
+    override func tearDown() {
+        LanguageManager.shared.language = .de
+        super.tearDown()
+    }
+
+    func testADictatedTextCarriesTheLanguageOfTheApp() throws {
+        LanguageManager.shared.language = .en
+        XCTAssertEqual(try json(TextIntakeBody(text: "School trip on Friday"))?["language"] as? String, "en")
+        LanguageManager.shared.language = .de
+        let german = try json(TextIntakeBody(text: "Ausflug am Freitag"))
+        XCTAssertEqual(german?["language"] as? String, "de")
+        XCTAssertEqual(german?["text"] as? String, "Ausflug am Freitag")
+    }
+
+    func testAPhotoOfADocumentCarriesTheLanguageAndIsNoRecipe() throws {
+        let body = try json(PhotoIntakeBody(jpeg: Data([1]), language: "en"))
+        XCTAssertEqual(body?["language"] as? String, "en")
+        XCTAssertNil(body?["recipe"])
+    }
+}

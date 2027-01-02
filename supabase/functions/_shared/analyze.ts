@@ -7,6 +7,8 @@
 import { type Appointment, isoWeekday } from "./appointments.ts";
 
 /** "cancel" and "move" change an appointment that is already in the planner; the others are new entries. */
+import type { Lang } from "./lang.ts";
+
 export type SuggestionKind = "event" | "task" | "cancel" | "move" | "none";
 
 export interface Suggestion {
@@ -38,6 +40,8 @@ export interface AnalyzeInput {
   image?: { mediaType: string; data: string };
   /** The coming appointments of the family, to recognise a cancellation or a new time. */
   appointments?: Appointment[];
+  /** The language of the summaries: the app of the person who asked, or of the family. Missing means German. */
+  language?: Lang;
 }
 
 /** A mail can hold several things (a weekly school letter): one suggestion each, at most MAX_SUGGESTIONS. */
@@ -208,6 +212,15 @@ export function parseModelAnswer(answer: string): unknown {
   }
 }
 
+const SUMMARY_GERMAN = `- "summary": one or two sentences in German with what matters: what, when, what to bring or pay, who it concerns.`;
+const SUMMARY_ENGLISH =
+  `- "summary": one or two sentences in English, also when the mail or document is in another language, with what matters: what, when, what to bring or pay, who it concerns. The "title" stays in the language of the mail.`;
+
+/** The prompt in the language of the summaries. The "title" always stays in the language of the mail. */
+export function systemPrompt(lang: Lang = "de"): string {
+  return lang === "en" ? SYSTEM_PROMPT.replace(SUMMARY_GERMAN, SUMMARY_ENGLISH) : SYSTEM_PROMPT;
+}
+
 export const SYSTEM_PROMPT = `You help a family organise their mail. You read one e-mail, or one photo of a document, and propose entries for the family planner.
 
 Rules:
@@ -225,7 +238,7 @@ Rules:
 - "time": HH:MM in 24 hour format for events with a start time, otherwise null.
 - "deadline": YYYY-MM-DD, only for a "task" that has to be done by a certain day (register by, reply by, pay by, hand in by), otherwise null. Then "date" is the same day. The planner makes the task due two days before the deadline, so do not subtract anything yourself.
 - "amount" and "currency": only if money has to be paid or brought (for example an invoice or a cash contribution). The amount is a plain number, the currency an ISO code like EUR or GBP. Otherwise both null.
-- "summary": one or two sentences in German with what matters: what, when, what to bring or pay, who it concerns.
+${SUMMARY_GERMAN}
 - A mail can hold several things (for example a weekly letter from school). Propose one entry for each thing that has a date or something to do, at most 5, the most important first. Things that belong to the same day and the same occasion are one entry. Leave out general information.
 - Never invent facts. If something is not in the mail, use null.
 
@@ -291,7 +304,7 @@ export function createAnthropicAnalyzer(
         body: JSON.stringify({
           model,
           max_tokens: maxTokens,
-          system: SYSTEM_PROMPT,
+          system: systemPrompt(input.language),
           messages: [{ role: "user", content: buildContent(input) }],
         }),
         signal: AbortSignal.timeout(30_000),

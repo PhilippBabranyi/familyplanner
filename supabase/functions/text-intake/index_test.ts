@@ -34,7 +34,13 @@ function setup(
   const phonesAskedFor: string[] = [];
   const deleted: string[] = [];
   const saved: NewRow[] = [];
-  const analyzed: { body: string; context: string; today: string; image?: { mediaType: string; data: string } }[] = [];
+  const analyzed: {
+    body: string;
+    context: string;
+    today: string;
+    image?: { mediaType: string; data: string };
+    language?: string;
+  }[] = [];
   const tokens: string[] = [];
   const store: Store = {
     authenticate: (token) => {
@@ -59,7 +65,13 @@ function setup(
     countOpenSuggestions: () => Promise.resolve(options.open ?? 3),
   };
   const analyze: Analyzer = (input) => {
-    analyzed.push({ body: input.body, context: input.context, today: input.today, image: input.image });
+    analyzed.push({
+      body: input.body,
+      context: input.context,
+      today: input.today,
+      image: input.image,
+      language: input.language,
+    });
     if (options.failAnalysis) return Promise.reject(new Error("api down"));
     return Promise.resolve(options.suggestions ?? [task]);
   };
@@ -354,4 +366,13 @@ Deno.test("a failing language look-up still sends the push, in German", async ()
   await call(deps, { text: "Friday sports day" });
   assertEquals(pushes.length, 1);
   assertStringIncludes(pushes[0].message.body, "Antippen");
+});
+
+Deno.test("the language of the app decides the language of the summary; without one it is German", async () => {
+  const { deps, analyzed } = setup();
+  await call(deps, { text: "Elternabend am 10.12. um 19 Uhr", language: "en" });
+  await call(deps, { text: "Elternabend am 10.12. um 19 Uhr" });
+  await call(deps, { text: "Elternabend am 10.12. um 19 Uhr", language: "fr" });
+  await call(deps, { image: { mediaType: "image/jpeg", data: "AAAA" }, language: "en" });
+  assertEquals(analyzed.map((entry) => entry.language), ["en", "de", "de", "en"]);
 });

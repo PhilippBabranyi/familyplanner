@@ -171,6 +171,7 @@ export async function handleRequest(req: Request, deps: Dependencies): Promise<R
         context: await deps.store.loadContext(person.familyId),
         appointments: await deps.store.loadAppointments(person.familyId, deps.today()),
         today: deps.today(),
+        language: parseLang(parsed.language),
       });
     } catch (error) {
       console.error("analysis failed", error instanceof Error ? error.message : "unknown error");
