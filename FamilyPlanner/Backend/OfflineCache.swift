@@ -66,12 +66,32 @@ final class OfflineStatus: ObservableObject {
     /// When the answers that are shown were fetched, nil while everything is fresh.
     @Published private(set) var staleSince: Date?
 
-    func markLive() { staleSince = nil }
+    /// True once the hint has been there for `showDelay`. Coming back to the app, the network needs a moment to
+    /// wake up; a hint that would be gone again a second later is not shown at all.
+    @Published private(set) var isShown = false
+    /// How long the hint must last before it is shown.
+    var showDelay: Duration = .milliseconds(1500)
+    private var pending: Task<Void, Never>?
+
+    func markLive() {
+        staleSince = nil
+        isShown = false
+        pending?.cancel()
+        pending = nil
+    }
 
     func markCached(savedAt: Date) {
         // The oldest answer of this round is the one that tells how current the screen is.
         if let current = staleSince, current < savedAt { return }
         staleSince = savedAt
+        guard !isShown, pending == nil else { return }
+        pending = Task { [weak self] in
+            guard let delay = self?.showDelay else { return }
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, self.staleSince != nil else { return }
+            self.isShown = true
+            self.pending = nil
+        }
     }
 }
 
@@ -98,6 +118,9 @@ final class OfflineFallbackProtocol: URLProtocol {
 
     nonisolated(unsafe) static var store = OfflineStore.standard
     nonisolated(unsafe) static var databaseHost: String?
+    /// A read that fails like "no network" is tried once more after this pause before the kept answer is used:
+    /// right after the app comes back to the front the connection is often not ready for a moment.
+    nonisolated(unsafe) static var retryDelay: Duration = .milliseconds(600)
     nonisolated(unsafe) static var transport: Transport = { request in
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
@@ -142,12 +165,22 @@ final class OfflineFallbackProtocol: URLProtocol {
             let outcome: (Data, HTTPURLResponse)?
             var failure: Error?
             do {
-                outcome = try await Self.transport(sent)
+                outcome = try await Self.send(sent)
             } catch {
                 outcome = nil
                 failure = error
             }
             await self?.finish(request: sent, outcome: outcome, failure: failure)
+        }
+    }
+
+    /// Reads are tried a second time if the network is not there at the first try; changes are never repeated.
+    private static func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        do {
+            return try await transport(request)
+        } catch where (request.httpMethod ?? "GET") == "GET" && isOfflineError(error) {
+            try await Task.sleep(for: retryDelay)
+            return try await transport(request)
         }
     }
 

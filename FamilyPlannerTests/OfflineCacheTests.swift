@@ -14,6 +14,8 @@ final class OfflineCacheTests: XCTestCase {
         OfflineFallbackProtocol.store = OfflineStore(directory: folder)
         session = OfflineFallbackProtocol.makeSession(databaseHost: "example.supabase.co")
         OfflineStatus.shared.markLive()
+        OfflineFallbackProtocol.retryDelay = .milliseconds(5)
+        OfflineStatus.shared.showDelay = .milliseconds(150)
     }
 
     override func tearDown() async throws {
@@ -89,6 +91,58 @@ final class OfflineCacheTests: XCTestCase {
         OfflineFallbackProtocol.transport = answer("[3]")
         _ = try await read()
         XCTAssertNil(OfflineStatus.shared.staleSince, "online again")
+    }
+
+    // "I switch to another app and back: for a moment it says no network. It must not."
+    func testAShortGapRightAfterComingBackDoesNotShowTheOldStateHint() async throws {
+        OfflineFallbackProtocol.transport = answer("[1]")
+        _ = try await read()
+        let calls = CallCounter()
+        let fresh = answer("[2]")
+        OfflineFallbackProtocol.transport = { request in
+            if calls.next() == 1 { throw URLError(.notConnectedToInternet) }
+            return try await fresh(request)
+        }
+        let (body, _) = try await read()
+        XCTAssertEqual(body, "[2]", "the second try brought the fresh answer")
+        XCTAssertEqual(calls.count, 2)
+        XCTAssertNil(OfflineStatus.shared.staleSince)
+    }
+
+    func testAChangeIsNeverTriedTwice() async throws {
+        let calls = CallCounter()
+        OfflineFallbackProtocol.transport = { _ in
+            _ = calls.next()
+            throw URLError(.notConnectedToInternet)
+        }
+        var request = URLRequest(url: tasksURL)
+        request.httpMethod = "POST"
+        request.httpBody = Data("{}".utf8)
+        _ = try? await session.data(for: request)
+        XCTAssertEqual(calls.count, 1)
+    }
+
+    func testTheHintAppearsOnlyAfterItHasLastedAMoment() async throws {
+        OfflineFallbackProtocol.transport = answer("[1]")
+        _ = try await read()
+        OfflineFallbackProtocol.transport = offline()
+        _ = try await read()
+        XCTAssertNotNil(OfflineStatus.shared.staleSince)
+        XCTAssertFalse(OfflineStatus.shared.isShown, "not yet")
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertTrue(OfflineStatus.shared.isShown, "it lasted")
+    }
+
+    func testAHintThatIsGoneAgainBeforeItsTimeIsNeverShown() async throws {
+        OfflineFallbackProtocol.transport = answer("[1]")
+        _ = try await read()
+        OfflineFallbackProtocol.transport = offline()
+        _ = try await read()
+        OfflineFallbackProtocol.transport = answer("[2]")
+        _ = try await read()
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertFalse(OfflineStatus.shared.isShown)
+        XCTAssertNil(OfflineStatus.shared.staleSince)
     }
 
     func testAServerErrorIsNotCoveredUpWithOldData() async throws {
@@ -171,4 +225,12 @@ final class OfflineCacheTests: XCTestCase {
         let nextDay = calendar.date(byAdding: .day, value: 2, to: noon) ?? noon
         XCTAssertTrue(OfflineBanner.text(since: morning, now: nextDay, calendar: calendar).contains("Fr"))
     }
+}
+
+/// Counts the calls of a transport, from any thread.
+private final class CallCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    var count: Int { lock.withLock { value } }
+    func next() -> Int { lock.withLock { value += 1; return value } }
 }
