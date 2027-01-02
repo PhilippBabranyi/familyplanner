@@ -115,3 +115,42 @@ final class WeekRowsTests: XCTestCase {
         XCTAssertEqual(try text("2027-01-04"), "4.–10. Januar 2027")
     }
 }
+
+// "Saturday and Sunday are set apart in the strip, but today and the chosen day stay stronger; and from the
+// fourth entry on a plus tells that there are more than the three dots show."
+@MainActor
+final class WeekStripLookTests: XCTestCase {
+    private func mark(_ day: Weekday, count: Int = 1, today: Bool = false) -> DayMark {
+        var mark = DayMark(day: day, number: 1, count: count)
+        mark.isToday = today
+        return mark
+    }
+
+    func testOnlySaturdayAndSundayAreTheWeekend() {
+        XCTAssertEqual(Weekday.allCases.filter(\.isWeekend), [.saturday, .sunday])
+    }
+
+    func testTheWeekendHasATonOfItsOwn() {
+        XCTAssertEqual(mark(.saturday).tone(isSelected: false), .weekend)
+        XCTAssertEqual(mark(.sunday).tone(isSelected: false), .weekend)
+        XCTAssertEqual(mark(.friday).tone(isSelected: false), .plain)
+        XCTAssertEqual(mark(.monday).tone(isSelected: false), .plain)
+    }
+
+    func testTodayAndTheChosenDayAreStrongerThanTheWeekend() {
+        XCTAssertEqual(mark(.saturday, today: true).tone(isSelected: false), .today)
+        XCTAssertEqual(mark(.sunday, today: true).tone(isSelected: true), .selected)
+        XCTAssertEqual(mark(.saturday).tone(isSelected: true), .selected)
+        XCTAssertEqual(mark(.wednesday, today: true).tone(isSelected: false), .today)
+    }
+
+    func testThreeDotsAtMostAndThenAPlus() {
+        XCTAssertEqual(mark(.monday, count: 0).dots, 0)
+        XCTAssertFalse(mark(.monday, count: 0).hasMoreDots)
+        XCTAssertEqual(mark(.monday, count: 3).dots, 3)
+        XCTAssertFalse(mark(.monday, count: 3).hasMoreDots, "three entries are three dots, no plus")
+        XCTAssertEqual(mark(.monday, count: 4).dots, 3)
+        XCTAssertTrue(mark(.monday, count: 4).hasMoreDots)
+        XCTAssertTrue(mark(.monday, count: 12).hasMoreDots)
+    }
+}
