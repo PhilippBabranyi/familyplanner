@@ -166,12 +166,6 @@ extension FamilyDataSource {
 }
 
 /// In-memory source with invented data. Used for UI tests and previews.
-/// A push address and the language the phone wants its pushes in.
-struct RegisteredDevice: Equatable {
-    let token: String
-    let language: String
-}
-
 actor DemoDataSource: FamilyDataSource {
     private var board = DemoData.launchBoard
     var calendar = DemoData.launchCalendar

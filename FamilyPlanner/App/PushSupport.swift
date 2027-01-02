@@ -101,3 +101,9 @@ enum PushBadge {
         try? await center.setBadgeCount(count)
     }
 }
+
+/// A push address and the language the phone wants its pushes in.
+struct RegisteredDevice: Equatable {
+    let token: String
+    let language: String
+}
