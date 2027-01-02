@@ -112,6 +112,12 @@ Deno.test("a gift task is due from a week before, up to the day, once a year", (
   assertEquals(giftTasks([{ ...gift, giftTaskYear: 2025 }], at(8, 30, "2026-12-03")).length, 1);
 });
 
+Deno.test("the title of the gift task follows the language it is made in", () => {
+  const gift = occasion({ giftTask: true, giftTaskYear: null });
+  assertEquals(giftTasks([gift], at(8, 30, "2026-12-01"), "en")[0].title, "🎁 Gift: Anna Test");
+  assertEquals(giftTasks([gift], at(8, 30, "2026-12-01"), "de")[0].title, "🎁 Geschenk: Anna Test");
+});
+
 Deno.test("an earlier reminder moves the gift task earlier", () => {
   const gift = occasion({ giftTask: true, remindDays: 14 });
   assertEquals(giftTasks([gift], at(8, 30, "2026-11-24")).length, 1); // 14 days before

@@ -12,10 +12,6 @@ Sitzung nehmen wir den nächsten Punkt von oben aus „Als Nächstes".
 
 ## In Arbeit
 
-- Pull Request #202 (73, Stufe 1): Push-Sprache, Grundlage. Wartet auf den iOS-Lauf; danach SQL `20270102150000_device_language.sql` auf das Wort des Eigentümers.
-- Pull Request #204 (73, Stufe 2, Teil 1): kleine Push-Meldungen auf Englisch (Anlässe, Erinnerungen, Monatsrückblick). In #202 hineingemerged.
-- Pull Request #205 (73, Stufe 2, Teil 2): Morgen-, Abend- und Sonntagsmeldung, Wetter und Familienrat auf Englisch. Nur `daily-digest`, kein SQL, Deploy auf das Wort des Eigentümers.
-- Pull Request #206 (73, Stufe 2, Teil 3): Push „Neue Vorschläge" aus `mail-intake` und `text-intake` auf Englisch. Kein SQL, Deploy beider Funktionen auf das Wort des Eigentümers.
 
 ## Als Nächstes (vorgeschlagene Reihenfolge, der Eigentümer entscheidet)
 
@@ -73,13 +69,15 @@ noch einmal, wenn man in der App umschaltet. Fehlt die Angabe, bleibt es Deutsch
 - [x] App: alle Seiten, Formulare, Widgets, Uhr, Glocke, Kontakte-Import, Datum (#191 bis #198, #199)
 - [x] Push-Grundlage: Gerät meldet die Sprache, Server trennt nach Sprache (Stufe 1, Pull Request #202; SQL `20270102150000_device_language.sql` läuft der Eigentümer)
 - [x] Push „Neuer Eintrag" und „Termin fällt aus" auf Englisch (Stufe 1)
-- [x] Push Anlässe: Geburtstag, Gedenktag, Jahrestag (Stufe 2 Teil 1, #204). Der Titel der Geschenk-Aufgabe bleibt deutsch: Es ist eine gemeinsame Aufgabe in der Datenbank, kein Push an ein Gerät.
+- [x] Push Anlässe: Geburtstag, Gedenktag, Jahrestag (Stufe 2 Teil 1, #204). Der Titel der Geschenk-Aufgabe ist eine gemeinsame Aufgabe in der Datenbank: Er ist englisch, wenn alle Handys der Familie englisch sind, sonst deutsch (Pull Request #211).
 - [x] Push Erinnerungen: Aufgaben (Vorabend, überfällig), Termine, Abholung, Wegbringen, „Gleich geht's los" (Stufe 2 Teil 1, #204)
 - [x] Push Monatsrückblick (Stufe 2 Teil 1, #204)
 - [ ] App: Sprachwechsel nur einmal an den Server melden (kurz warten, bis der Nutzer fertig umgeschaltet hat, und nur senden, wenn sich die Sprache wirklich geändert hat), damit schnelles Hin- und Herschalten keine Anfragen häuft und die zuletzt gewählte Sprache gewinnt
 - [x] Push Morgen-, Abend- und Sonntagsmeldung mit Wetterzeile, Wochenrückblick und Familienrat-Zeilen (Stufe 2 Teil 2, Pull Request #205)
 - [x] Push Vorschläge in der Glocke aus `mail-intake` und `text-intake` (Stufe 2 Teil 3, Pull Request #206). `badge-sync` schickt nur die Zahl auf dem Symbol, ohne Text. Die Fehlercodes der Diktat-Funktion sind Maschinencodes, die die App nicht anzeigt.
 - [x] Wetter: Beschreibungen in beiden Sprachen (Stufe 2 Teil 2). Die Ortssuche (`language=de` bei Open-Meteo) bleibt: Sie findet nur den Ort und erscheint in keinem Text.
+- [x] Systemfragen von iOS (Kamera, Kontakte, Wecker) in beiden Sprachen (`InfoPlist.strings`, folgen der Gerätesprache), Widget-Name und -Beschreibung, Hinweis „Tabelle oder Spalte fehlt" (Pull Request #211)
+- [x] Regel „immer zweisprachig bauen" in CLAUDE.md aufgenommen (Pull Request #211)
 - [ ] Deploy `daily-digest`, `mail-intake`, `text-intake` nach jeder Stufe auf das Wort des Eigentümers
 - Supermarkt-Überschriften, englische Suchwörter und Rezepte auf Englisch: siehe Punkt 75.
 - Offen in der App: Datum und Zahlen folgen jetzt der App-Sprache (#199); prüfen mit englischen CI-Screenshots.

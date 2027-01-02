@@ -1,0 +1,3 @@
+"NSAlarmKitUsageDescription" = "The family planner sets alarms for appointments, tasks and pickups when you switch them on.";
+"NSContactsUsageDescription" = "The family planner reads the birthdays from your contacts, only when you want to import them.";
+"NSCameraUsageDescription" = "The family planner photographs invitations and letters so that the AI can suggest appointments and tasks.";

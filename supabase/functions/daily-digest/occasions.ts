@@ -154,7 +154,7 @@ export interface GiftTask {
  * `GIFT_LEAD_DAYS` days before (or from the reminder, if that is earlier) up to the day itself. Same time window as
  * the reminders.
  */
-export function giftTasks(occasions: Occasion[], clock: Clock): GiftTask[] {
+export function giftTasks(occasions: Occasion[], clock: Clock, lang: Lang = "de"): GiftTask[] {
   const due: GiftTask[] = [];
   for (const occasion of occasions) {
     if (!occasion.giftTask || occasion.kind === "deathday") continue;
@@ -166,7 +166,7 @@ export function giftTasks(occasions: Occasion[], clock: Clock): GiftTask[] {
     const days = daysBetween(clock.date, date);
     const lead = Math.max(occasion.remindDays, GIFT_LEAD_DAYS);
     if (days > lead || (days === lead && clock.minutes < OCCASION_REMIND_MINUTES)) continue;
-    due.push({ occasionId: occasion.id, year, title: `🎁 Geschenk: ${occasion.name}`, dueOn: date });
+    due.push({ occasionId: occasion.id, year, title: `🎁 ${lang === "en" ? "Gift" : "Geschenk"}: ${occasion.name}`, dueOn: date });
   }
   return due;
 }

@@ -6,10 +6,14 @@ enum MissingMigration {
     /// What is missing, in words ("Tabelle custom_lists"); nil if the error is something else.
     static func detect(in text: String) -> String? {
         let patterns: [(String, ([String]) -> String)] = [
-            ("Could not find the table '([^']+)'", { "Tabelle \(clean($0[0]))" }),
-            ("Could not find the '([^']+)' column of '([^']+)'", { "Spalte \($0[0]) in \(clean($0[1]))" }),
-            ("relation \"([^\"]+)\" does not exist", { "Tabelle \(clean($0[0]))" }),
-            ("column ([A-Za-z0-9_.\"]+) does not exist", { "Spalte \($0[0].replacingOccurrences(of: "\"", with: ""))" })
+            ("Could not find the table '([^']+)'", { "\(tr("Tabelle", "table")) \(clean($0[0]))" }),
+            ("Could not find the '([^']+)' column of '([^']+)'", {
+                "\(tr("Spalte", "column")) \($0[0]) in \(clean($0[1]))"
+            }),
+            ("relation \"([^\"]+)\" does not exist", { "\(tr("Tabelle", "table")) \(clean($0[0]))" }),
+            ("column ([A-Za-z0-9_.\"]+) does not exist", {
+                "\(tr("Spalte", "column")) \($0[0].replacingOccurrences(of: "\"", with: ""))"
+            })
         ]
         let nsText = text as NSString
         for (pattern, describe) in patterns {
@@ -20,7 +24,9 @@ enum MissingMigration {
             return describe(groups)
         }
         // The codes alone, if the words are missing: undefined table, undefined column, not in the schema cache.
-        if ["PGRST205", "PGRST204", "42P01", "42703"].contains(where: text.contains) { return "Tabelle oder Spalte" }
+        if ["PGRST205", "PGRST204", "42P01", "42703"].contains(where: text.contains) {
+            return tr("Tabelle oder Spalte", "table or column")
+        }
         return nil
     }
 
