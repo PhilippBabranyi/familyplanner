@@ -335,3 +335,23 @@ Deno.test("the coming appointments go to the analysis", async () => {
   await call(deps, { text: "Ballet is off on Tuesday" });
   assertEquals(seen, [lesson]);
 });
+
+Deno.test("the sender's English phone gets the push in English, the German phone in German", async () => {
+  const { deps, pushes } = setup({ open: 4, phones: ["phone-en", "phone-de"] });
+  deps.store.loadDeviceLanguages = () => Promise.resolve({ "phone-en": "en" });
+  await call(deps, { text: "Friday sports day" });
+  assertEquals(pushes.length, 2);
+  const byPhone = Object.fromEntries(pushes.map((push) => [push.tokens.join(","), push.message]));
+  assertStringIncludes(byPhone["phone-en"].body, "Tap to review");
+  assertStringIncludes(byPhone["phone-de"].body, "Antippen");
+  assertEquals(byPhone["phone-en"].badge, 4);
+  assertEquals(byPhone["phone-de"].badge, 4);
+});
+
+Deno.test("a failing language look-up still sends the push, in German", async () => {
+  const { deps, pushes } = setup();
+  deps.store.loadDeviceLanguages = () => Promise.reject(new Error("db down"));
+  await call(deps, { text: "Friday sports day" });
+  assertEquals(pushes.length, 1);
+  assertStringIncludes(pushes[0].message.body, "Antippen");
+});
