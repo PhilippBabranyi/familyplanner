@@ -3,6 +3,12 @@ import XCTest
 
 /// "When the app is set to English, nothing on the start page, in the lists, forms and messages is still German;
 /// in German everything reads exactly as before."
+private struct NoAuthBackend: AuthBackend {
+    func restoreSession() async -> Bool { false }
+    func signIn(email: String, password: String) async throws {}
+    func signOut() async {}
+}
+
 @MainActor
 final class GermanLeftoversLanguageTests: XCTestCase {
     override func tearDown() {
@@ -54,9 +60,9 @@ final class GermanLeftoversLanguageTests: XCTestCase {
 
     func testSigningInWithoutEntriesIsEnglishInEnglish() async {
         LanguageManager.shared.language = .en
-        let auth = AuthModel(backend: StubAuthBackend())
+        let auth = AuthModel(backend: NoAuthBackend())
         await auth.signIn(email: " ", password: "")
         XCTAssertEqual(auth.errorMessage, "Please enter your e-mail and password.")
-        XCTAssertNotEqual(auth.state, .signedIn)
+        XCTAssertNotEqual(auth.state, AuthModel.State.signedIn)
     }
 }
