@@ -99,6 +99,19 @@ later, because the timer above calls the function every five minutes):
 Needs the migration `supabase/migrations/20261201130000_entry_push.sql` and the files of the function
 (`index.ts`, `digest.ts`, `entries.ts`, `push.ts`). The cancellation part needs only a redeploy, no new SQL.
 
+## Language of the pushes (per device)
+
+Each phone tells the server its language: the app sends `de` or `en` when it registers its push address and again
+whenever the language is switched in the app (`register_device(device_token, device_language)`, stored in
+`device_tokens.language`). Anything that is not `en` counts as German, and so does a phone that has not told yet
+(older app build, or the SQL `20270102150000_device_language.sql` has not been run; the function then reads no
+language column and sends German).
+
+`lang.ts` splits the push addresses of a person by language, so one person with a German and an English phone gets
+each push in the right language. Done so far: new entries and cancelled appointments (`entries.ts`), the reminders (pickup, drop-off,
+appointments, tasks, leaving the house), occasions and the monthly recap. The morning, evening and Sunday push and
+the rest are still German; the list of what is left is in `docs/BACKLOG.md`, item 73.
+
 ## Monthly recap
 
 On the 1st of each month at 9:00 (Berlin) the whole family gets one push, e.g. "5 Aufgaben erledigt (Sam 3, Alex 2),

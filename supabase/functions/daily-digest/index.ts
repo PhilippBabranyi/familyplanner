@@ -34,6 +34,7 @@ import {
   targetDate,
 } from "./digest.ts";
 import { cancelEntry, entryPushes, type Member, type NewEntry } from "./entries.ts";
+import { groupByLanguage, type Lang, parseLang, type Text } from "./lang.ts";
 import {
   giftTasks,
   type Occasion,
@@ -45,7 +46,7 @@ import {
 import { councilLine, lookbackLine, lookbackRange, weekBehind } from "./lookback.ts";
 import { type FinishedTask, type Month, monthlyRecap, previousMonth, RECAP_MINUTES, recapDay } from "./recap.ts";
 import { buildWeekDigest, dayName, weekAhead } from "./week.ts";
-import { type ApnsConfig, createApnsSender, type PushSender } from "./push.ts";
+import { type ApnsConfig, createApnsSender, type PushMessage, type PushSender } from "./push.ts";
 import {
   addRain,
   fetchWeather,
@@ -79,6 +80,11 @@ export interface Store {
   loadDeviceTokens(familyId: string, userId?: string, exceptUsers?: string[]): Promise<string[]>;
   /** The accounts that switched this kind of push off for themselves. */
   loadPushOptOuts(familyId: string, kind: PushKind): Promise<string[]>;
+  /**
+   * The language of the phones behind these push addresses (tokens that are not known count as German). An extra:
+   * missing in older fakes, and empty as long as the SQL for the language has not been run.
+   */
+  loadDeviceLanguages?(tokens: string[]): Promise<Record<string, Lang>>;
   deleteDeviceTokens(tokens: string[]): Promise<void>;
   /** Deletes mail suggestions created before `before` (an ISO time) and returns how many. */
   deleteOldSuggestions(before: string): Promise<number>;
@@ -156,6 +162,36 @@ async function tokensFor(deps: Dependencies, familyId: string, kind: PushKind, u
   return await deps.store.loadDeviceTokens(familyId, undefined, off);
 }
 
+/** The push addresses of one person or of everybody, split by the language of the phone. */
+async function tokensByLanguage(
+  deps: Dependencies,
+  familyId: string,
+  kind: PushKind,
+  userId?: string,
+): Promise<Map<Lang, string[]>> {
+  const tokens = await tokensFor(deps, familyId, kind, userId);
+  const languages = tokens.length > 0 ? await deps.store.loadDeviceLanguages?.(tokens).catch(() => ({})) ?? {} : {};
+  return groupByLanguage(tokens, languages);
+}
+
+/**
+ * Sends a push to these push addresses, each phone in its own language (`build` makes the text for one language).
+ * Addresses that Apple no longer accepts are deleted. Returns true if there was somebody to send to.
+ */
+async function pushLocalized(
+  deps: Dependencies,
+  tokens: string[],
+  build: (lang: Lang) => PushMessage,
+): Promise<boolean> {
+  if (tokens.length === 0) return false;
+  const languages = await deps.store.loadDeviceLanguages?.(tokens).catch(() => ({})) ?? {};
+  for (const [lang, group] of groupByLanguage(tokens, languages)) {
+    const { invalid } = await deps.push(group, build(lang));
+    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+  }
+  return true;
+}
+
 async function sendSlot(familyId: string, clock: Clock, slot: Slot, deps: Dependencies): Promise<boolean> {
   // The reservation comes first: two overlapping calls must not both send.
   if (!(await deps.store.claimSlot(familyId, clock.date, slot))) return false;
@@ -230,10 +266,7 @@ async function sendPickupReminders(familyId: string, clock: Clock, deps: Depende
     if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
     try {
       const tokens = await tokensFor(deps, familyId, "pickup", reminder.driverId);
-      if (tokens.length > 0) {
-        const { invalid } = await deps.push(tokens, { ...reminder.message, day: clock.date });
-        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      }
+      await pushLocalized(deps, tokens, (lang) => ({ ...reminder.text(lang), day: clock.date }));
       sent++;
     } catch (error) {
       await deps.store.releaseSlot(familyId, clock.date, slot);
@@ -252,10 +285,7 @@ async function sendDropoffReminders(familyId: string, clock: Clock, deps: Depend
     if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
     try {
       const tokens = await tokensFor(deps, familyId, "pickup", reminder.driverId);
-      if (tokens.length > 0) {
-        const { invalid } = await deps.push(tokens, { ...reminder.message, day: clock.date });
-        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      }
+      await pushLocalized(deps, tokens, (lang) => ({ ...reminder.text(lang), day: clock.date }));
       sent++;
     } catch (error) {
       await deps.store.releaseSlot(familyId, clock.date, slot);
@@ -277,10 +307,7 @@ async function sendEventReminders(familyId: string, clock: Clock, deps: Dependen
     if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
     try {
       const tokens = await tokensFor(deps, familyId, "events", reminder.userId ?? undefined);
-      if (tokens.length > 0) {
-        const { invalid } = await deps.push(tokens, { ...reminder.message, day: clock.date });
-        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      }
+      await pushLocalized(deps, tokens, (lang) => ({ ...reminder.text(lang), day: clock.date }));
       sent++;
     } catch (error) {
       await deps.store.releaseSlot(familyId, clock.date, slot);
@@ -299,10 +326,7 @@ async function sendTaskReminders(familyId: string, clock: Clock, deps: Dependenc
     if (!(await deps.store.claimSlot(familyId, clock.date, slot))) continue;
     try {
       const tokens = await tokensFor(deps, familyId, "tasks", reminder.userId ?? undefined);
-      if (tokens.length > 0) {
-        const { invalid } = await deps.push(tokens, { ...reminder.message, day: reminder.day });
-        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      }
+      await pushLocalized(deps, tokens, (lang) => ({ ...reminder.text(lang), day: reminder.day }));
       sent++;
     } catch (error) {
       await deps.store.releaseSlot(familyId, clock.date, slot);
@@ -327,10 +351,7 @@ async function sendOccasionReminders(familyId: string, clock: Clock, deps: Depen
       const tokens = reminder.userIds === null
         ? await tokensFor(deps, familyId, "occasions")
         : (await Promise.all(reminder.userIds.map((userId) => tokensFor(deps, familyId, "occasions", userId)))).flat();
-      if (tokens.length > 0) {
-        const { invalid } = await deps.push(tokens, { ...reminder.message, day: reminder.date });
-        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      }
+      await pushLocalized(deps, tokens, (lang) => ({ ...reminder.text(lang), day: reminder.date }));
       sent++;
     } catch (error) {
       await deps.store.releaseSlot(familyId, clock.date, slot);
@@ -365,12 +386,19 @@ async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<nu
   let sent = 0;
   if (entries.length > 0) {
     const members = await deps.store.loadMembers(familyId);
-    for (const { userId, message } of entryPushes(entries, members)) {
-      const tokens = await tokensFor(deps, familyId, "entries", userId);
-      if (tokens.length === 0) continue;
-      const { invalid } = await deps.push(tokens, message);
-      if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
-      sent++;
+    // Each phone gets the wording of its own language; the texts are built once per language.
+    const built = new Map<Lang, { userId: string; message: PushMessage }[]>();
+    for (const { userId } of entryPushes(entries, members)) {
+      let delivered = false;
+      for (const [lang, tokens] of await tokensByLanguage(deps, familyId, "entries", userId)) {
+        if (!built.has(lang)) built.set(lang, entryPushes(entries, members, lang));
+        const message = built.get(lang)?.find((push) => push.userId === userId)?.message;
+        if (!message) continue;
+        const { invalid } = await deps.push(tokens, message);
+        if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+        delivered = true;
+      }
+      if (delivered) sent++;
     }
   }
   // Only after the pushes went out: if something failed above, the next run tries the same entries again.
@@ -381,14 +409,11 @@ async function sendEntryPushes(familyId: string, deps: Dependencies): Promise<nu
 /** Sends the nudge at leaving the house to the whole family, once per day. Returns true if it was sent. */
 async function sendLeaveNudge(familyId: string, clock: Clock, deps: Dependencies): Promise<boolean> {
   const data = await deps.store.loadFamilyData(familyId);
-  const message = leaveNudge(data, clock);
-  if (!message) return false;
+  if (!leaveNudge(data, clock)) return false;
   if (!(await deps.store.claimSlot(familyId, clock.date, "leave"))) return false;
   try {
     const tokens = await tokensFor(deps, familyId, "pickup");
-    if (tokens.length === 0) return true;
-    const { invalid } = await deps.push(tokens, { ...message, day: clock.date });
-    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+    await pushLocalized(deps, tokens, (lang) => ({ ...(leaveNudge(data, clock, lang) as Text), day: clock.date }));
     return true;
   } catch (error) {
     await deps.store.releaseSlot(familyId, clock.date, "leave");
@@ -407,9 +432,7 @@ async function sendMonthlyRecap(familyId: string, clock: Clock, deps: Dependenci
     const message = monthlyRecap(month, finished, open);
     if (!message) return false;
     const tokens = await tokensFor(deps, familyId, "recap");
-    if (tokens.length === 0) return true;
-    const { invalid } = await deps.push(tokens, message);
-    if (invalid.length > 0) await deps.store.deleteDeviceTokens(invalid);
+    await pushLocalized(deps, tokens, (lang) => monthlyRecap(month, finished, open, lang) as PushMessage);
     return true;
   } catch (error) {
     await deps.store.releaseSlot(familyId, clock.date, "recap");
@@ -929,6 +952,13 @@ async function createStore(): Promise<Store> {
       const { data, error } = await client.from("audit_log").delete().lt("changed_at", before).select("id");
       fail(error);
       return data?.length ?? 0;
+    },
+    async loadDeviceLanguages(tokens) {
+      const { data, error } = await client.from("device_tokens").select("token,language").in("token", tokens);
+      // Before the SQL for the language has been run every phone is German.
+      if (error && error.code === "42703") return {};
+      fail(error);
+      return Object.fromEntries((data ?? []).map((row) => [row.token as string, parseLang(row.language)]));
     },
     async deleteDeviceTokens(tokens) {
       const { error } = await client.from("device_tokens").delete().in("token", tokens);

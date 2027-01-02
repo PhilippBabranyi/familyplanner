@@ -1,6 +1,7 @@
 // The monthly recap push: on the 1st at 9:00 the family hears how many tasks were finished last month.
 // Plain logic without database or network, so that it can be tested.
 
+import type { Lang } from "./lang.ts";
 import type { PushMessage } from "./push.ts";
 
 const MONTHS = [
@@ -18,6 +19,21 @@ const MONTHS = [
   "Dezember",
 ];
 
+const MONTHS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 /** Minutes after midnight at which the recap is due. */
 export const RECAP_MINUTES = 9 * 60;
 
@@ -33,6 +49,8 @@ export interface Month {
   end: string;
   /** German name, e.g. "November". */
   name: string;
+  /** English name, e.g. "November". */
+  nameEn: string;
 }
 
 /** The month before the one that `date` (`yyyy-MM-dd`) is in. */
@@ -45,6 +63,7 @@ export function previousMonth(date: string): Month {
     start: `${startYear}-${pad(startMonth)}-01`,
     end: `${year}-${pad(month)}-01`,
     name: MONTHS[startMonth - 1],
+    nameEn: MONTHS_EN[startMonth - 1],
   };
 }
 
@@ -54,7 +73,12 @@ export interface FinishedTask {
 }
 
 /** The text for the month, or null if nothing was finished (then there is nothing to look back on). */
-export function monthlyRecap(month: Month, finished: FinishedTask[], stillOpen: number): PushMessage | null {
+export function monthlyRecap(
+  month: Month,
+  finished: FinishedTask[],
+  stillOpen: number,
+  lang: Lang = "de",
+): PushMessage | null {
   if (finished.length === 0) return null;
   const counts = new Map<string, number>();
   let unassigned = 0;
@@ -63,9 +87,14 @@ export function monthlyRecap(month: Month, finished: FinishedTask[], stillOpen: 
     else counts.set(task.assignee, (counts.get(task.assignee) ?? 0) + 1);
   }
   const people = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de"))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], lang))
     .map(([name, count]) => `${name} ${count}`);
-  if (unassigned > 0) people.push(`ohne Zuständigen ${unassigned}`);
+  if (unassigned > 0) people.push(lang === "en" ? `unassigned ${unassigned}` : `ohne Zuständigen ${unassigned}`);
+  if (lang === "en") {
+    const total = finished.length === 1 ? "1 task" : `${finished.length} tasks`;
+    const open = stillOpen === 0 ? "nothing left open" : `${stillOpen} still open`;
+    return { title: `Recap ${month.nameEn}`, body: `${total} done (${people.join(", ")}), ${open}.` };
+  }
   const total = finished.length === 1 ? "1 Aufgabe" : `${finished.length} Aufgaben`;
   const open = stillOpen === 0 ? "nichts mehr offen" : `${stillOpen} noch offen`;
   return {

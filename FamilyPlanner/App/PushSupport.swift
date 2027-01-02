@@ -17,6 +17,8 @@ enum PushState {
     static var openDayRequested: String?
     /// When this phone last handed its push address to the backend successfully.
     static var registeredAt: Date?
+    /// The push address of this phone from the last start, to register it again when the language changes.
+    static var lastToken: String?
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
@@ -98,4 +100,10 @@ enum PushBadge {
     static func show(_ count: Int, using center: BadgeSetting = UNUserNotificationCenter.current()) async {
         try? await center.setBadgeCount(count)
     }
+}
+
+/// A push address and the language the phone wants its pushes in.
+struct RegisteredDevice: Equatable {
+    let token: String
+    let language: String
 }

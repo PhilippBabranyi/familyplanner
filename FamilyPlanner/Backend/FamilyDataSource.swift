@@ -58,7 +58,8 @@ protocol FamilyDataSource {
     func readRecipe(_ jpeg: Data) async throws -> Recipe?
     func sortList(kind: String, items: [ListSortItem]) async throws -> ListSortProposal?
     /// Registers this phone for push notifications.
-    func registerDevice(token: String) async throws
+    /// `language` is "de" or "en": the language of the pushes for this phone.
+    func registerDevice(token: String, language: String) async throws
     /// When the daily digest last ran; nil if it never did or the table does not exist yet.
     func loadDigestStatus() async throws -> DigestStatus?
     /// What this person switched off of the push kinds; everything is on until they change it.
@@ -191,6 +192,8 @@ actor DemoDataSource: FamilyDataSource {
     private(set) var calendarLoads = 0
     /// The texts that were sent to be read, and what the pretend server answers (for the tests).
     private(set) var submittedTexts: [String] = []
+    /// For the tests: the push addresses handed over, with the language.
+    private(set) var registeredDevices: [RegisteredDevice] = []
     private(set) var submittedPhotos: [Data] = []
     private var textOutcome = TextOutcome.saved
 
@@ -370,7 +373,9 @@ actor DemoDataSource: FamilyDataSource {
         }
     }
 
-    func registerDevice(token: String) async throws {}
+    func registerDevice(token: String, language: String) async throws {
+        registeredDevices.append(RegisteredDevice(token: token, language: language))
+    }
     func loadDigestStatus() async throws -> DigestStatus? { digestStatus }
     /// For the tests: what the server says about its last runs.
     func setDigestStatus(_ status: DigestStatus?) { digestStatus = status }
